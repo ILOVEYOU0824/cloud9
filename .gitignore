@@ -9,6 +9,9 @@ stl-hackathon-2026-grid-starter/
 data/
 cache/
 
+# Riot API key: never commit
+.env
+
 # Python
 __pycache__/
 *.pyc
