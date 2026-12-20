@@ -15,7 +15,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from riot import builds, comp, ddragon, i18n, plan, skills
+from riot import builds, comp, ddragon, flow, i18n, plan, pro_solo, skills
 from riot import model as M
 from riot.i18n import t
 
@@ -39,6 +39,26 @@ class State:
     mtime = None
     model = drafter = saved = champs = prof = stats = ko = en = skills = builds = None
     solo = {}
+    flow_stamp, flow_data = None, None
+    habit_stamp, habit_data = None, {}
+
+    @classmethod
+    def habits(cls):
+        """Pro players' solo queue builds and champion mastery (riot.pro_solo), reloaded when a region's file changes."""
+        with cls.lock:
+            stamp = tuple(sorted((f.name, f.stat().st_mtime) for f in (M.ROOT / "cache").glob("pro_solo_*.json")))
+            if stamp != cls.habit_stamp:
+                cls.habit_data, cls.habit_stamp = pro_solo.load(), stamp
+            return cls.habit_data
+
+    @classmethod
+    def flow(cls):
+        """cache/flow_games.json (fearless.macro), reloaded when rewritten; None before it exists."""
+        with cls.lock:
+            stamp = flow.GAMES.stat().st_mtime if flow.GAMES.exists() else None
+            if stamp != cls.flow_stamp:
+                cls.flow_data, cls.flow_stamp = flow.load(), stamp
+            return cls.flow_data
 
     @classmethod
     def get(cls):
@@ -501,6 +521,30 @@ def simulate(body):
                       for side in ("blue", "red")}}
 
 
+def preview(body):
+    """Game-flow preview for the board as it stands: who plays what, the draft's win chance, both teams' habits."""
+    x = draft_context(body)
+    fl = State.flow()
+    if fl is None:
+        raise ValueError(t("대회 경기 흐름 데이터가 없어요. python -m fearless.macro 를 먼저 실행해 주세요.",
+                           "No pro game-flow data yet. Run  python -m fearless.macro  first."))
+    first = body.get("first", "blue")
+    if first not in ("blue", "red"):
+        raise ValueError("first must be blue or red")
+    state = M.draft_state(first, x["actions"])
+    model, roles = x["model"], x["roles"]
+    assign = {s: model.assignments(state[s + "_picks"], roles[s])[0][1] for s in ("blue", "red")}
+    units = {s: {p: {"key": assign[s].get(p), "player": ((x["rosters"].get(s) or {}).get(p) or {}).get("player", "")}
+                 for p in M.POSITIONS} for s in ("blue", "red")}
+    blue_win = model.draft_win(state["blue_picks"], state["red_picks"], roles, x["pools"], x["elo"])
+    identity = {s: comp.team(state[s + "_picks"], State.prof)["identity"] for s in ("blue", "red")}
+    start = {}
+    for s in ("blue", "red"):   # the current jungler's usual first camp on this side of the map
+        js = (jungler_now(x["saved"], x["rosters"].get(s)) or {}).get(s) or {}
+        start[s] = max(("top", "bot"), key=lambda k: js.get(k, 0)) if js else None
+    return flow.preview(fl, x["names"], blue_win, units, identity, start, ko=not i18n.is_en())
+
+
 @functools.lru_cache(maxsize=2)
 def series_results(mtime=None):
     """Every GRID series, oldest first, by team id (a team keeps its id when it renames: Team Liquid Honda →
@@ -830,12 +874,31 @@ def player_view(pos, r, rec, team):
                      "kda": round((sc[c][2] + sc[c][4]) / max(1, sc[c][3]), 1) if c in sc else None,
                      "pro_kda": box["champs"].get(c)}
     g, w = (sum(v[i] for v in total.values()) for i in (0, 1))
-    return {"pos": pos, "player": r["player"], "games": g, "wins": w, "elo": rec.get("elo"), "box": box["all"], "lane_gold": box["recent"], "vs_champs": vs_champs,
+    return {"habits": habits_view(State.habits().get(r["player"])), "pos": pos, "player": r["player"], "games": g, "wins": w, "elo": rec.get("elo"), "box": box["all"], "lane_gold": box["recent"], "vs_champs": vs_champs,
             "note": t(r.get("note"), r.get("note_en") or r.get("note")),
             "teams": {tm: sum(v[0] for v in recs.values()) for tm, recs in rec.get("teams", {}).items()},
             "accounts": [{k: a.get(k) for k in ("found", "tier", "lp", "season_wins", "season_losses", "recent_games", "positions")}
                          for a in solo.get("accounts", [])],
             "comfort": sum(1 for v in total.values() if v[0] >= M.COMFORT_MIN), "rows": [row(c) for c in keys]}
+
+
+def habits_view(h, n_mastery=6, n_builds=5):
+    """Champion mastery (all-time points) and, per champion with 2+ recent solo games, the usual first item, boots
+    and skill max order, with how many of those games used it."""
+    if not h:
+        return None
+    items = State.builds[1] if State.builds else {}
+    name = lambda i: (items.get(str(i)) or {}).get(t("ko", "en")) or str(i)
+    top = lambda rows: rows[0] if rows else None
+    builds_ = []
+    for c, v in sorted(h.get("champs", {}).items(), key=lambda kv: -kv[1]["games"]):
+        if v["games"] < 2 or len(builds_) >= n_builds:
+            continue
+        i1, bt, sk = top(v["item1"]), top(v["boots"]), top(v["skill_max"])
+        builds_.append({"key": c, "games": v["games"], "item1": [name(i1[0]), i1[1]] if i1 else None,
+                        "boots": [name(bt[0]), bt[1]] if bt else None, "skill_max": sk})
+    return {"mastery": [[c, pts] for c, pts, _ in h.get("mastery", [])[:n_mastery]], "builds": builds_,
+            "games": h.get("games", 0)}
 
 
 REBUILDING = threading.Lock()
@@ -912,6 +975,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.handle_api(lambda: draft(json.loads(raw)))
             elif url.path == "/api/simulate":
                 self.handle_api(lambda: simulate(json.loads(raw)))
+            elif url.path == "/api/preview":
+                self.handle_api(lambda: preview(json.loads(raw)))
             elif url.path == "/api/rebuild":
                 self.handle_api(rebuild)
             else:

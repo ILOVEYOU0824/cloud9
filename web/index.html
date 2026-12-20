@@ -161,6 +161,32 @@
   .sim li .num { margin-left: auto; font-variant-numeric: tabular-nums; }
   .sim h4 { font-size: 12px; color: var(--muted); font-weight: 500; margin: 8px 0 4px; }
   @media (max-width: 720px) { .sim-cols { grid-template-columns: 1fr; } }
+  .habits { margin: 4px 0; font-size: 13px; }
+  .habit-builds summary { cursor: pointer; color: var(--text2); font-size: 13px; padding: 4px 0; }
+  .habit-builds ul { list-style: none; margin: 4px 0 0; padding: 0; }
+  .habit-builds li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .habit-builds li img { width: 24px; height: 24px; border-radius: 6px; }
+  .flow { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .flow-body { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .flow-map { width: 100%; aspect-ratio: 1; display: block; border-radius: 12px; background: #101214; touch-action: none; }
+  .flow-ctrl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .flow-ctrl input[type=range] { flex: 1 1 200px; accent-color: var(--text2); }
+  .flow-clock { font-variant-numeric: tabular-nums; font-size: 15px; min-width: 104px; }
+  .flow-phase { font-size: 13px; color: var(--text2); margin: 8px 0 0; min-height: 20px; }
+  .flow-events { position: relative; list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; font-size: 13px; }
+  .flow-events li { display: grid; grid-template-columns: 44px 10px 1fr auto; align-items: center; gap: 8px; padding: 6px 4px;
+                    border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 6px; transition: background-color .15s var(--ease), opacity .15s var(--ease); }
+  .flow-events li:hover { background: var(--raised); }
+  .flow-events li.past { opacity: .55; }
+  .flow-events li.now { background: var(--raised); opacity: 1; }
+  .flow-events .tm { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .flow-events .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .flow-events .dot.blue { background: var(--blue-ink); } .flow-events .dot.red { background: var(--red-ink); }
+  .flow-events .num { font-variant-numeric: tabular-nums; color: var(--text2); font-size: 12px; text-align: right; }
+  .flow-styles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; font-size: 13px; }
+  .flow-styles h3 { font-size: 13px; margin: 0 0 4px; } .flow-styles h3.blue { color: var(--blue-ink); } .flow-styles h3.red { color: var(--red-ink); }
+  .flow-styles ul { margin: 0; padding-left: 16px; color: var(--text2); } .flow-styles li { margin-bottom: 2px; }
+  @media (max-width: 860px) { .flow-body { grid-template-columns: 1fr; } .flow-styles { grid-template-columns: 1fr; } }
   .more-info { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
   .more-info > summary { cursor: pointer; color: var(--text2); font-size: 13px; }
   .more-info[open] > summary { margin-bottom: 8px; }
@@ -361,6 +387,8 @@
         <div class="muted" data-en="Practice">연습</div>
         <button type="button" id="sim-run" title="지금 판에서 두 팀이 평소 습관대로 끝까지 밴픽하는 걸 200번 돌려서 결과를 정리해요"
                 data-en="Simulate the rest 200 times" data-en-title="From the current board, both teams finish the draft from their habits 200 times; the results are summarised">남은 밴픽 200번 돌려 보기</button>
+        <button type="button" id="flow-run" title="두 팀의 대회 경기 기록으로 한 판이 어떻게 흘러갈지 지도 위에서 움직여 보여 줘요"
+                data-en="Game preview on the map" data-en-title="Plays how a game between these two teams is likely to unfold, from their pro games">경기 흐름 미리보기</button>
       </div>
       <div class="spacer"></div>
       <div class="step" id="step" aria-live="polite"></div>
@@ -388,6 +416,7 @@
     </details>
     <details id="series-history" class="duels" hidden></details>
     <section id="sim" class="sim" hidden aria-live="polite"></section>
+    <section id="flow" class="flow" hidden></section>
     <div class="board">
       <div class="team" id="team-blue"></div>
       <div>
@@ -963,6 +992,207 @@ async function update() {
   autoMove(d);
 }
 
+// ---------- game-flow preview on the map (server: /api/preview) ----------
+const SVGNS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs = {}, ...kids) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v);
+  kids.flat().forEach((k) => k != null && e.append(k));
+  return e;
+}
+const MAPW = 14800;
+const my = (y) => MAPW - y;   // game y runs up the map, SVG y runs down
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const SIDE_INK = { blue: "#6ea3ff", red: "#f2766d" };
+const GATHER = new Set(["grub", "dragon", "herald", "atakhan", "baron", "elder", "fight"]);
+const POS_SHORT = { TOP: ["탑", "T"], JUNGLE: ["정글", "J"], MIDDLE: ["미드", "M"], BOTTOM: ["원딜", "B"], UTILITY: ["서폿", "S"] };
+let FLOW = null;
+
+async function runFlow() {
+  const b = $("flow-run"), label = b.textContent;
+  b.disabled = true; b.textContent = t("그리는 중…", "Drawing…");
+  try { renderFlow(await api("/api/preview", { ...draft, series_bans: seriesBans() })); }
+  catch (e) { stopFlow(); $("flow").hidden = false; $("flow").textContent = e.message; }
+  finally { b.disabled = false; b.textContent = label; }
+}
+
+function flowOdds(e) {
+  const mine = (s) => (s === "blue" ? e.p : 1 - e.p);
+  if (e.kind === "tower" || e.kind === "inhib") return t(`이런 경기의 ${Math.round(e.often * 100)}%`, `in ${Math.round(e.often * 100)}% of such games`);
+  return `${sideKo(e.side)} ${pct(mine(e.side))}`;
+}
+const flowWhat = (e) => (e.kind === "fight" ? t("이 한타를 이길 확률", "Chance to win this fight")
+  : e.kind === "end" ? t("이 경기를 이길 확률 (지금 밴픽 기준)", "Chance to win the game (this draft)")
+  : e.kind === "tower" || e.kind === "inhib" ? t("이기는 팀이 이 구조물을 부수는 경기 비율", "How often the winning (or losing) side takes it in such games")
+  : t("이걸 먼저 가져갈 확률", "Chance to take it first"));
+
+function flowPos(d, T) {
+  const f = d.frames;
+  let k = 0;
+  while (k < f.length - 1 && f[k + 1].t <= T) k++;
+  const a = f[k], b = f[Math.min(k + 1, f.length - 1)];
+  const u = b.t > a.t ? Math.min(1, Math.max(0, (T - a.t) / (b.t - a.t))) : 0;
+  const s = u * u * (3 - 2 * u);
+  return a.p.map((p, i) => {
+    const da = a.dead.includes(i), db = b.dead.includes(i);
+    if (!da && db) return u < 0.5 ? { x: p[0], y: p[1], dead: false } : { x: b.p[i][0], y: b.p[i][1], dead: true };   // falls in the fight
+    return { x: p[0] + (b.p[i][0] - p[0]) * s, y: p[1] + (b.p[i][1] - p[1]) * s, dead: da && db };
+  });
+}
+
+function drawFlow() {
+  const F = FLOW, d = F.d, T = F.t;
+  flowPos(d, T).forEach((p, i) => {
+    F.units[i].setAttribute("transform", `translate(${Math.round(p.x)} ${Math.round(my(p.y))})`);
+    F.units[i].setAttribute("opacity", p.dead ? 0.3 : 1);
+  });
+  F.towers.forEach(([tw, n]) => n.setAttribute("opacity", tw.t != null && T >= tw.t ? 0.12 : 1));
+  fill(F.fx, ...d.events.filter((e) => T >= e.t && T - e.t < 20).map((e) => {
+    const age = (T - e.t) / 20, ink = SIDE_INK[e.side];
+    return svg("g", { "pointer-events": "none" },
+      svg("circle", { cx: e.x, cy: my(e.y), r: 450 + age * 1500, fill: "none", stroke: ink, "stroke-width": 90, opacity: (1 - age).toFixed(2) }),
+      svg("circle", { cx: e.x, cy: my(e.y), r: 260, fill: ink, opacity: (0.9 * (1 - age)).toFixed(2) }));
+  }));
+  // Teams start grouping about 35 seconds before an objective or a fight: a dashed ring marks where.
+  const soon = d.events.find((e) => e.t > T && e.t - T <= 35 && GATHER.has(e.kind));
+  if (soon) F.fx.append(svg("circle", { cx: soon.x, cy: my(soon.y), r: 1300, fill: "none", stroke: SIDE_INK[soon.side],
+    "stroke-width": 60, "stroke-dasharray": "220 180", opacity: 0.8 }));
+  // The latest moment as a caption across the top of the map (near the spot it would cover the champions).
+  const recent = d.events.filter((e) => T >= e.t && T - e.t < 20).pop();
+  const cap = recent || soon;
+  F.cap.setAttribute("opacity", cap ? 1 : 0);
+  if (cap) {
+    F.capDot.setAttribute("fill", SIDE_INK[cap.side]);
+    F.capText.textContent = recent ? `${mmss(recent.t)}  ${recent.text} · ${flowOdds(recent)}`
+      : t(`집결 중 · ${mmss(soon.t)} ${soon.text} (${flowOdds(soon)})`, `Grouping · ${mmss(soon.t)} ${soon.text} (${flowOdds(soon)})`);
+  }
+  let cur = -1;
+  d.events.forEach((e, i) => { if (e.t <= T) cur = i; });
+  [...F.list.children].forEach((li, i) => { li.classList.toggle("past", i < cur); li.classList.toggle("now", i === cur); });
+  if (cur !== F.cur) {
+    F.cur = cur;
+    if (cur >= 0) F.list.scrollTop = F.list.children[cur].offsetTop - 120;
+  }
+  F.clock.textContent = `${mmss(T)} / ${mmss(d.length)}`;
+  F.range.value = Math.round(T);
+  const next = d.events.find((e) => e.t > T);
+  const stage = T < 180 ? t("정글 첫 바퀴 · 라인 시작", "Jungle clears · lanes start") : T < 840 ? t("라인전 · 첫 오브젝트 싸움", "Laning · first objectives")
+    : T < 1500 ? t("중반 운영 · 포탑과 오브젝트", "Mid game · towers and objectives") : t("후반 · 바론·장로 한타", "Late game · Baron and Elder fights");
+  F.phase.textContent = stage + (next ? t(` · 다음: ${mmss(next.t)} ${next.text} (${flowOdds(next)})`, ` · next: ${mmss(next.t)} ${next.text} (${flowOdds(next)})`) : "");
+}
+
+function tickFlow(now) {
+  const F = FLOW;
+  if (!F || !F.playing) return;
+  if (F.last) F.t = Math.min(F.d.length, F.t + ((now - F.last) / 1000) * F.speed);
+  F.last = now;
+  drawFlow();
+  if (F.t >= F.d.length) { setFlowPlaying(false); return; }
+  F.raf = requestAnimationFrame(tickFlow);
+}
+function setFlowPlaying(on) {
+  const F = FLOW;
+  if (!F) return;
+  if (on && F.t >= F.d.length) F.t = 0;
+  F.playing = on; F.last = 0;
+  F.play.textContent = on ? t("일시정지", "Pause") : F.t >= F.d.length ? t("다시 보기", "Replay") : t("재생", "Play");
+  cancelAnimationFrame(F.raf);
+  if (on) F.raf = requestAnimationFrame(tickFlow);
+}
+function stopFlow() { if (FLOW) setFlowPlaying(false); }
+
+function renderFlow(d) {
+  stopFlow();
+  const box = $("flow"), name = (s) => d.teams[s].name || sideKo(s);
+  const map = svg("svg", { viewBox: `0 0 ${MAPW} ${MAPW}`, class: "flow-map", role: "img",
+    "aria-label": t("소환사의 협곡 위 예상 경기 흐름", "Expected game flow on Summoner's Rift") });
+  const defs = svg("defs");
+  const lane = (pts) => svg("polyline", { points: pts.map(([x, y]) => `${x},${my(y)}`).join(" "), fill: "none",
+    stroke: "rgba(237,237,237,.07)", "stroke-width": 650, "stroke-linejoin": "round", "stroke-linecap": "round" });
+  map.append(defs,
+    svg("rect", { width: MAPW, height: MAPW, fill: "#131619" }),
+    svg("path", { d: `M 1700 ${my(13100)} L 13100 ${my(1700)}`, stroke: "rgba(90,150,210,.13)", "stroke-width": 1500, "stroke-linecap": "round" }),
+    svg("circle", { cx: 700, cy: my(700), r: 3600, fill: "rgba(47,111,216,.10)" }),
+    svg("circle", { cx: 14100, cy: my(14100), r: 3600, fill: "rgba(208,65,58,.10)" }),
+    lane([[1100, 2600], [1100, 13000], [1800, 13700], [12200, 13700]]),
+    lane([[2600, 1100], [13000, 1100], [13700, 1800], [13700, 12200]]),
+    lane([[2800, 2800], [12000, 12000]]));
+  const pitName = { dragon: t("용", "Dragon"), baron: t("바론 · 유충 · 전령", "Baron · grubs · Herald"), atakhan: t("아타칸", "Atakhan") };
+  for (const [k, p] of Object.entries(d.pits || {})) {
+    if (!pitName[k]) continue;
+    map.append(svg("circle", { cx: p[0], cy: my(p[1]), r: 560, fill: "rgba(237,237,237,.04)", stroke: "rgba(237,237,237,.16)", "stroke-width": 40 }),
+      svg("text", { x: p[0], y: my(p[1]) + 1000, "text-anchor": "middle", "font-size": 360, fill: "rgba(237,237,237,.4)" }, pitName[k]));
+  }
+  const towers = d.towers.map((tw) => {
+    const inhib = tw.id.includes("inhibitor");
+    const n = svg("rect", { x: tw.x - 190, y: my(tw.y) - 190, width: 380, height: 380, rx: inhib ? 190 : 60,
+      fill: SIDE_INK[tw.id.split("-")[0]], style: "transition: opacity .3s var(--ease)" });
+    map.append(n);
+    return [tw, n];
+  });
+  for (const [s, p] of Object.entries(d.nexus))
+    map.append(svg("circle", { cx: p[0], cy: my(p[1]), r: 500, fill: "none", stroke: SIDE_INK[s], "stroke-width": 120 }));
+  const heat = svg("g", { opacity: 0, style: "transition: opacity .3s var(--ease)", "pointer-events": "none" });
+  for (const s of ["blue", "red"])
+    for (const [x, y] of d.teams[s].kills) {
+      const p = s === "blue" ? [x, y] : [MAPW - y, MAPW - x];   // stored as if on blue's side
+      heat.append(svg("circle", { cx: p[0], cy: my(p[1]), r: 240, fill: SIDE_INK[s], opacity: 0.22 }));
+    }
+  const fx = svg("g");
+  const capDot = svg("circle", { cx: 1000, cy: 900, r: 200 });
+  const capText = svg("text", { x: 1450, y: 900, "dominant-baseline": "central", "font-size": 520, fill: "#ededed" });
+  const cap = svg("g", { opacity: 0, style: "transition: opacity .3s var(--ease)", "pointer-events": "none" },
+    svg("rect", { x: 400, y: 350, width: MAPW - 800, height: 1100, rx: 280, fill: "rgba(16,18,20,.88)", stroke: "rgba(237,237,237,.12)", "stroke-width": 30 }),
+    capDot, capText);
+  map.append(heat, fx);
+  const units = d.units.map((u, i) => {
+    const g = svg("g", { style: "transition: opacity .3s var(--ease)" });
+    defs.append(svg("clipPath", { id: `flow-clip-${i}` }, svg("circle", { r: 370 })));
+    g.append(svg("circle", { r: 440, fill: "#101214", stroke: SIDE_INK[u.side], "stroke-width": 110 }));
+    if (u.key) g.append(svg("image", { href: img(u.key), x: -370, y: -370, width: 740, height: 740, "clip-path": `url(#flow-clip-${i})` }));
+    else g.append(svg("text", { "text-anchor": "middle", "dominant-baseline": "central", "font-size": 320, fill: SIDE_INK[u.side] },
+      POS_SHORT[u.pos][LANG === "en" ? 1 : 0]));
+    g.append(svg("title", {}, `${sideKo(u.side)} ${posKo(u.pos)}${u.key ? " · " + ko(u.key) : ""}${u.player ? " · " + u.player : ""}`));
+    map.append(g);
+    return g;
+  });
+  map.append(cap);
+  const play = el("button", { type: "button", on: { click: () => setFlowPlaying(!FLOW.playing) } });
+  const clock = el("span", { class: "flow-clock" });
+  const range = el("input", { type: "range", min: 0, max: d.length, step: 1, value: 0, "aria-label": t("경기 시간", "Game time"),
+    on: { input: (ev) => { FLOW.t = +ev.target.value; drawFlow(); } } });
+  const speed = el("select", { "aria-label": t("재생 속도", "Playback speed"), on: { change: (ev) => { FLOW.speed = +ev.target.value; } } },
+    [[15, t("천천히", "Slow")], [30, t("보통", "Normal")], [60, t("빠르게", "Fast")]].map(([v, l]) => el("option", { value: v, text: l, selected: v === 30 })));
+  const heatBtn = el("button", { type: "button", "aria-pressed": "false", text: t("킬 많이 나는 곳 보기", "Show where kills happen"),
+    title: t("두 팀이 최근 대회에서 킬을 낸 자리 (블루·레드 색)", "Where each team got its kills in recent pro games (team colours)"),
+    on: { click: (ev) => { const on = ev.currentTarget.getAttribute("aria-pressed") !== "true";
+      ev.currentTarget.setAttribute("aria-pressed", String(on)); heat.setAttribute("opacity", on ? 1 : 0); } } });
+  const list = el("ul", { class: "flow-events", "aria-label": t("예상 장면 순서", "Expected moments in order") },
+    d.events.map((e) => el("li", { title: flowWhat(e), tabindex: 0,
+      on: { click: () => { FLOW.t = Math.max(0, e.t - 25); drawFlow(); setFlowPlaying(true); },
+            keydown: (ev) => { if (ev.key === "Enter") ev.currentTarget.click(); } } },
+      el("span", { class: "tm", text: mmss(e.t) }), el("span", { class: "dot " + e.side }),
+      el("span", { text: e.text }), el("span", { class: "num", text: flowOdds(e) }))));
+  const styles = el("div", { class: "flow-styles" }, ["blue", "red"].map((s) => el("div", {},
+    el("h3", { class: s, text: t(`${name(s)} 운영 습관`, `${name(s)} habits`) }),
+    el("ul", {}, d.teams[s].styles.map((line) => el("li", { text: line }))))));
+  const phase = el("p", { class: "flow-phase", "aria-live": "off" });
+  fill(box,
+    el("div", { class: "sim-head" },
+      el("h2", { text: t(`경기 흐름 미리보기 · ${name("blue")} 대 ${name("red")}`, `Game preview · ${name("blue")} vs ${name("red")}`) }),
+      el("span", { class: "muted", text: t(`대회 기록 ${d.teams.blue.games}경기 · ${d.teams.red.games}경기와 지금 밴픽 승률(블루 ${pct(d.blue_win)})로 그린 예상 흐름이에요. 시각은 두 팀 평소 기록의 평균이고, 확률은 누가 가져갈지예요. 밴픽이 바뀌면 다시 눌러 주세요.`,
+        `Drawn from ${d.teams.blue.games} and ${d.teams.red.games} pro games and this draft's win chance (blue ${pct(d.blue_win)}). Times are both teams' usual times; percentages say who is likely to get it. Press again after the draft changes.`) }),
+      el("button", { type: "button", class: "close", text: t("닫기", "Close"), on: { click: () => { stopFlow(); box.hidden = true; } } })),
+    el("div", { class: "flow-body" },
+      el("div", {}, map, el("div", { class: "flow-ctrl" }, play, clock, range, speed, heatBtn), phase),
+      el("div", {}, list, styles)));
+  FLOW = { d, t: 0, speed: 30, playing: false, last: 0, raf: 0, cur: null, units, towers, fx, cap, capDot, capText, list, clock, range, phase, play };
+  box.hidden = false;
+  drawFlow();
+  setFlowPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 // Practice: both teams finish the draft from their habits many times (server: /api/simulate), summarised per team.
 async function runSim() {
   const b = $("sim-run"), label = b.textContent;
@@ -1530,6 +1760,24 @@ const mainPos = (ps) => {
 const wl = (gw) => (!gw || !gw[0] ? "-" : gw[0] < 3 ? t(`${gw[0]}판`, nG(gw[0]))
   : t(`${gw[0]}판 ${pct(gw[1] / gw[0])}`, `${nG(gw[0])} ${pct(gw[1] / gw[0])}`));
 
+// Solo queue habits from Riot's API: all-time champion mastery and the usual build of recent games.
+const points = (n) => (LANG === "en" ? (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : Math.round(n / 1e3) + "k")
+  : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString()}만` : n.toLocaleString());
+function habitsBlock(h) {
+  if (!h || (!h.mastery.length && !h.builds.length)) return null;
+  return el("div", { class: "habits" },
+    h.mastery.length ? el("div", { class: "vs-champs", title: t("솔로랭크 계정의 챔피언 숙련도 점수 (지금까지 쌓은 양). 최근 판수에 안 보이는 옛 주력 챔피언도 잡혀요.",
+        "Champion mastery points on their solo queue accounts (all-time). Shows old main champions recent games miss.") },
+      el("span", { class: "muted", text: t("오래 판 챔피언 ", "Most played ever ") }),
+      ...h.mastery.map(([c, n]) => el("span", { class: "champ" }, champImg(c), `${ko(c)} ${points(n)}`))) : null,
+    h.builds.length ? el("details", { class: "habit-builds" },
+      el("summary", { text: t(`솔랭 빌드 습관 · 최근 ${h.games}판`, `Solo queue builds · last ${nG(h.games)}`) }),
+      el("ul", {}, h.builds.map((b) => el("li", {}, champImg(b.key), el("b", { text: ko(b.key) }), el("span", { class: "muted", text: t(` ${b.games}판`, ` ${nG(b.games)}`) }),
+        el("span", { text: [b.item1 && t(`첫 템 ${b.item1[0]} (${b.item1[1]}판)`, `first item ${b.item1[0]} (${b.item1[1]})`),
+          b.boots && t(`신발 ${b.boots[0]}`, `boots ${b.boots[0]}`),
+          b.skill_max && t(`스킬 ${b.skill_max[0].split("").join("→")} 순서로 올림`, `skills maxed ${b.skill_max[0].split("").join(" → ")}`)].filter(Boolean).join(" · ") }))))) : null);
+}
+
 function playerCard(p, team) {
   const acc = p.accounts.filter((a) => a.found);
   const soloLine = acc.length
@@ -1564,6 +1812,7 @@ function playerCard(p, team) {
       ...p.vs_champs.map((v) => el("span", { class: "champ" }, champImg(v.key), `${ko(v.key)} ${v.wins}${t("승", "W")} ${v.games - v.wins}${t("패", "L")}`,
         v.gold15 != null ? el("small", { class: v.gold15 > 0 ? "good" : v.gold15 < 0 ? "bad" : "muted", text: ` ${signed(v.gold15)}` }) : null))) : null,
     el("div", { class: "muted", text: soloLine }),
+    habitsBlock(p.habits),
     p.note ? el("div", { class: "muted", text: t(`참고: ${p.note}`, `Note: ${p.note}`) }) : null,
     rows.length ? el("div", { class: "scroll" }, el("table", { class: "ptable" },
       el("thead", {}, el("tr", {}, el("th", { text: t("챔피언", "Champion") }), showPro ? el("th", { text: showHere ? t("대회 전체", "All pro") : t("대회", "Pro") }) : null,
@@ -1712,6 +1961,7 @@ $("undo").addEventListener("click", () => {
 $("auto-level").value = localStorage.getItem("fdp-auto-level") || "real";
 $("auto-level").addEventListener("change", (e) => { localStorage.setItem("fdp-auto-level", e.target.value); update(); });
 $("sim-run").addEventListener("click", runSim);
+$("flow-run").addEventListener("click", runFlow);
 $("replay").addEventListener("click", () => { draft.actions = []; draft.roles = { blue: {}, red: {} }; update(); });
 document.querySelectorAll("[data-auto]").forEach((b) => b.addEventListener("click", () => {
   autoSide = b.dataset.auto; localStorage.setItem("fdp-auto", autoSide); update();

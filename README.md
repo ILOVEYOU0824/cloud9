@@ -33,6 +33,7 @@ The same steps one by one:
 ```
 python -m fearless.extract          # GRID drafts -> cache/drafts.csv
 python -m fearless.macro            # GRID game events -> cache/macro.csv (jungle starts, first objectives)
+                                    #   and cache/flow_games.json (placed, timed kills, objectives, towers)
 python -m fearless.player_stats     # GRID game events -> cache/player_games.csv (K/D/A, gold at 15)
 python -m riot.ddragon              # champion names, abilities and icons from Riot's Data Dragon -> cache/
 python -m riot.model build          # fit the draft model -> cache/model.json
@@ -60,6 +61,9 @@ At a development key's rate limits one region adds about 2,000 games an hour; it
 other regions (`--platform na1 --region americas`, `--platform euw1 --region europe`) run in parallel because
 each region has its own limit. Players' solo queue form (`python -m riot.players`) reads their Riot IDs from a
 local, git-ignored `riot/accounts.json`: pro players' accounts are never committed or shown on screen.
+`python -m riot.pro_solo --region americas` (and `asia`, `europe`) adds, from the same accounts, their champion mastery
+and the first item, boots and skill order of their last 30 ranked games (Match-V5 timelines) to
+`cache/pro_solo_<region>.json`; stop `riot.timeline` for that region while it runs.
 
 ## Data and license
 
@@ -90,6 +94,19 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
 - **Simulate the rest**: "남은 밴픽 200번 돌려 보기" finishes the draft 200 times from the board as it stands, both teams
   drafting from their habits (`/api/simulate`, about 1.5 s), and lists per team the average win chance, the most
   picked and banned champions and the team's win chance when each pick came up.
+- **Game preview on the map**: "경기 흐름 미리보기" plays the likely game between the two chosen teams on a drawn
+  Summoner's Rift: the drafted champions start in base, junglers open on their usual side, and the expected moments
+  arrive at both teams' usual times (each team's last year of GRID games, shrunk toward the league with 6 games of
+  league average): first kill in the lane where the likely taker gets its early kills, grubs, each dragon, Herald,
+  Atakhan, Baron, Elder, teamfights (3+ kills within 15 s; the first comes at about 15:00 in pro play), towers and
+  inhibitors (the ones winners and losers of such games usually take, at their usual times) and the end, at the
+  winner's usual win length. Each moment shows who is likely to get it: both teams' first-take rates combined
+  (log5), nudged by the draft's win chance. Teams group 35 s before an objective or fight (a dashed ring; GRID has
+  no continuous positions, so this lead time is a convention, not a measurement), champions lost in a fight wait in
+  base for their respawn, and destroyed structures fade. Play, pause, speed, a time slider, a clickable list of
+  moments, each team's habits in words and an optional layer of where each team got its kills.
+- **Players' solo queue habits**: player cards show champion mastery (all-time points: old mains recent games miss)
+  and, per champion, the usual first item, boots and skill order of their last 30 ranked games.
 - **Champion lists**: role filters follow where pros play a champion (10%+ of its pro games, solo queue 20%+ when it
   has under 10 pro games), and the draft's full list has its own search box.
 - **Series record**: each game recorded with the win buttons keeps its bans, picks and winner in "Earlier games

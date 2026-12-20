@@ -2,6 +2,7 @@
 first dragon, Rift Herald and first tower, each with its game-clock time, and the game's length.
 
 Output: cache/macro.csv (derived from licensed data, git-ignored). One row per team per game.
+Also cache/flow_games.json: per game the timed, placed events (kills, objectives, towers) the game-flow preview reads.
 
 Usage:
     set STL_DATA_DIR=<path to stl-hackathon-2026-grid-starter>
@@ -18,6 +19,10 @@ import zstandard
 from fearless.extract import DATA_DIR, ROOT, read_meta
 
 OUT = ROOT / "cache" / "macro.csv"
+FLOW = ROOT / "cache" / "flow_games.json"
+# Monster -> event kind in flow_games.json; dragons keep their element ("dragon:Mountain").
+SLAY = {"VoidGrub": "grub", "RiftHerald": "herald", "Baron": "baron", "ElderDragon": "elder",
+        "RiftScuttlerTop": "scuttle", "RiftScuttlerBot": "scuttle"}
 FIELDS = ["game_id", "team_id", "team_name", "side", "won", "jungler", "jungle_start", "first_scuttle",
           "first_blood", "first_blood_s", "grubs", "first_dragon", "first_dragon_s", "herald", "first_tower", "first_tower_s", "length_s"]
 # Jungle monsters a jungler takes (smite targets): the player with most of these in a team is its jungler.
@@ -40,7 +45,8 @@ def game_rows(path):
 
     def game(gid):
         return games.setdefault(gid, {"clock": None, "base": 0.0, "since": None, "teams": {}, "players": {}, "monsters": collections.Counter(),
-                                      "level2": {}, "first": {}, "grubs": collections.Counter(), "herald": collections.Counter()})
+                                      "level2": {}, "first": {}, "grubs": collections.Counter(), "herald": collections.Counter(),
+                                      "events": [], "structures": set()})
     current = None
     with zstandard.open(path, "rt", encoding="utf-8") as fh:
         for line in fh:
@@ -78,6 +84,7 @@ def game_rows(path):
                     if ty in MONSTER:
                         g["monsters"][pid] += 1
                     target = (e.get("target") or {}).get("id", "")
+                    flow_event(g, ty, t, st.get("side", ""), pos, e.get("target") or {})
                     def first(key):
                         g["first"].setdefault(key, (team, t))
                     if ty == "player-killed-player":
@@ -96,7 +103,27 @@ def game_rows(path):
                     g["winner"], g["end"] = actor.get("id"), t   # game length on the game clock, pauses excluded
                 if actor.get("type") == "team" and ty == "team-destroyed-tower":   # minions took it, no player last hit
                     g["first"].setdefault("tower", (actor.get("id"), t))
+                if actor.get("type") == "team" and ty in ("team-destroyed-tower", "team-destroyed-fortifier"):
+                    flow_event(g, ty.replace("team-", "player-"), t, g["teams"].get(actor.get("id"), ""), None,
+                               e.get("target") or {})
     return games
+
+
+def flow_event(g, ty, t, side, pos, target):
+    """Kills (placed where the victim died), monsters and structures, as [seconds, kind, side, x, y]."""
+    kind = None
+    if ty == "player-killed-player":
+        kind = "kill"
+        pos = (((target.get("state") or {}).get("game") or {}).get("position")) or pos
+    elif ty.startswith("player-completed-slay"):
+        name = ty[len("player-completed-slay"):]
+        kind = SLAY.get(name) or ("dragon:" + name[:-5] if name in [d[4:] for d in DRAGONS]
+                                  else "atakhan" if "Atakhan" in name else None)
+    elif ty in ("player-destroyed-tower", "player-destroyed-fortifier") and target.get("id") not in g["structures"]:
+        g["structures"].add(target.get("id"))   # the player and the team event both report a structure
+        kind = target.get("id")                 # e.g. "red-turret-top-1", "blue-inhibitor-mid"
+    if kind and side in ("blue", "red"):
+        g["events"].append([round(t), kind, side[0], round(pos["x"]) if pos else None, round(pos["y"]) if pos else None])
 
 
 def process(args):
@@ -132,10 +159,12 @@ def rows_for(gid, g, names):
 def main():
     games, roster, series = read_meta()
     jobs = [(sid, DATA_DIR / s["file"]) for sid, s in series.items()]
-    names = {}
+    names, started = {}, {}
     with open(ROOT / "cache" / "drafts.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             names[r["team_id"]] = r["team_name"]
+            started[r["game_id"]] = r["started_at"]
+    flow = []
     rows, errors = [], []
     with ProcessPoolExecutor() as pool:
         for sid, result in pool.map(process, jobs, chunksize=4):
@@ -145,13 +174,18 @@ def main():
             for gid, g in result.items():
                 if gid in games and g["clock"] is not None and len(g["teams"]) == 2:
                     rows += rows_for(gid, g, names)
+                    if g.get("winner") and g.get("end"):
+                        flow.append({"game": gid, "started": started.get(gid, ""), "end": round(g["end"]),
+                                     "teams": {side: names.get(tm, "") for tm, side in g["teams"].items()},
+                                     "winner": g["teams"].get(g["winner"], ""), "events": g["events"]})
     if not rows:   # keep the last good file
         raise SystemExit(f"no game events extracted ({len(errors)} series failed, e.g. {errors[:1]})")
     with open(OUT, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
         w.writeheader()
         w.writerows(rows)
-    print(f"{len(rows)} team-games -> {OUT}; {len(errors)} files failed")
+    FLOW.write_text(json.dumps(flow, separators=(",", ":")), encoding="utf-8")
+    print(f"{len(rows)} team-games -> {OUT}; {len(flow)} game flows -> {FLOW}; {len(errors)} files failed")
     for sid, exc in errors[:5]:
         print(" ", sid, exc)
 

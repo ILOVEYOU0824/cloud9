@@ -303,6 +303,23 @@ class LeagueTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 simulate({"actions": start, **bad})
 
+    @unittest.skipUnless(all((pathlib.Path(__file__).resolve().parents[1] / "cache" / f).exists()
+                             for f in ("model.json", "flow_games.json")),
+                         "needs a built model and fearless.macro's game flows")
+    def test_preview_places_the_drafted_champions(self):
+        from riot.server import State, preview
+        _, saved, _ = State.need_model()
+        name = next(n for n, t in saved["pro"]["teams"].items() if t.get("scout"))
+        picks = ["Vi", "Cassiopeia", "Kalista", "Nocturne", "Orianna", "JarvanIV", "Rumble", "Azir", "Ashe"]
+        r = preview({"actions": picks, "teams": {"blue": name}})
+        drafted = {u["key"] for u in r["units"] if u["key"]}
+        self.assertEqual(drafted, {"Rumble", "Azir", "Ashe"})              # picks 7-9 of the order; bans are not on the map
+        self.assertEqual(r["teams"]["blue"]["name"], name)
+        self.assertGreater(r["teams"]["blue"]["games"], 0)
+        self.assertEqual(r["events"][-1]["kind"], "end")
+        with self.assertRaises(ValueError):
+            preview({"actions": picks, "first": "green"})
+
     def test_predicted_picks_name_the_player_who_would_play_them(self):
         from riot.server import State, draft
         _, saved, _ = State.need_model()
