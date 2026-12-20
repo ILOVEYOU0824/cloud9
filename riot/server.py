@@ -10,6 +10,7 @@ import statistics
 import json
 import re
 import pathlib
+import random
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -138,7 +139,8 @@ def meta():
     out = []
     for c in champs["champions"].values():
         roles = {p: base[f"{c['key']}|{p}"] for p in M.POSITIONS if f"{c['key']}|{p}" in base}
-        out.append({"key": c["key"], "ko": c["ko"], "en": c["en"], "roles": roles})
+        out.append({"key": c["key"], "ko": c["ko"], "en": c["en"], "roles": roles,
+                    "pro_roles": (saved or {}).get("pro", {}).get("roles", {}).get(c["key"], {})})
     out.sort(key=lambda c: c["ko"])
     return {"version": champs["version"], "positions": M.POSITIONS, "pos_ko": t(M.POS_KO, POS_EN),   # display names
             "matches": model.c["matches"] if model else 0,
@@ -294,7 +296,8 @@ def pro_stats(saved, key):
             "roles": saved["pro"].get("roles", {}).get(key, {})}
 
 
-def draft(body):
+def draft_context(body):
+    """Checks a draft request and gathers what the draft and the simulation both need."""
     if not isinstance(body, dict) or not all(isinstance(body.get(k) or {}, dict) for k in ("teams", "roles", "goals", "subs")):
         raise ValueError("the body must be a JSON object; teams, roles, goals and subs must be objects")
     _, saved, _ = State.need_model()
@@ -335,6 +338,34 @@ def draft(body):
     pools = {side: {p: r["champs"] for p, r in roster.items() if r["champs"]} for side, roster in rosters.items()}
     strength = team_strength(saved, {side: names[side] for side in rosters}, rosters)
     elo = M.elo_logit(strength["blue"]["elo"] - strength["red"]["elo"]) if strength["used"] else 0.0
+    return {k: v for k, v in locals().items() if k in CONTEXT}
+
+
+CONTEXT = ('saved', 'model', 'champs', 'teams', 'keys', 'names', 'actions', 'locked', 'series_bans', 'roles', 'rosters', 'pools', 'strength', 'elo', 'goals')
+
+
+def likely_rows(x, scouts, state, nxt, taken):
+    """The side to act's likely choices at this step [(champion, share, times)]: the predict panel and the simulation."""
+    model, roles, rosters = x["model"], x["roles"], x["rosters"]
+    available = x["keys"] - taken
+    # Picks fill their own open roles; bans aim at the roles the other team still needs.
+    aim = nxt["side"] if nxt["action"] == "pick" else M.other(nxt["side"])
+    fits = None
+    if state[aim + "_picks"]:
+        filled = set(model.assignments(state[aim + "_picks"], roles.get(aim))[0][1])
+        open_ = [p for p in M.POSITIONS if p not in filled]
+        fits = {c: model.role_share(c, open_) for c in available}
+    return M.likely(scouts.get(nxt["side"]), nxt["index"] + 1, available, meta=x["saved"]["pro"].get("meta"),
+                    fits=fits, power=1.0 if nxt["action"] == "pick" else 0.5,
+                    series_bans=x["series_bans"].get(nxt["side"]),
+                    pool=sum((collections.Counter(r.get("pred_" + nxt["action"]) or r["champs"])
+                              for r in rosters.get(aim, {}).values()), collections.Counter()))
+
+
+def draft(body):
+    x = draft_context(body)
+    saved, model, champs, teams, keys, names, actions, locked, series_bans, roles, rosters, pools, strength, elo, goals = \
+        (x[k] for k in CONTEXT)
     meta = saved.get("pro", {}).get("meta") or {}
     # Both teams in one league: that league's recent meta, else every league's.
     league = strength["blue"].get("league") if strength["used"] else None
@@ -376,24 +407,12 @@ def draft(body):
     nxt = state["next"]
     if nxt and saved.get("pro"):
         # A team with no GRID games (or none chosen) still gets the meta's guess.
-        available = {c["key"] for c in champs["champions"].values()} - taken
+        available = keys - taken
         sc = scouts.get(nxt["side"])
-        # Picks fill their own open roles; bans aim at the roles the other team still needs.
-        aim = nxt["side"] if nxt["action"] == "pick" else M.other(nxt["side"])
-        fits = None
-        if state[aim + "_picks"]:
-            filled = set(model.assignments(state[aim + "_picks"], roles.get(aim))[0][1])
-            open_ = [p for p in M.POSITIONS if p not in filled]
-            fits = {c: model.role_share(c, open_) for c in available}
         predict = {"side": nxt["side"], "action": nxt["action"], "team": names.get(nxt["side"]) or "", "games": sc["games"] if sc else 0,
                    "series_bans": sum(c in available for g in series_bans.get(nxt["side"]) or () for c in g)
                    if nxt["action"] == "ban" else 0,
-                   "rows": [{"key": c, "share": sh, "times": n}
-                            for c, sh, n in M.likely(sc, nxt["index"] + 1, available, meta=saved["pro"].get("meta"),
-                                                     fits=fits, power=1.0 if nxt["action"] == "pick" else 0.5,
-                                                     series_bans=series_bans.get(nxt["side"]),
-                                                     pool=sum((collections.Counter(r.get("pred_" + nxt["action"]) or r["champs"])
-                                                               for r in rosters.get(aim, {}).values()), collections.Counter()))]}
+                   "rows": [{"key": c, "share": sh, "times": n} for c, sh, n in likely_rows(x, scouts, state, nxt, taken)]}
     # A predicted pick names who would play it; a predicted ban names which of the other team's players it takes from.
     target = nxt["side"] if predict and nxt["action"] == "pick" else M.other(nxt["side"]) if predict else None
     if target and rosters.get(target):
@@ -428,6 +447,58 @@ def draft(body):
             "comp": {side: comp_view(teams_now[side], teams_now[M.other(side)], goal[side], side in goals and goals[side])
                      for side in ("blue", "red")},
             "pools": {side: pool_view(roster, taken, set(locked)) for side, roster in rosters.items()}}
+
+
+SIM_RUNS = 200
+
+
+def simulate(body):
+    """Monte Carlo practice: from the board as it stands, both teams finish the draft many times, each move drawn from
+    that team's likely choices (the predict panel's scouting: their habits, the pro meta, their players' pools). For
+    each side: how often each champion was banned or picked and the side's average win chance when it was picked."""
+    x = draft_context(body)
+    model, saved = x["model"], x["saved"]
+    if not saved.get("pro"):
+        raise ValueError("no pro data for the simulation")
+    first = body.get("first", "blue")
+    runs = body.get("runs", SIM_RUNS)
+    if first not in ("blue", "red") or not isinstance(runs, int) or not 10 <= runs <= 1000:
+        raise ValueError("first must be blue or red; runs between 10 and 1000")
+    rng = random.Random(body.get("seed"))
+    teams = saved["pro"].get("teams", {})
+    scouts = {side: teams[n].get("scout") for side, n in x["names"].items() if n}
+    start = list(x["actions"])
+    locked = set(x["locked"])
+    wins = []
+    seen = {side: {"pick": collections.defaultdict(list), "ban": collections.Counter()} for side in ("blue", "red")}
+    for _ in range(runs):
+        acts = list(start)
+        while len(acts) < len(M.ORDER):
+            state = M.draft_state(first, acts)
+            rows = likely_rows(x, scouts, state, state["next"], set(acts) | locked)
+            if rows:
+                keys, weights = zip(*((c, sh) for c, sh, _ in rows))
+                acts.append(rng.choices(keys, weights)[0])
+            else:   # nothing scouted at all: any open champion
+                acts.append(rng.choice(sorted(x["keys"] - set(acts) - locked)))
+        state = M.draft_state(first, acts)
+        w = model.draft_win(state["blue_picks"], state["red_picks"], x["roles"], x["pools"], x["elo"])
+        wins.append(w)
+        for i in range(len(start), len(acts)):
+            slot, act = M.ORDER[i]
+            side = M.state_side(first, slot)
+            if act == "pick":
+                seen[side]["pick"][acts[i]].append(w if side == "blue" else 1 - w)
+            else:
+                seen[side]["ban"][acts[i]] += 1
+    wins.sort()
+    q = lambda f: wins[min(len(wins) - 1, int(f * len(wins)))]
+    return {"runs": runs, "start": len(start), "blue_win": sum(wins) / runs, "range": [q(0.1), q(0.9)],
+            "sides": {side: {"team": x["names"].get(side) or "",
+                             "picks": sorted(({"key": c, "share": len(v) / runs, "win": sum(v) / len(v)}
+                                              for c, v in seen[side]["pick"].items()), key=lambda r: -r["share"])[:12],
+                             "bans": [{"key": c, "share": n / runs} for c, n in seen[side]["ban"].most_common(8)]}
+                      for side in ("blue", "red")}}
 
 
 @functools.lru_cache(maxsize=2)
@@ -839,6 +910,8 @@ class Handler(BaseHTTPRequestHandler):
         with i18n.using(lang or parse_qs(url.query).get("lang", [None])[0]):
             if url.path == "/api/draft":
                 self.handle_api(lambda: draft(json.loads(raw)))
+            elif url.path == "/api/simulate":
+                self.handle_api(lambda: simulate(json.loads(raw)))
             elif url.path == "/api/rebuild":
                 self.handle_api(rebuild)
             else:

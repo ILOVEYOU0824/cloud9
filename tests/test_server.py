@@ -283,6 +283,26 @@ class LeagueTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 draft({"actions": acts, "series_bans": bad})
 
+    @unittest.skipUnless((pathlib.Path(__file__).resolve().parents[1] / "cache" / "model.json").exists(),
+                         "needs a built model (python -m riot.model build)")
+    def test_simulation_finishes_every_draft_from_the_board(self):
+        from riot.server import simulate
+        start = ["Vi", "Cassiopeia", "Kalista", "Nocturne", "Orianna", "JarvanIV"]
+        r = simulate({"actions": start, "runs": 30, "seed": 7})
+        self.assertEqual((r["runs"], r["start"]), (30, 6))
+        self.assertLessEqual(r["range"][0], r["blue_win"])
+        self.assertLessEqual(r["blue_win"], r["range"][1])
+        for side in ("blue", "red"):
+            picks, bans = r["sides"][side]["picks"], r["sides"][side]["bans"]
+            self.assertFalse({p["key"] for p in picks} & set(start))       # the board's bans stay out
+            self.assertLessEqual(sum(p["share"] for p in picks), 5 + 1e-9)  # five picks a run at most
+            self.assertLessEqual(sum(b["share"] for b in bans), 2 + 1e-9)   # two bans left per side
+            self.assertTrue(all(0 <= p["win"] <= 1 for p in picks))
+        self.assertEqual(simulate({"actions": start, "runs": 30, "seed": 7}), r)   # same seed, same runs
+        for bad in ({"runs": 5}, {"runs": "many"}, {"first": "green"}):
+            with self.assertRaises(ValueError):
+                simulate({"actions": start, **bad})
+
     def test_predicted_picks_name_the_player_who_would_play_them(self):
         from riot.server import State, draft
         _, saved, _ = State.need_model()

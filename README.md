@@ -85,7 +85,13 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   choosing a side; hovering the first-selection label shows that drafting first did not win more in the data.
 - **Computer opponent (practice)**: "자동 상대" lets the computer ban and pick for blue, red or both. Each move is drawn
   from that team's likely choices (their scouting share), so repeated runs of "이번 세트 다시" (redo this game) explore
-  different drafts; undo steps back to your own turn.
+  different drafts; undo steps back to your own turn. "가장 까다롭게" (toughest answers) makes it play its own top
+  recommendation instead.
+- **Simulate the rest**: "남은 밴픽 200번 돌려 보기" finishes the draft 200 times from the board as it stands, both teams
+  drafting from their habits (`/api/simulate`, about 1.5 s), and lists per team the average win chance, the most
+  picked and banned champions and the team's win chance when each pick came up.
+- **Champion lists**: role filters follow where pros play a champion (10%+ of its pro games, solo queue 20%+ when it
+  has under 10 pro games), and the draft's full list has its own search box.
 - **Series record**: each game recorded with the win buttons keeps its bans, picks and winner in "Earlier games
   this series" (also in the copied summary), and the team page has a notes box per team (kept in the browser only)
   that shows again under the board when that team is chosen.
