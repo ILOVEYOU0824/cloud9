@@ -18,11 +18,19 @@ git sparse-checkout set lol meta
 cd ..
 ```
 
-Then, in this repository (PowerShell: `$env:STL_DATA_DIR = "..\stl-hackathon-2026-grid-starter"`):
+Then, in this repository, one command builds everything and opens the dashboard on http://127.0.0.1:8765
+(about a minute; it stops and names the step if one fails):
 
 ```
-pip install -r requirements.txt                       # zstandard, to read the GRID feeds
-export STL_DATA_DIR=../stl-hackathon-2026-grid-starter
+pip install -r requirements.txt     # zstandard, to read the GRID feeds
+python -m riot.setup                # all build steps below, then the dashboard (--no-serve: build only)
+```
+
+In PyCharm this is the run configuration "Setup and run (judges)". If the data is somewhere else, set
+`STL_DATA_DIR` to it (PowerShell: `$env:STL_DATA_DIR = "..\stl-hackathon-2026-grid-starter"`).
+The same steps one by one:
+
+```
 python -m fearless.extract          # GRID drafts -> cache/drafts.csv
 python -m fearless.macro            # GRID game events -> cache/macro.csv (jungle starts, first objectives)
 python -m fearless.player_stats     # GRID game events -> cache/player_games.csv (K/D/A, gold at 15)
