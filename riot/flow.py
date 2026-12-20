@@ -24,7 +24,15 @@ FIGHT_GAP = 15     # seconds between kills that still belong to one fight
 FIGHT_KILLS = 3    # kills (both teams) in one fight: 3+ within 15 s gives the first fight at ~15:00, about 4 a game
 EARLY = 14 * 60    # laning phase: turret plates fall at 14:00
 PRIOR = 6          # games of league average blended into a team's timings and shares (few games: mostly league)
+SIDE_K = 24        # games of "no edge" in a team's first-take and teamfight edge (held-out: best of k 6-96)
+SEASON_MIN = 100   # games of the newest season needed to take timings and which objectives exist from it alone
 OBJECTIVES = ("grub", "dragon", "herald", "atakhan", "baron", "elder")
+TP_CD = 300        # Teleport's cooldown in seconds, roughly (Unleashed Teleport after 14:00 is a little shorter)
+TP_PRIOR = 10      # games of the lane's Teleport rate blended into a champion's own (few games: mostly the lane's)
+JOIN_FAR = 5500    # a champion farther than this from a fight walks too long: Teleport / a map-wide ultimate instead
+# Ultimates that carry a champion across the map to a fight, with rough mid-game cooldowns (seconds).
+ULT_CD = {"Shen": 150, "TwistedFate": 150, "Galio": 160, "Pantheon": 150, "Nocturne": 140, "Ryze": 180, "Taliyah": 160}
+ULT_FROM = 6 * 60 + 30   # level 6
 POS = ("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY")
 
 # Structures (Riot's map coordinates). Turret tier 1 = outer, 2 = inner, 3 = inhibitor turret.
@@ -112,6 +120,7 @@ def summarise(rows):
     n = len(rows)
     first_t = collections.defaultdict(list)     # kind -> time of the game's first one
     first_us = collections.Counter()            # kind -> games where this team got the first one
+    blue_n, blue_us = collections.Counter(), collections.Counter()   # the same, only games on the blue side
     took = collections.Counter()                # kind -> how many this team took in all
     nth = collections.defaultdict(list)         # (kind, i) -> time of the game's i-th one (dragons, fights)
     early_kills, kill_points = collections.Counter(), []
@@ -134,8 +143,10 @@ def summarise(rows):
             if kk not in seen and (kk in OBJECTIVES or kk in ("kill", "scuttle")):
                 seen.add(kk)
                 first_t[kk].append(t)
+                blue_n[kk] += s == "b"
                 if side == s:
                     first_us[kk] += 1
+                    blue_us[kk] += s == "b"
                     if kk == "kill" and x is not None:
                         fb_region[region(*flip(x, y))] += 1
             if side == s and kk in OBJECTIVES:
@@ -162,7 +173,8 @@ def summarise(rows):
     med = lambda v: round(statistics.median(v)) if v else None
     return {
         "games": n, "wins": len(length["won"]),
-        "first": {k: {"t": med(v), "us": first_us[k], "n": len(v)} for k, v in first_t.items()},
+        "first": {k: {"t": med(v), "us": first_us[k], "n": len(v), "blue_us": blue_us[k], "blue_n": blue_n[k]}
+                  for k, v in first_t.items()},
         "per_game": {k: round(took[k] / n, 2) for k in OBJECTIVES} if n else {},
         "nth": {f"{k}:{i}": med(v) for (k, i), v in nth.items() if len(v) >= max(3, n // 10)},
         "nth_share": {f"{k}:{i}": round(len(v) / n, 3) for (k, i), v in nth.items()} if n else {},
@@ -201,6 +213,28 @@ def share(fl, base, kind, k=PRIOR * 2):
     return (f["us"] + k * prior) / (f["n"] + k)
 
 
+def logit(p):
+    return math.log(p / (1 - p))
+
+
+def side_chance(fb, fr, base, kind, k=PRIOR * 2):
+    """Chance that blue takes the first `kind`. The map side matters a lot (blue is nearer the grubs and Herald, red
+    nearer the dragon), so start from the league's blue share and add each team's edge over what its sides would
+    give an average team, in log-odds, shrunk toward no edge by k games."""
+    b = base["first"].get(kind) or {}
+    pb = (b.get("blue_us", 0) + 1) / (b.get("blue_n", 0) + 2)
+
+    def edge(fl):
+        f = (fl or {}).get("first", {}).get(kind)
+        if not f or not f["n"]:
+            return 0.0
+        exp = f["blue_n"] * pb + (f["n"] - f["blue_n"]) * (1 - pb)   # what an average team gets from these sides
+        m = exp / f["n"]
+        return logit((f["us"] + k * m) / (f["n"] + k)) - logit((exp + k * m) / (f["n"] + k))
+
+    return 1 / (1 + math.exp(-(logit(pb) + edge(fb) - edge(fr))))
+
+
 def log5(a, b):
     """Chance that A beats B when A wins a share a and B a share b of the same contest against average teams."""
     if a in (0, 1) or b in (0, 1):
@@ -225,13 +259,49 @@ def pit(games, kind):
     return (round(statistics.median(p[0] for p in pts)), round(statistics.median(p[1] for p in pts)))
 
 
+def ult_rates(games, gap=40):
+    """{champion: casts per game} of the map-wide joining ultimates in pro games (several feed events within `gap`
+    seconds are one cast), over the games in which the champion used it at all."""
+    casts, played = collections.Counter(), collections.Counter()
+    for g in games:
+        last = {}
+        seen = set()
+        for t, k, side, _, _ in g["events"]:
+            if k.startswith("ult:"):
+                who = (k[4:], side)
+                seen.add(k[4:])
+                if t - last.get(who, -10 ** 6) >= gap:
+                    casts[k[4:]] += 1
+                last[who] = t
+        played.update(seen)
+    return {c: round(casts[c] / played[c], 2) for c in played}
+
+
+def tp_rate(spells, key, pos):
+    """(share taking Teleport, casts per game when taken) of a champion in a lane, pulled toward the whole lane's."""
+    rows = [v for k, v in (spells or {}).items() if k.endswith("|" + pos)]
+    lane = [sum(v[i] for v in rows) for i in range(4)]
+    if not lane[0]:
+        return None
+    own = (spells.get(f"{key}|{pos}") if key else None) or [0, 0, 0, 0]
+    share = (own[1] + TP_PRIOR * lane[1] / lane[0]) / (own[0] + TP_PRIOR)
+    casts = (own[2] + lane[2]) / max(1, own[1] + lane[1]) if not own[1] else own[2] / own[1]
+    return share, casts
+
+
 class Flow:
     """flow_games.json with the league summary and per-team summaries cached."""
 
     def __init__(self, games):
         self.games = games
         self.base = league(games)
+        # Objectives change between seasons (Atakhan is gone in 2026): which ones appear and their times come from
+        # the newest season; who takes them first (side, team edges) from every game.
+        year = max((g["started"][:4] for g in games), default="")
+        season = [g for g in games if g["started"][:4] == year]
+        self.now = league(season) if len(season) >= SEASON_MIN else self.base
         self.pits = {k: pit(games, k) for k in OBJECTIVES}
+        self.ults = ult_rates(games)
         self._teams = {}
 
     def team(self, name):
@@ -256,6 +326,14 @@ def style_lines(fl, base, ko=True):
     out = []
     t = lambda k: (fl["first"].get(k) or {}).get("t")
     sh = lambda k: (fl["first"].get(k) or {}).get("us", 0) / max(1, (fl["first"].get(k) or {}).get("n", 0))
+
+    def usual(k):
+        """What an average team gets on the same sides (blue takes most grubs and Heralds, red most first dragons)."""
+        f, b = fl["first"].get(k) or {}, base["first"].get(k) or {}
+        if not f.get("n") or not b.get("blue_n"):
+            return None
+        pb = b["blue_us"] / b["blue_n"]
+        return (f["blue_n"] * pb + (f["n"] - f["blue_n"]) * (1 - pb)) / f["n"]
     ek = fl["early_kills"]
     total = sum(ek.values())
     if total:
@@ -269,8 +347,10 @@ def style_lines(fl, base, ko=True):
     for k, kname, en in (("grub", "공허 유충", "void grubs"), ("dragon", "첫 용", "the first dragon"),
                          ("herald", "전령", "the Herald"), ("baron", "첫 바론", "the first Baron")):
         if t(k) is not None:
-            out.append(f"{kname}: 평균 {mmss(t(k))}, 먼저 가져간 경기 {sh(k):.0%}" if ko else
-                       f"{en}: around {mmss(t(k))}, theirs first in {sh(k):.0%} of games")
+            u = usual(k)
+            out.append(f"{kname}: 평균 {mmss(t(k))}, 먼저 가져간 경기 {sh(k):.0%}" + (f" (같은 진영 보통 {u:.0%})" if u is not None else "")
+                       if ko else f"{en}: around {mmss(t(k))}, theirs first in {sh(k):.0%} of games"
+                       + (f" (usual for their sides {u:.0%})" if u is not None else ""))
     f = fl["fights"]
     if f["n"]:
         out.append(f"첫 한타 평균 {mmss(f['first_t'])} · 한타 승률 {f['won'] / f['n']:.0%} · 오브젝트 근처 한타 {f['near_objective'] / f['n']:.0%}"
@@ -282,29 +362,30 @@ def style_lines(fl, base, ko=True):
     return out
 
 
-def preview(flow, names, blue_win, units, identity=None, jungle_start=None, ko=True):
-    """Script of a likely game. names: {side: team name}; units: {side: {position: {"key", "player"}}};
-    identity: {side: comp archetype or None}; jungle_start: {side: "top"/"bot" or None} (where the jungler starts).
+def preview(flow, names, blue_win, units, identity=None, jungle_start=None, ko=True, spells=None):
+    """Script of a likely game. names: {side: team name}; units: {side: {position: {"key", "player", "name"}}};
+    identity: {side: comp archetype or None}; jungle_start: {side: "top"/"bot" or None} (where the jungler starts);
+    spells: riot.spells.load() (who takes Teleport), for Teleport joins.
     Returns {"length", "winner", "blue_win", "units", "frames", "events", "towers", "styles", "teams"}."""
-    base = flow.base
+    base, now = flow.base, flow.now
     fl = {side: flow.team(names.get(side)) for side in ("blue", "red")}
     sides = ("blue", "red")
     other = {"blue": "red", "red": "blue"}
     winner = "blue" if blue_win >= 0.5 else "red"
     loser = other[winner]
     # Game length: the winner's usual wins and the loser's usual losses (pauses excluded).
-    length = round(statistics.mean(v for v in (blend(fl[winner], base, lambda f: f["length"]["won"]),
-                                                 blend(fl[loser], base, lambda f: f["length"]["lost"])) if v))
+    length = round(statistics.mean(v for v in (blend(fl[winner], now, lambda f: f["length"]["won"]),
+                                                 blend(fl[loser], now, lambda f: f["length"]["lost"])) if v))
 
     def when(kind, i=1):
         key = f"{kind}:{i}"
-        vals = [blend(fl[s], base, lambda f: f["nth"].get(key)) for s in sides]
+        vals = [blend(fl[s], now, lambda f: f["nth"].get(key)) for s in sides]
         vals = [v for v in vals if v is not None]
         return round(statistics.mean(vals)) if vals else None
 
     def chance(kind):
-        """Chance that blue takes the first `kind`: each team's rate against average teams, then who is favoured."""
-        return lean(log5(share(fl["blue"], base, kind), share(fl["red"], base, kind)), blue_win)
+        """Chance that blue takes the first `kind`: the side's league share and each team's edge, then who is favoured."""
+        return lean(side_chance(fl["blue"], fl["red"], base, kind, SIDE_K), blue_win)
 
     events = []
 
@@ -317,7 +398,7 @@ def preview(flow, names, blue_win, units, identity=None, jungle_start=None, ko=T
     # First kill where the likely taker usually gets its early kills.
     p_fb = chance("kill")
     taker = "blue" if p_fb >= 0.5 else "red"
-    reg = (fl[taker] or base)["first_kill_region"] or base["first_kill_region"]
+    reg = (fl[taker] or now)["first_kill_region"] or now["first_kill_region"]
     lane = max(("top", "mid", "bot"), key=lambda r: reg.get(r, 0))
     lane_pos = {"top": "TOP", "mid": "MIDDLE", "bot": "BOTTOM"}[lane]
     spot = own(other[taker], LANE[lane_pos])
@@ -325,24 +406,24 @@ def preview(flow, names, blue_win, units, identity=None, jungle_start=None, ko=T
     scuttle = when("scuttle")
     for kind, ko_name, en_name in (("grub", "공허 유충", "Void grubs"), ("herald", "협곡의 전령", "Rift Herald"),
                                    ("atakhan", "아타칸", "Atakhan"), ("baron", "내셔 남작", "Baron Nashor")):
-        if base["nth_share"].get(f"{kind}:1", 0) >= 0.5 and flow.pits.get(kind):
+        if now["nth_share"].get(f"{kind}:1", 0) >= 0.5 and flow.pits.get(kind):
             add(when(kind), kind, chance(kind), *flow.pits[kind], label(ko_name, en_name))
     p_drag = chance("dragon")
     for i in range(1, 5):
-        if base["nth_share"].get(f"dragon:{i}", 0) >= 0.5 and flow.pits.get("dragon"):
+        if now["nth_share"].get(f"dragon:{i}", 0) >= 0.5 and flow.pits.get("dragon"):
             # Later dragons go a little more to whoever is ahead.
             p = lean(p_drag, blue_win, 0.2 * (i - 1)) if i > 1 else p_drag
             add(when("dragon", i), "dragon", p, *flow.pits["dragon"], label("첫 용" if i == 1 else f"{i}번째 용", "First dragon" if i == 1 else f"Dragon {i}"))
-    if length > (base["first"].get("elder") or {}).get("t", 10 ** 6) and flow.pits.get("elder"):
-        add(base["first"]["elder"]["t"], "elder", chance("elder"), *flow.pits["elder"], label("장로 드래곤", "Elder dragon"))
+    if length > (now["first"].get("elder") or {}).get("t", 10 ** 6) and flow.pits.get("elder"):
+        add(now["first"]["elder"]["t"], "elder", chance("elder"), *flow.pits["elder"], label("장로 드래곤", "Elder dragon"))
     # Teamfights: the usual i-th fight times; place each at the objective it is closest to.
-    f_blue = blend(fl["blue"], base, lambda f: f["fights"]["won"] / f["fights"]["n"] if f["fights"]["n"] else None)
-    f_red = blend(fl["red"], base, lambda f: f["fights"]["won"] / f["fights"]["n"] if f["fights"]["n"] else None)
+    fight_rate = lambda f: f["fights"]["won"] / f["fights"]["n"] if f["fights"]["n"] else None
+    f_blue, f_red = (blend(fl[s], base, fight_rate, SIDE_K) for s in sides)   # k 24: held-out ll 0.6804 (k 6) -> 0.6757
     p_fight = lean(log5(f_blue, f_red), blue_win, 1.0)
     objs = sorted((e for e in events if e["kind"] in OBJECTIVES), key=lambda e: e["t"])
     for i in range(1, 8):
         tf = when("fight", i)
-        if tf is None or base["nth_share"].get(f"fight:{i}", 0) < 0.4:
+        if tf is None or now["nth_share"].get(f"fight:{i}", 0) < 0.4:
             break
         near = min(objs, key=lambda e: abs(e["t"] - tf), default=None)
         if near and abs(near["t"] - tf) <= 90:
@@ -351,14 +432,14 @@ def preview(flow, names, blue_win, units, identity=None, jungle_start=None, ko=T
             x, y = 7400, 7400
         add(tf, "fight", p_fight, x, y, label("첫 한타" if i == 1 else f"{i}번째 한타", "First teamfight" if i == 1 else f"Teamfight {i}"))
     # Towers and inhibitors: what winners and losers of this kind of game usually take, at their usual times.
-    scale = length / max(1, base["length"]["won"] or length)
+    scale = length / max(1, now["length"]["won"] or length)
     towers = []
     for tid, xy in TOWERS.items():
         owner = tid.split("-")[0]
         attacker = other[owner]
         role = "won" if attacker == winner else "lost"
-        n_taken, t_med = base["structures"].get(tid.split("-", 1)[1], {}).get(role, (0, None))
-        games_role = base["wins"] if role == "won" else base["games"] - base["wins"]
+        n_taken, t_med = now["structures"].get(tid.split("-", 1)[1], {}).get(role, (0, None))
+        games_role = now["wins"] if role == "won" else now["games"] - now["wins"]
         down = t_med is not None and n_taken >= 0.5 * max(1, games_role) and t_med * scale < length - 15
         towers.append({"id": tid, "x": xy[0], "y": xy[1], "t": round(t_med * scale) if down else None})
         if down:   # "p" is who takes it; "often": share of such games in which it falls
@@ -369,7 +450,21 @@ def preview(flow, names, blue_win, units, identity=None, jungle_start=None, ko=T
     add_end = {"t": length, "kind": "end", "p": round(blue_win, 3), "side": winner, "x": NEXUS[loser][0],
                "y": NEXUS[loser][1], "text": label("넥서스 파괴 · 경기 끝", "Nexus down · game over")}
     events.append(add_end)
-    frames = script(events, units, length, winner, identity or {}, jungle_start or {}, scuttle)
+    joins = []
+    for s in sides:
+        for p in POS:
+            u = (units.get(s) or {}).get(p) or {}
+            ways = []
+            if u.get("key") in ULT_CD and u["key"] in flow.ults:
+                ways.append({"kind": "ult", "cd": ULT_CD[u["key"]], "from": ULT_FROM, "chance": 1.0,
+                             "left": max(1, round(flow.ults[u["key"]] * length / 1800))})
+            tp = tp_rate(spells, u.get("key"), p)
+            if tp and tp[0] >= 0.5:   # shown only for champions that usually take it
+                ways.append({"kind": "tp", "cd": TP_CD, "from": 0, "chance": round(tp[0], 3),
+                             "left": max(1, round(tp[1] * length / 1800))})
+            joins.append({"name": u.get("name") or u.get("key") or "", "ways": ways})
+    frames, joined = script(events, units, length, winner, identity or {}, jungle_start or {}, scuttle, joins, ko)
+    events = sorted(events + joined, key=lambda e: e["t"])
     return {"length": length, "winner": winner, "blue_win": round(blue_win, 3), "frames": frames, "events": events,
             "towers": towers, "nexus": NEXUS, "pits": {k: v for k, v in flow.pits.items() if v},
             "units": [dict((units.get(s) or {}).get(p) or {}, side=s, pos=p) for s in sides for p in POS],
@@ -410,11 +505,14 @@ def spread(center, i, r=800):
     return (center[0] + r * math.cos(a), center[1] + r * math.sin(a))
 
 
-def script(events, units, length, winner, identity, jungle_start, scuttle):
-    """Keyframes [{"t", "p": [[x, y] * 10], "dead": [indexes]}] for blue TOP..UTILITY then red TOP..UTILITY."""
+def script(events, units, length, winner, identity, jungle_start, scuttle, joins=None, ko=True):
+    """Keyframes [{"t", "p": [[x, y] * 10], "dead": [indexes]}] for blue TOP..UTILITY then red TOP..UTILITY, and the
+    Teleport / ultimate joins it scripted (events of kind "tp" / "ult")."""
     order = [(s, p) for s in ("blue", "red") for p in POS]
-    keys = []
+    keys, joined = [], []
     dead_until = {}
+    ready = collections.Counter()   # unit -> time its join (Teleport / ultimate) is back
+    joins = joins or [{"name": "", "ways": []}] * 10
 
     def frame(t, place, dead=()):
         """Champions killed in a fight wait in their base (shown faded) until they respawn."""
@@ -464,7 +562,39 @@ def script(events, units, length, winner, identity, jungle_start, scuttle):
                     c = xy if taker else (xy[0] + (700 if s == "red" else -700), xy[1] + (700 if s == "red" else -700))
                     return spread(c, i, 850)
                 return rest_spot(s, p, e["t"], identity.get(s))
-            frame(t, place)
+            rest_at = [rest_spot(s, p, t - 35, identity.get(s)) for s, p in order]
+            gathered = [place(i, s, p) for i, (s, p) in enumerate(order)]
+            # A champion far from it (a top laner when dragon is up, a split pusher) joins by Teleport or a map-wide
+            # ultimate if one is ready: at most one per team per fight, channelled from 15 s to 11 s before.
+            movers = {}
+            for i, (s, p) in enumerate(order):
+                if s in [order[k][0] for k in movers] or dead_until.get(i, 0) > t - 15:
+                    continue
+                far = math.dist(rest_at[i], xy) > JOIN_FAR
+                stays = math.dist(gathered[i], xy) > 3000
+                if not (far and (stays or math.dist(rest_at[i], gathered[i]) > 7000)):
+                    continue
+                way = next((w for w in joins[i]["ways"] if w["left"] > 0 and t - 15 >= max(w["from"], ready[(i, w["kind"])])), None)
+                if way:
+                    way["left"] -= 1
+                    ready[(i, way["kind"])] = t + way["cd"]
+                    taker = s == e["side"]
+                    c = xy if taker else (xy[0] + (700 if s == "red" else -700), xy[1] + (700 if s == "red" else -700))
+                    gathered[i] = spread(c, i, 850)
+                    movers[i] = way
+                    name = joins[i]["name"]
+                    joined.append({"t": t - 15, "kind": way["kind"], "p": 1.0 if s == "blue" else 0.0, "side": s,
+                                   "x": round(gathered[i][0]), "y": round(gathered[i][1]),
+                                   "fx": round(rest_at[i][0]), "fy": round(rest_at[i][1]), "unit": i,
+                                   "chance": way["chance"],
+                                   "text": (f"{name} 텔레포트 합류" if way["kind"] == "tp" else f"{name} 궁극기로 합류") if ko
+                                   else (f"{name} teleports in" if way["kind"] == "tp" else f"{name} joins with ultimate")})
+            if movers:
+                mix = lambda f, i, moved: gathered[i] if moved else (
+                    rest_at[i][0] + (gathered[i][0] - rest_at[i][0]) * f, rest_at[i][1] + (gathered[i][1] - rest_at[i][1]) * f)
+                frame(t - 15, lambda i, s, p: rest_at[i] if i in movers else mix(0.55, i, False))
+                frame(t - 11, lambda i, s, p: mix(0.7, i, i in movers))
+            frame(t, lambda i, s, p: gathered[i])
             if e["kind"] == "fight":
                 lost = "red" if e["side"] == "blue" else "blue"
                 # The losers of a close fight lose 3 champions, of a one-sided one 4 (ADC and mid last).
@@ -482,4 +612,4 @@ def script(events, units, length, winner, identity, jungle_start, scuttle):
             lost = "red" if winner == "blue" else "blue"
             frame(t - 25, lambda i, s, p: spread(NEXUS[lost], i, 1100) if s == winner else spread(NEXUS[lost], i, 1900))
             frame(t, lambda i, s, p: spread(NEXUS[lost], i, 900), [i for i, (s, p) in enumerate(order) if s == lost])
-    return keys
+    return keys, joined

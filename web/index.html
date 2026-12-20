@@ -182,6 +182,10 @@
   .flow-events .tm { font-variant-numeric: tabular-nums; color: var(--muted); }
   .flow-events .dot { width: 8px; height: 8px; border-radius: 50%; }
   .flow-events .dot.blue { background: var(--blue-ink); } .flow-events .dot.red { background: var(--red-ink); }
+  .flow-events .dot.join { background: #b99cff; }
+  .flow-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .flow-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .flow-legend i.guess { background: none; border: 2px dashed var(--text2); width: 8px; height: 8px; }
   .flow-events .num { font-variant-numeric: tabular-nums; color: var(--text2); font-size: 12px; text-align: right; }
   .flow-styles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; font-size: 13px; }
   .flow-styles h3 { font-size: 13px; margin: 0 0 4px; } .flow-styles h3.blue { color: var(--blue-ink); } .flow-styles h3.red { color: var(--red-ink); }
@@ -1004,6 +1008,8 @@ const MAPW = 14800;
 const my = (y) => MAPW - y;   // game y runs up the map, SVG y runs down
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const SIDE_INK = { blue: "#6ea3ff", red: "#f2766d" };
+const JOIN_INK = "#b99cff";   // Teleport and map-wide ultimate joins
+const isJoin = (e) => e.kind === "tp" || e.kind === "ult";
 const GATHER = new Set(["grub", "dragon", "herald", "atakhan", "baron", "elder", "fight"]);
 const POS_SHORT = { TOP: ["탑", "T"], JUNGLE: ["정글", "J"], MIDDLE: ["미드", "M"], BOTTOM: ["원딜", "B"], UTILITY: ["서폿", "S"] };
 let FLOW = null;
@@ -1019,9 +1025,14 @@ async function runFlow() {
 function flowOdds(e) {
   const mine = (s) => (s === "blue" ? e.p : 1 - e.p);
   if (e.kind === "tower" || e.kind === "inhib") return t(`이런 경기의 ${Math.round(e.often * 100)}%`, `in ${Math.round(e.often * 100)}% of such games`);
+  if (e.kind === "tp") return t(`텔레포트 들 확률 ${pct(e.chance)}`, `takes Teleport ${pct(e.chance)}`);
+  if (e.kind === "ult") return t("어디든 합류하는 궁극기", "map-wide ultimate");
   return `${sideKo(e.side)} ${pct(mine(e.side))}`;
 }
-const flowWhat = (e) => (e.kind === "fight" ? t("이 한타를 이길 확률", "Chance to win this fight")
+const flowWhat = (e) => (e.kind === "tp" ? t("이 챔피언이 이 라인에서 텔레포트를 드는 비율 (솔로랭크 마스터+ 표본). 들었다면 멀리서 텔레포트로 합류해요.",
+    "How often this champion takes Teleport in this lane (solo queue Master+ sample). If taken, it joins from afar by Teleport.")
+  : e.kind === "ult" ? t("맵 어디로든 날아가는 궁극기: 대회에서 쓰는 횟수만큼 멀리서 합류해요", "An ultimate that crosses the map: joins from afar as often as pros use it")
+  : e.kind === "fight" ? t("이 한타를 이길 확률", "Chance to win this fight")
   : e.kind === "end" ? t("이 경기를 이길 확률 (지금 밴픽 기준)", "Chance to win the game (this draft)")
   : e.kind === "tower" || e.kind === "inhib" ? t("이기는 팀이 이 구조물을 부수는 경기 비율", "How often the winning (or losing) side takes it in such games")
   : t("이걸 먼저 가져갈 확률", "Chance to take it first"));
@@ -1035,6 +1046,8 @@ function flowPos(d, T) {
   const s = u * u * (3 - 2 * u);
   return a.p.map((p, i) => {
     const da = a.dead.includes(i), db = b.dead.includes(i);
+    // Teleport: stays put while channelling, then appears at the other end (no sliding across the map).
+    if (Math.hypot(b.p[i][0] - p[0], b.p[i][1] - p[1]) > 4500 && b.t - a.t <= 5) return { x: p[0], y: p[1], dead: da };
     if (!da && db) return u < 0.5 ? { x: p[0], y: p[1], dead: false } : { x: b.p[i][0], y: b.p[i][1], dead: true };   // falls in the fight
     return { x: p[0] + (b.p[i][0] - p[0]) * s, y: p[1] + (b.p[i][1] - p[1]) * s, dead: da && db };
   });
@@ -1047,8 +1060,14 @@ function drawFlow() {
     F.units[i].setAttribute("opacity", p.dead ? 0.3 : 1);
   });
   F.towers.forEach(([tw, n]) => n.setAttribute("opacity", tw.t != null && T >= tw.t ? 0.12 : 1));
-  fill(F.fx, ...d.events.filter((e) => T >= e.t && T - e.t < 20).map((e) => {
-    const age = (T - e.t) / 20, ink = SIDE_INK[e.side];
+  fill(F.fx, ...d.events.filter((e) => isJoin(e) && T >= e.t && T - e.t < 4).map((e) => {
+    const k = (T - e.t) / 4;   // channelling: a beam from where it stands to where it lands
+    return svg("g", { "pointer-events": "none" },
+      svg("line", { x1: e.fx, y1: my(e.fy), x2: e.x, y2: my(e.y), stroke: JOIN_INK, "stroke-width": 70, "stroke-dasharray": "260 200", opacity: 0.8 }),
+      svg("circle", { cx: e.fx, cy: my(e.fy), r: 650 - 250 * k, fill: "none", stroke: JOIN_INK, "stroke-width": 110 }),
+      svg("circle", { cx: e.x, cy: my(e.y), r: 300 + 500 * k, fill: JOIN_INK, opacity: (0.25 + 0.35 * k).toFixed(2) }));
+  }), ...d.events.filter((e) => T >= (isJoin(e) ? e.t + 4 : e.t) && T - e.t < 20).map((e) => {
+    const age = (T - e.t) / 20, ink = isJoin(e) ? JOIN_INK : SIDE_INK[e.side];
     return svg("g", { "pointer-events": "none" },
       svg("circle", { cx: e.x, cy: my(e.y), r: 450 + age * 1500, fill: "none", stroke: ink, "stroke-width": 90, opacity: (1 - age).toFixed(2) }),
       svg("circle", { cx: e.x, cy: my(e.y), r: 260, fill: ink, opacity: (0.9 * (1 - age)).toFixed(2) }));
@@ -1062,7 +1081,7 @@ function drawFlow() {
   const cap = recent || soon;
   F.cap.setAttribute("opacity", cap ? 1 : 0);
   if (cap) {
-    F.capDot.setAttribute("fill", SIDE_INK[cap.side]);
+    F.capDot.setAttribute("fill", isJoin(cap) ? JOIN_INK : SIDE_INK[cap.side]);
     F.capText.textContent = recent ? `${mmss(recent.t)}  ${recent.text} · ${flowOdds(recent)}`
       : t(`집결 중 · ${mmss(soon.t)} ${soon.text} (${flowOdds(soon)})`, `Grouping · ${mmss(soon.t)} ${soon.text} (${flowOdds(soon)})`);
   }
@@ -1119,7 +1138,7 @@ function renderFlow(d) {
     lane([[2800, 2800], [12000, 12000]]));
   const pitName = { dragon: t("용", "Dragon"), baron: t("바론 · 유충 · 전령", "Baron · grubs · Herald"), atakhan: t("아타칸", "Atakhan") };
   for (const [k, p] of Object.entries(d.pits || {})) {
-    if (!pitName[k]) continue;
+    if (!pitName[k] || (k === "atakhan" && !(d.events || []).some((e) => e.kind === "atakhan"))) continue;  // gone from the 2026 map
     map.append(svg("circle", { cx: p[0], cy: my(p[1]), r: 560, fill: "rgba(237,237,237,.04)", stroke: "rgba(237,237,237,.16)", "stroke-width": 40 }),
       svg("text", { x: p[0], y: my(p[1]) + 1000, "text-anchor": "middle", "font-size": 360, fill: "rgba(237,237,237,.4)" }, pitName[k]));
   }
@@ -1148,11 +1167,13 @@ function renderFlow(d) {
   const units = d.units.map((u, i) => {
     const g = svg("g", { style: "transition: opacity .3s var(--ease)" });
     defs.append(svg("clipPath", { id: `flow-clip-${i}` }, svg("circle", { r: 370 })));
-    g.append(svg("circle", { r: 440, fill: "#101214", stroke: SIDE_INK[u.side], "stroke-width": 110 }));
+    g.append(svg("circle", { r: 440, fill: "#101214", stroke: SIDE_INK[u.side], "stroke-width": 110,
+      "stroke-dasharray": u.guess ? "150 90" : null }));   // a dashed ring: a pick not made yet, guessed
     if (u.key) g.append(svg("image", { href: img(u.key), x: -370, y: -370, width: 740, height: 740, "clip-path": `url(#flow-clip-${i})` }));
     else g.append(svg("text", { "text-anchor": "middle", "dominant-baseline": "central", "font-size": 320, fill: SIDE_INK[u.side] },
       POS_SHORT[u.pos][LANG === "en" ? 1 : 0]));
-    g.append(svg("title", {}, `${sideKo(u.side)} ${posKo(u.pos)}${u.key ? " · " + ko(u.key) : ""}${u.player ? " · " + u.player : ""}`));
+    g.append(svg("title", {}, `${sideKo(u.side)} ${posKo(u.pos)}${u.key ? " · " + ko(u.key) : ""}${u.player ? " · " + u.player : ""}`
+      + (u.guess ? t(" (예상 픽)", " (guessed pick)") : "")));
     map.append(g);
     return g;
   });
@@ -1171,7 +1192,7 @@ function renderFlow(d) {
     d.events.map((e) => el("li", { title: flowWhat(e), tabindex: 0,
       on: { click: () => { FLOW.t = Math.max(0, e.t - 25); drawFlow(); setFlowPlaying(true); },
             keydown: (ev) => { if (ev.key === "Enter") ev.currentTarget.click(); } } },
-      el("span", { class: "tm", text: mmss(e.t) }), el("span", { class: "dot " + e.side }),
+      el("span", { class: "tm", text: mmss(e.t) }), el("span", { class: "dot " + (isJoin(e) ? "join" : e.side) }),
       el("span", { text: e.text }), el("span", { class: "num", text: flowOdds(e) }))));
   const styles = el("div", { class: "flow-styles" }, ["blue", "red"].map((s) => el("div", {},
     el("h3", { class: s, text: t(`${name(s)} 운영 습관`, `${name(s)} habits`) }),
@@ -1180,11 +1201,19 @@ function renderFlow(d) {
   fill(box,
     el("div", { class: "sim-head" },
       el("h2", { text: t(`경기 흐름 미리보기 · ${name("blue")} 대 ${name("red")}`, `Game preview · ${name("blue")} vs ${name("red")}`) }),
+      d.guessed ? el("span", { class: "muted", text: t(`아직 안 뽑은 ${d.guessed}자리는 두 팀이 가장 고를 법한 챔피언으로 채웠어요.`,
+        `${d.guessed} open pick${d.guessed === 1 ? " is" : "s are"} filled with each team's most likely choice.`) }) : null,
       el("span", { class: "muted", text: t(`대회 기록 ${d.teams.blue.games}경기 · ${d.teams.red.games}경기와 지금 밴픽 승률(블루 ${pct(d.blue_win)})로 그린 예상 흐름이에요. 시각은 두 팀 평소 기록의 평균이고, 확률은 누가 가져갈지예요. 밴픽이 바뀌면 다시 눌러 주세요.`,
         `Drawn from ${d.teams.blue.games} and ${d.teams.red.games} pro games and this draft's win chance (blue ${pct(d.blue_win)}). Times are both teams' usual times; percentages say who is likely to get it. Press again after the draft changes.`) }),
       el("button", { type: "button", class: "close", text: t("닫기", "Close"), on: { click: () => { stopFlow(); box.hidden = true; } } })),
     el("div", { class: "flow-body" },
-      el("div", {}, map, el("div", { class: "flow-ctrl" }, play, clock, range, speed, heatBtn), phase),
+      el("div", {}, map, el("div", { class: "flow-ctrl" }, play, clock, range, speed, heatBtn),
+        el("div", { class: "flow-legend" },
+          el("span", {}, el("i", { style: `background:${SIDE_INK.blue}` }), sideKo("blue")),
+          el("span", {}, el("i", { style: `background:${SIDE_INK.red}` }), sideKo("red")),
+          el("span", {}, el("i", { style: `background:${JOIN_INK}` }), t("텔레포트·궁극기 합류", "Teleport / ultimate join")),
+          d.guessed ? el("span", {}, el("i", { class: "guess" }), t("점선 테두리 = 아직 안 뽑은 자리의 예상 픽", "Dashed ring = guessed pick for an open slot")) : null),
+        phase),
       el("div", {}, list, styles)));
   FLOW = { d, t: 0, speed: 30, playing: false, last: 0, raf: 0, cur: null, units, towers, fx, cap, capDot, capText, list, clock, range, phase, play };
   box.hidden = false;

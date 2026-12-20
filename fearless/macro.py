@@ -21,6 +21,9 @@ from fearless.extract import DATA_DIR, ROOT, read_meta
 OUT = ROOT / "cache" / "macro.csv"
 FLOW = ROOT / "cache" / "flow_games.json"
 # Monster -> event kind in flow_games.json; dragons keep their element ("dragon:Mountain").
+# Ultimates that move a champion across the map to join a fight (like Teleport): kept as "ult:<champion>" events.
+JOIN_ULTS = {"shen-r": "Shen", "twisted-fate-r": "TwistedFate", "galio-r": "Galio", "pantheon-r": "Pantheon",
+             "nocturne-r": "Nocturne", "ryze-r": "Ryze", "taliyah-r": "Taliyah"}
 SLAY = {"VoidGrub": "grub", "RiftHerald": "herald", "Baron": "baron", "ElderDragon": "elder",
         "RiftScuttlerTop": "scuttle", "RiftScuttlerBot": "scuttle"}
 FIELDS = ["game_id", "team_id", "team_name", "side", "won", "jungler", "jungle_start", "first_scuttle",
@@ -112,7 +115,9 @@ def game_rows(path):
 def flow_event(g, ty, t, side, pos, target):
     """Kills (placed where the victim died), monsters and structures, as [seconds, kind, side, x, y]."""
     kind = None
-    if ty == "player-killed-player":
+    if ty == "player-used-ability" and target.get("id") in JOIN_ULTS:
+        kind = "ult:" + JOIN_ULTS[target["id"]]
+    elif ty == "player-killed-player":
         kind = "kill"
         pos = (((target.get("state") or {}).get("game") or {}).get("position")) or pos
     elif ty.startswith("player-completed-slay"):

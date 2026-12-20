@@ -100,10 +100,22 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   league average): first kill in the lane where the likely taker gets its early kills, grubs, each dragon, Herald,
   Atakhan, Baron, Elder, teamfights (3+ kills within 15 s; the first comes at about 15:00 in pro play), towers and
   inhibitors (the ones winners and losers of such games usually take, at their usual times) and the end, at the
-  winner's usual win length. Each moment shows who is likely to get it: both teams' first-take rates combined
-  (log5), nudged by the draft's win chance. Teams group 35 s before an objective or fight (a dashed ring; GRID has
+  winner's usual win length. Each moment shows who is likely to get it: the side's league share (blue takes the
+  first dragon in only ~37% of pro games but the first grubs in ~62% and the first Herald in ~64%) plus each team's
+  edge over what its sides would give an average team (log-odds, shrunk by 24 games), nudged by the draft's win
+  chance. Which objectives exist and their times come from the newest season (Atakhan is gone in 2026); sides and
+  edges from every game. Held-out check (oldest 80% of games predict the newest 340): who takes it first, log loss
+  3.417 → 3.266 over first kill, dragon, grubs, Herald and Baron (the old side-blind version was worse than a coin
+  flip on dragon and grubs); teamfight winner 0.6931 (coin flip) → 0.6757. Times stay rough: typical miss is about
+  50 s for grubs and Herald, 1.5 min for the first dragon, 2.5 min for first blood, 3.5 min for Baron and 7 min for
+  the first teamfight, so the map shows a usual game, not a forecast to the minute. Teams group 35 s before an objective or fight (a dashed ring; GRID has
   no continuous positions, so this lead time is a convention, not a measurement), champions lost in a fight wait in
-  base for their respawn, and destroyed structures fade. Play, pause, speed, a time slider, a clickable list of
+  base for their respawn, and destroyed structures fade. Open pick slots are filled with each team's most likely
+  pick (dashed ring), so every champion has a face. A champion far from a fight joins by Teleport (if solo queue
+  Master+ players take it on that champion in that lane at least half the time, shrunk toward the lane with 10 games;
+  `python -m riot.spells --region asia` samples the spells) or by a map-wide ultimate (Shen, Twisted Fate, Galio,
+  Pantheon, Nocturne, Ryze, Taliyah: as many casts as pros make per game in GRID), one per team per fight, within
+  rough cooldowns; a beam shows it. Play, pause, speed, a time slider, a clickable list of
   moments, each team's habits in words and an optional layer of where each team got its kills.
 - **Players' solo queue habits**: player cards show champion mastery (all-time points: old mains recent games miss)
   and, per champion, the usual first item, boots and skill order of their last 30 ranked games.

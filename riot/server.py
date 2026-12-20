@@ -15,7 +15,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from riot import builds, comp, ddragon, flow, i18n, plan, pro_solo, skills
+from riot import builds, comp, ddragon, flow, i18n, plan, pro_solo, skills, spells
 from riot import model as M
 from riot.i18n import t
 
@@ -41,6 +41,16 @@ class State:
     solo = {}
     flow_stamp, flow_data = None, None
     habit_stamp, habit_data = None, {}
+    spell_stamp, spell_data = None, {}
+
+    @classmethod
+    def spells(cls):
+        """Teleport takers per champion and lane (riot.spells), reloaded when a region's file changes."""
+        with cls.lock:
+            stamp = tuple(sorted((f.name, f.stat().st_mtime) for f in (M.ROOT / "cache").glob("spells_*.json")))
+            if stamp != cls.spell_stamp:
+                cls.spell_data, cls.spell_stamp = spells.load(), stamp
+            return cls.spell_data
 
     @classmethod
     def habits(cls):
@@ -531,10 +541,27 @@ def preview(body):
     first = body.get("first", "blue")
     if first not in ("blue", "red"):
         raise ValueError("first must be blue or red")
-    state = M.draft_state(first, x["actions"])
+    # Open slots are filled with each team's most likely choice (their habits, the meta, their players' pools), so
+    # every champion on the map has a face; those picks are marked as guesses.
+    teams = x["saved"].get("pro", {}).get("teams", {})
+    scouts = {side: teams[n].get("scout") for side, n in x["names"].items() if n and n in teams}
+    acts, guessed = list(x["actions"]), set()
+    while len(acts) < len(M.ORDER):
+        st = M.draft_state(first, acts)
+        rows = likely_rows(x, scouts, st, st["next"], set(acts) | set(x["locked"]))
+        if not rows:
+            break
+        key = max(rows, key=lambda r: r[1])[0]
+        if st["next"]["action"] == "pick":
+            guessed.add(key)
+        acts.append(key)
+    state = M.draft_state(first, acts)
     model, roles = x["model"], x["roles"]
     assign = {s: model.assignments(state[s + "_picks"], roles[s])[0][1] for s in ("blue", "red")}
-    units = {s: {p: {"key": assign[s].get(p), "player": ((x["rosters"].get(s) or {}).get(p) or {}).get("player", "")}
+    name = State.names()
+    units = {s: {p: {"key": assign[s].get(p), "name": name(assign[s][p]) if assign[s].get(p) else "",
+                     "guess": assign[s].get(p) in guessed,
+                     "player": ((x["rosters"].get(s) or {}).get(p) or {}).get("player", "")}
                  for p in M.POSITIONS} for s in ("blue", "red")}
     blue_win = model.draft_win(state["blue_picks"], state["red_picks"], roles, x["pools"], x["elo"])
     identity = {s: comp.team(state[s + "_picks"], State.prof)["identity"] for s in ("blue", "red")}
@@ -542,7 +569,9 @@ def preview(body):
     for s in ("blue", "red"):   # the current jungler's usual first camp on this side of the map
         js = (jungler_now(x["saved"], x["rosters"].get(s)) or {}).get(s) or {}
         start[s] = max(("top", "bot"), key=lambda k: js.get(k, 0)) if js else None
-    return flow.preview(fl, x["names"], blue_win, units, identity, start, ko=not i18n.is_en())
+    out = flow.preview(fl, x["names"], blue_win, units, identity, start, ko=not i18n.is_en(), spells=State.spells())
+    out["guessed"] = len(guessed)
+    return out
 
 
 @functools.lru_cache(maxsize=2)

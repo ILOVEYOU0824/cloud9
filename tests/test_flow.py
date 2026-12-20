@@ -90,3 +90,37 @@ class ProSoloTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JoinTest(unittest.TestCase):
+    def test_teleport_share_leans_on_the_lane_when_a_champion_has_few_games(self):
+        spells = {"Gnar|TOP": [2, 0, 0, 0], "Jax|TOP": [98, 70, 280, 10]}
+        share, casts = F.tp_rate(spells, "Gnar", "TOP")
+        self.assertAlmostEqual(share, (0 + 10 * 70 / 100) / 12)
+        self.assertAlmostEqual(casts, 4.0)
+        self.assertIsNone(F.tp_rate(spells, "Gnar", "BOTTOM"))
+
+    def test_ultimate_casts_merge_feed_events_close_together(self):
+        g = game("A", "B", "blue", 1800, [[400, "ult:Shen", "b", 1, 1], [410, "ult:Shen", "b", 1, 1],
+                                          [900, "ult:Shen", "b", 1, 1], [905, "ult:Shen", "r", 1, 1]])
+        self.assertEqual(F.ult_rates([g]), {"Shen": 3.0})
+
+    def test_spell_counts_from_a_match(self):
+        from riot import spells
+        m = {"info": {"participants": [
+            {"teamPosition": "TOP", "championId": 1, "summoner1Id": 4, "summoner2Id": 12, "summoner2Casts": 3,
+             "challenges": {"teleportTakedowns": 1}},
+            {"teamPosition": "", "championId": 2},
+            {"teamPosition": "MIDDLE", "championId": 2, "summoner1Id": 14, "summoner2Id": 4}]}}
+        counts = {}
+        spells.add(counts, m, {1: "Annie", 2: "Olaf"})
+        self.assertEqual(counts, {"Annie|TOP": [1, 1, 3, 1], "Olaf|MIDDLE": [1, 0, 0, 0]})
+
+
+class SideTest(unittest.TestCase):
+    def test_first_dragon_leans_red_by_side_and_a_strong_team_moves_it(self):
+        base = {"first": {"dragon": {"blue_us": 37, "blue_n": 100, "us": 100, "n": 200}}}
+        self.assertAlmostEqual(F.side_chance(None, None, base, "dragon"), 38 / 102)
+        strong = {"first": {"dragon": {"us": 30, "n": 40, "blue_us": 12, "blue_n": 20}}}   # 75% where ~50% is usual
+        self.assertGreater(F.side_chance(strong, None, base, "dragon"), 38 / 102)
+        self.assertLess(F.side_chance(None, strong, base, "dragon"), 38 / 102)

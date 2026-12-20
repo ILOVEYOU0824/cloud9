@@ -312,8 +312,13 @@ class LeagueTest(unittest.TestCase):
         name = next(n for n, t in saved["pro"]["teams"].items() if t.get("scout"))
         picks = ["Vi", "Cassiopeia", "Kalista", "Nocturne", "Orianna", "JarvanIV", "Rumble", "Azir", "Ashe"]
         r = preview({"actions": picks, "teams": {"blue": name}})
-        drafted = {u["key"] for u in r["units"] if u["key"]}
+        drafted = {u["key"] for u in r["units"] if u["key"] and not u["guess"]}
         self.assertEqual(drafted, {"Rumble", "Azir", "Ashe"})              # picks 7-9 of the order; bans are not on the map
+        guessed = [u["key"] for u in r["units"] if u["guess"]]
+        self.assertEqual(len(guessed), 7)                                  # the open slots get each team's likely picks
+        self.assertEqual(r["guessed"], 7)
+        self.assertEqual(len({u["key"] for u in r["units"]}), 10)          # no champion twice, none banned
+        self.assertFalse(set(guessed) & set(picks))
         self.assertEqual(r["teams"]["blue"]["name"], name)
         self.assertGreater(r["teams"]["blue"]["games"], 0)
         self.assertEqual(r["events"][-1]["kind"], "end")
