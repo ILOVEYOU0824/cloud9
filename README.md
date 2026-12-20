@@ -177,6 +177,22 @@ weight gave the best log loss on validation (0.6412) and test (0.6043), so it st
   53.0% → 50.8% at the smallest weight, worse above it): pros ban the meta and the threat, not the other team's pool.
   Re-checked with the pools weighted by age (halving every 60 days) on top of series bans: validation 57.2% at no weight,
   54.0–57.0% with it, so our ban ranking still leaves pools out (the opponent prediction uses them).
+- How much recent meta (2026-12-20, every held-out game seeing only the games before it):
+  | Meta window | Our bans, own league (val / test) | Our bans, all leagues | Opponent prediction, all leagues | own league |
+  |---|---|---|---|---|
+  | 14 days | 60.2% / 54.1% | 57.4% / 54.5% | 47.6% / 47.2% | 46.9% / 47.4% |
+  | **30 days (used)** | **59.4% / 54.5%** | 57.2% / 54.3% | **47.6% / 47.2%** | 46.0% / 47.3% |
+  | 60 days | 58.3% / 53.8% | 56.0% / 52.6% | 46.8% / 45.7% | 45.3% / 46.3% |
+  | 90 days | 55.6% / 53.9% | 52.9% / 52.1% | 46.4% / 44.4% | 45.0% / 44.6% |
+  | 180 days | 55.3% / 47.5% | 52.1% / 44.2% | 42.0% / 42.3% | 42.4% / 42.6% |
+  | last 30 games of the league | 60.0% / 54.4% | 57.5% / 53.4% | 46.8% / 47.6% | 44.7% / 47.5% |
+  | last 100 games | 56.9% / 50.8% | 56.1% / 51.5% | 45.8% / 46.6% | 43.2% / 44.4% |
+  | last 300 games | 43.7% / 40.5% | 51.4% / 43.5% | 43.6% / 42.5% | 41.0% / 39.9% |
+
+  Longer windows are worse everywhere: the meta moves within weeks. Bans read the team's own league, the opponent
+  prediction all leagues, both over 30 days (14 days and the last 30 games are within noise of it). Between seasons
+  "30 days" means the last 30 days of that league's data (LCS: 35 games ending 2026-10-13), the same size that tested
+  best; it is refreshed with the first games of the new season.
 - Opponent's next pick: their own habits plus the meta, weighted by how well each champion fits the roles they still
   need. For picks after a team's first, 43% of real picks were in our top 5 (30% without the role weight);
   with pro lane counts in the role shares, 47.2% on validation and 45.4% on test (42.5% / 42.6% before). Their
