@@ -192,7 +192,9 @@
   .rec.best .rec-name { font-size: 20px; }
   .rec-pct { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .rec.best .rec-pct { font-size: 32px; }
-  .rec-sub { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+  /* block, not flex: with flex each text run became its own narrow column ("Oppone nt's") */
+  .rec-sub { font-size: 12px; color: var(--muted); display: block; }
+  .rec-sub img { vertical-align: -3px; margin: 0 2px; }
   .rec-sub img, .rec .vs img { width: 16px; height: 16px; border-radius: 4px; }
   .rec .why, .rec .vs { justify-content: center; }
   .all-list { margin-top: 8px; }
