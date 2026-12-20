@@ -90,7 +90,8 @@ def parse_labels(text=LABELS):
 def magic_shares(min_games=MIN_STAT_GAMES):
     """{champion key: share of champion damage that is magic} from collected games."""
     if not DB.exists():
-        return {}
+        from riot.model import read_snapshot   # no collected games here: the committed summary, if any
+        return (read_snapshot() or {}).get("magic", {})
     db = sqlite3.connect(DB, timeout=60)
     if not db.execute("select 1 from sqlite_master where name='stats'").fetchone():
         return {}

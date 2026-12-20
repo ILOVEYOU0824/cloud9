@@ -13,6 +13,9 @@ from riot.collect import SOLO, Riot, api_key
 from riot.model import CHAMPS, ROOT
 
 ROSTER = ROOT / "riot" / "roster.json"
+# {player name: [{"platform", "riot_id", "how"}]}: pro players' solo queue Riot IDs stay on this machine (git-ignored),
+# since the hackathon data license forbids combining GRID data with other data to identify individuals publicly.
+ACCOUNTS = ROOT / "riot" / "accounts.json"
 OUT = ROOT / "cache" / "players.json"
 REGION = {"na1": "americas", "br1": "americas", "la1": "americas", "la2": "americas",
           "kr": "asia", "jp1": "asia", "euw1": "europe", "eun1": "europe", "tr1": "europe"}
@@ -67,13 +70,14 @@ def main():
     args = ap.parse_args()
     by_id = {int(i): c["key"] for i, c in json.loads(CHAMPS.read_text(encoding="utf-8"))["champions"].items()}
     roster = json.loads(ROSTER.read_text(encoding="utf-8"))
+    known = json.loads(ACCOUNTS.read_text(encoding="utf-8")) if ACCOUNTS.exists() else {}
     riot = Riot(api_key())
     out = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     for team in roster["teams"]:
         for pl in team["players"]:
-            if not pl.get("accounts"):   # new players whose solo queue account isn't known yet
+            if not known.get(pl["name"]):   # new players whose solo queue account isn't known yet
                 continue
-            accs = [account_form(riot, a["platform"], a["riot_id"], args.games, by_id) for a in pl["accounts"]]
+            accs = [account_form(riot, a["platform"], a["riot_id"], args.games, by_id) for a in known[pl["name"]]]
             print(pl["name"], [(a["riot_id"], a["found"], a.get("tier"), a.get("recent_games")) for a in accs], flush=True)
             games = lambda r: sum(x.get("recent_games") or 0 for x in r["accounts"])
             if pl["name"] in out and games({"accounts": accs}) < games(out[pl["name"]]):

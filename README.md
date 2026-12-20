@@ -1,40 +1,65 @@
-# Cloud9 x JetBrains: Sky's The Limit 2026 — Category 2 (LoL)
+# Fearless Draft Planner
 
-Fearless Draft series planner for Cloud9 coaches (working title).
+A draft room for Cloud9's League of Legends coaches under Fearless Draft: the real 20-step tournament draft with
+first selection and Fearless locks across a Bo3/Bo5, a live win chance, pick and ban recommendations, the
+opponent's likely next choice, and the evidence behind every number.
+Cloud9 x JetBrains: Sky's The Limit Hackathon 2026, Category 2 (LoL). Built in PyCharm (shared run
+configurations are in `.idea/runConfigurations`).
 
-## Data
+## Quick start (no Riot API key needed)
 
-This project reads the official GRID starter data, which must never be committed here.
-Clone it outside this repository and point `STL_DATA_DIR` at it:
+You need Python 3.11+ and the official GRID starter data. The data must never be committed here: clone it next to
+this repository and point `STL_DATA_DIR` at it.
 
 ```
 git clone --filter=blob:none --sparse https://github.com/cloud9esports/stl-hackathon-2026-grid-starter.git
 cd stl-hackathon-2026-grid-starter
 git sparse-checkout set lol meta
+cd ..
 ```
 
-Set `STL_DATA_DIR` to the folder you cloned it into.
-
-## Run it
-
-Python 3.11+ with the standard library only (plus `zstandard` for the GRID extract).
+Then, in this repository (PowerShell: `$env:STL_DATA_DIR = "..\stl-hackathon-2026-grid-starter"`):
 
 ```
+pip install -r requirements.txt                       # zstandard, to read the GRID feeds
+export STL_DATA_DIR=../stl-hackathon-2026-grid-starter
 python -m fearless.extract          # GRID drafts -> cache/drafts.csv
 python -m fearless.macro            # GRID game events -> cache/macro.csv (jungle starts, first objectives)
-python -m fearless.player_stats     # GRID game events -> cache/player_games.csv (kills, deaths, assists, gold)
-python -m riot.ddragon              # champion names, skills and icons from Riot's Data Dragon -> cache/
-python -m riot.collect --platform kr --region asia   # Master+ solo queue games (needs RIOT_API_KEY in .env)
+python -m fearless.player_stats     # GRID game events -> cache/player_games.csv (K/D/A, gold at 15)
+python -m riot.ddragon              # champion names, abilities and icons from Riot's Data Dragon -> cache/
 python -m riot.model build          # fit the draft model -> cache/model.json
 python -m riot.plan                 # game-plan statistics -> cache/plan.json
 python -m riot.server               # dashboard on http://127.0.0.1:8765
 python -m unittest discover         # tests
 ```
 
-The model needs solo queue games (champion roles, matchups, game plans): `riot.collect` is required, not optional.
+In PyCharm the same steps are the run configurations "1 GRID drafts" to "6 Game plan stats", then "Dashboard"
+(set `STL_DATA_DIR` in the run configuration or your environment).
+
+Solo queue statistics (about 162,000 Master+ games from KR, NA and EUW, collected through Riot's official API)
+ship as a summary, `riot/solo_snapshot.json.gz`: champion and matchup counts, game-length, laning and teamfight
+stats, no match ids and no player data. The model build uses it whenever `cache/riot.sqlite` is missing.
+
+### Collecting solo queue games yourself (optional, needs a Riot API key)
+
+```
+python -m riot.collect --platform kr --region asia   # Master+ solo queue games -> cache/riot.sqlite (RIOT_API_KEY in .env)
+python -m riot.model build && python -m riot.plan
+python -m riot.model snapshot                        # refresh riot/solo_snapshot.json.gz from the new build
+```
+
 At a development key's rate limits one region adds about 2,000 games an hour; it resumes where it stopped, and
 other regions (`--platform na1 --region americas`, `--platform euw1 --region europe`) run in parallel because
-each region has its own limit. The submitted numbers used about 162,000 games from KR, NA and EUW.
+each region has its own limit. Players' solo queue form (`python -m riot.players`) reads their Riot IDs from a
+local, git-ignored `riot/accounts.json`: pro players' accounts are never committed or shown on screen.
+
+## Data and license
+
+The code is MIT-licensed (LICENSE). The GRID data is licensed by Cloud9 for this hackathon only and is not in
+this repository; everything built from it stays in the git-ignored `cache/`. Champion names, abilities and icons
+come from Riot's Data Dragon. Fearless Draft Planner isn't endorsed by Riot Games and doesn't reflect the views or
+opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games,
+and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
 ## Dashboard
 

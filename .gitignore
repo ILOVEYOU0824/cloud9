@@ -25,3 +25,6 @@ venv/
 
 # Claude Code session files
 .claude/scheduled_tasks.lock
+
+# Solo queue Riot IDs of pro players: local only (hackathon data license, privacy)
+riot/accounts.json

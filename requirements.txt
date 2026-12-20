@@ -1,0 +1,1 @@
+zstandard>=0.22   # reads the GRID .jsonl.zst feeds; everything else is the standard library

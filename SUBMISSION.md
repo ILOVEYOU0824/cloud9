@@ -1,13 +1,15 @@
 <!--
-제출 전 체크리스트 (Devpost "Submission Specifics" 기준, 2026-12-20 확인)
-- [ ] 작동하는 프로젝트 링크 또는 심사위원이 실행할 수 있는 빌드 (지금은 로컬 서버라 호스팅 또는 실행 안내 필요)
-- [ ] 코드 저장소 링크 (공개 저장소. GRID 데이터·cache/는 올리지 않음)
-- [ ] 유튜브 공개 데모 영상, 3분 이내
-- [ ] 방법론 설명 (아래 "Methodology")
-- [ ] JetBrains 도구 설명 (아래 "Tooling"): 실제로 쓴 것만 적기. 지금은 PyCharm만 사실이에요.
-      Junie나 JetBrains Air를 실제로 쓰면 그 내용을 추가하세요.
-- [ ] 보너스(선택): AI 워크플로 사례 글 또는 짧은 영상 URL
-마감: 2027-01-13 04:00 (한국 시간)
+제출 전 체크리스트 (Devpost 규칙·Submission Specifics·GRID LICENSE.md, 2026-12-20 확인)
+- [x] 오픈소스 라이선스 파일 (MIT, LICENSE)
+- [x] 심사위원이 API 키 없이 실행 가능 (riot/solo_snapshot.json.gz, README Quick start)
+- [x] 선수 솔로랭크 계정은 저장소·화면에서 제외 (riot/accounts.json, git-ignored; 히스토리에서도 제거)
+- [ ] 공개 GitHub 저장소에 올리고 About에 라이선스가 보이는지 확인 (GRID 데이터·cache/는 올리지 않음)
+- [ ] 데모 링크: 공개 웹사이트로 호스팅하지 않음 (GRID 라이선스 3(a)). "judge-accessible build" = 저장소 + README
+- [ ] 유튜브 공개 데모 영상, 3분 미만 (아래 대본). 선수 계정 ID가 화면에 나오지 않음
+- [ ] Claude 설정에서 대화가 모델 학습에 쓰이지 않게 끄기 (GRID LICENSE 4(c))
+- [ ] Devpost 폼: 아래 Description / Methodology / Tooling / Testing 붙여넣기
+- [ ] 보너스(선택): JetBrains IDE·Junie·Air로 AI를 쓴 경우만 해당
+마감: 2027-01-13 04:00 (한국 시간) = 2027-01-12 11:00 PT. 심사 1/27–2/3 PT 동안 저장소 공개 유지
 -->
 
 # Fearless Draft Planner — Cloud9 x JetBrains Hackathon 2026, Category 2
@@ -57,7 +59,8 @@ number. After the draft it writes a game plan: lane-by-lane skill matchups, team
   Herald and first tower with median game times (only first tower and the jungle start hold up from a team's earlier to later games, so the rest is shown faded, as history); and the champions the opponent won with, as a past record
   (ranked by the lower end of the 95% interval so small samples don't lead), each with the team's record in games
   where opponents banned it. The draft screen shows each team's jungle start for the side it plays that game.
-- **Player pages**: pro record per champion, solo queue record from verified Riot accounts. A rate from fewer
+- **Player pages**: pro record per champion, plus solo queue rank and record when the staff has looked up the
+  players' accounts locally (Riot IDs are never shown or committed). A rate from fewer
   than 3 games shows only the game count.
 - **Game plan**: matchups with skill-level advice (from Riot's ability data), damage and tank shares, the enemy
   ultimate to wait for, and when the composition is strongest. The text was run on 300 real pro drafts in both
@@ -122,9 +125,20 @@ number. After the draft it writes a game plan: lane-by-lane skill matchups, team
   and the browser checks.
 - _Add here anything done with Junie or JetBrains Air, only if it was actually used._
 
-## Run it
+## Testing instructions (for judges)
 
-See README.md: `python -m riot.server`, then open http://127.0.0.1:8765.
+No Riot API key and no account needed. With Python 3.11+:
+
+1. Clone the official GRID starter data next to this repository (`git sparse-checkout set lol meta` is enough)
+   and set `STL_DATA_DIR` to it.
+2. `pip install -r requirements.txt`
+3. Run `python -m fearless.extract`, `python -m fearless.macro`, `python -m fearless.player_stats`,
+   `python -m riot.ddragon`, `python -m riot.model build`, `python -m riot.plan` (a few minutes in total; in
+   PyCharm these are the run configurations "1" to "6").
+4. `python -m riot.server` and open http://127.0.0.1:8765. Choose Cloud9 Kia and an opponent, a Bo5, and draft.
+
+Solo queue statistics ship as an aggregate summary (`riot/solo_snapshot.json.gz`), so the build does not need
+the Riot API. The GRID data is not hosted anywhere by this project, as its license requires.
 
 ## Demo video script (about 3 minutes)
 

@@ -16,6 +16,7 @@ import argparse
 import collections
 import csv
 import datetime
+import gzip
 import itertools
 import json
 import math
@@ -27,6 +28,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = ROOT / "cache" / "riot.sqlite"
 MODEL = ROOT / "cache" / "model.json"
 CHAMPS = ROOT / "cache" / "champions.json"
+# Solo queue aggregates only (no GRID data): lets anyone without a Riot API key, such as judges, build the model.
+SNAPSHOT = ROOT / "riot" / "solo_snapshot.json.gz"
 
 POSITIONS = ("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY")
 POS_KO = {"TOP": "탑", "JUNGLE": "정글", "MIDDLE": "미드", "BOTTOM": "원딜", "UTILITY": "서포터"}
@@ -1062,16 +1065,33 @@ def fit_prior_scale(solo, train, val):
     return min(PRIOR_SCALES, key=loss)
 
 
+def read_snapshot():
+    return json.loads(gzip.decompress(SNAPSHOT.read_bytes())) if SNAPSHOT.exists() else None
+
+
+def cmd_snapshot(_args):
+    """Save the solo queue part of the last build, the game-plan stats and damage shares for riot/solo_snapshot.json.gz."""
+    from riot import comp, plan
+    saved = json.loads(MODEL.read_text(encoding="utf-8"))
+    snap = {k: saved[k] for k in ("patches", "counts", "bans", "evaluation")}
+    snap.update(plan=json.loads(plan.PLAN.read_text(encoding="utf-8")), magic=comp.magic_shares())
+    SNAPSHOT.write_bytes(gzip.compress(json.dumps(snap, ensure_ascii=False).encode("utf-8"), mtime=0))
+    print(f"{snap['counts']['matches']} solo matches -> {SNAPSHOT} ({SNAPSHOT.stat().st_size / 1e6:.1f} MB)")
+
+
 def build(patches=None):
-    matches, bans = load_matches(patches)
-    if len(matches) < 50:
-        raise ValueError(f"Only {len(matches)} complete matches so far; collect more first")
-    cut = int(len(matches) * 0.85)
-    report = evaluate(matches[:cut], matches[cut:])
-    _, _, by_id = champion_index()
-    solo_counts = count(matches)
-    saved = {"patches": patches or "all", "counts": solo_counts,
-             "bans": {by_id.get(i, str(i)): n for i, n in bans.items()}, "evaluation": report}
+    if not DB.exists() and SNAPSHOT.exists() and not patches:   # no collected games here: use the committed summary
+        saved = {k: v for k, v in read_snapshot().items() if k in ("patches", "counts", "bans", "evaluation")}
+    else:
+        matches, bans = load_matches(patches)
+        if len(matches) < 50:
+            raise ValueError(f"Only {len(matches)} complete matches so far; collect more first")
+        cut = int(len(matches) * 0.85)
+        report = evaluate(matches[:cut], matches[cut:])
+        _, _, by_id = champion_index()
+        saved = {"patches": patches or "all", "counts": count(matches),
+                 "bans": {by_id.get(i, str(i)): n for i, n in bans.items()}, "evaluation": report}
+    solo_counts = saved["counts"]
     solo = Model(solo_counts)
     # Two passes: players' usual positions from solo-queue role guesses, then each pro game's lanes from those
     # positions (whole team right 84% → 95%; win model validation unchanged, 0.6431 vs 0.6432; README).
@@ -1190,13 +1210,14 @@ def main():
     c.add_argument("name")
     c.add_argument("--pos", choices=POSITIONS)
     c.add_argument("--top", type=int, default=8)
+    sub.add_parser("snapshot", help="write riot/solo_snapshot.json.gz from cache/model.json and cache/plan.json")
     d = sub.add_parser("draft")
     d.add_argument("--first", choices=("blue", "red"), default="blue", help="first selection: who drafts first")
     d.add_argument("--actions", default="", help="champions in draft order so far, comma-separated")
     d.add_argument("--locked", default="", help="Fearless: champions used earlier in the series")
     d.add_argument("--top", type=int, default=8)
     args = ap.parse_args()
-    {"build": cmd_build, "champ": cmd_champ, "draft": cmd_draft}[args.cmd](args)
+    {"build": cmd_build, "champ": cmd_champ, "draft": cmd_draft, "snapshot": cmd_snapshot}[args.cmd](args)
 
 
 if __name__ == "__main__":

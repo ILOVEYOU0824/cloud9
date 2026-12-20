@@ -335,3 +335,13 @@ class LaneDuelTest(unittest.TestCase):
         self.assertEqual([g[5] for g in d[f"B{bot}"][f"R{bot}"]], [1, 0])          # still faced the red bot laner
         self.assertEqual(d[f"R{bot}"][f"B{bot}"][1][3:], [f"cr{bot}", f"cb{bot}", 1])  # mirrored for the other side
 
+
+
+class SnapshotTest(unittest.TestCase):
+    def test_committed_solo_snapshot_has_no_pro_or_player_data(self):
+        from riot import model as M
+        snap = M.read_snapshot()
+        self.assertEqual(set(snap), {"patches", "counts", "bans", "evaluation", "plan", "magic"})
+        self.assertGreater(snap["counts"]["matches"], 100000)
+        self.assertNotIn("pro", snap)
+        self.assertNotIn("riot_id", __import__("json").dumps(snap))

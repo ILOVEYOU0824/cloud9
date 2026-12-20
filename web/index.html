@@ -1377,7 +1377,7 @@ const wl = (gw) => (!gw || !gw[0] ? "-" : gw[0] < 3 ? t(`${gw[0]}판`, nG(gw[0])
 function playerCard(p, team) {
   const acc = p.accounts.filter((a) => a.found);
   const soloLine = acc.length
-    ? acc.map((a) => `${a.riot_id} · ${a.tier ? `${a.tier} ${a.lp}LP` : t("이번 시즌 랭크 없음", "unranked this season")} · ` + t(`최근 ${a.recent_games}판`, `${nG(a.recent_games, "recent game")}`) + mainPos(a.positions)).join(" / ")
+    ? acc.map((a) => `${a.tier ? `${a.tier} ${a.lp}LP` : t("이번 시즌 랭크 없음", "unranked this season")} · ` + t(`최근 ${a.recent_games}판`, `${nG(a.recent_games, "recent game")}`) + mainPos(a.positions)).join(" / ")
     : p.accounts.length ? t("솔로랭크 계정을 찾지 못했어요 (아이디가 바뀌었을 수 있어요)", "Solo queue account not found (the Riot ID may have changed)")
     : t("솔로랭크 계정 미확인", "Solo queue account unknown");
   // Columns that would only repeat "-" or another column are left out.

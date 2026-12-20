@@ -122,7 +122,8 @@ def laning(db, by_id):
 
 
 def build():
-    data = stats()
+    snap = None if M.DB.exists() else M.read_snapshot()
+    data = snap["plan"] if snap else stats()
     M.write_atomic(PLAN, json.dumps(data, ensure_ascii=False))
     return data
 

@@ -760,7 +760,7 @@ def player_view(pos, r, rec, team):
     return {"pos": pos, "player": r["player"], "games": g, "wins": w, "elo": rec.get("elo"), "box": box["all"], "lane_gold": box["recent"], "vs_champs": vs_champs,
             "note": t(r.get("note"), r.get("note_en") or r.get("note")),
             "teams": {tm: sum(v[0] for v in recs.values()) for tm, recs in rec.get("teams", {}).items()},
-            "accounts": [{k: a.get(k) for k in ("riot_id", "found", "tier", "lp", "season_wins", "season_losses", "recent_games", "positions")}
+            "accounts": [{k: a.get(k) for k in ("found", "tier", "lp", "season_wins", "season_losses", "recent_games", "positions")}
                          for a in solo.get("accounts", [])],
             "comfort": sum(1 for v in total.values() if v[0] >= M.COMFORT_MIN), "rows": [row(c) for c in keys]}
 
