@@ -14,7 +14,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from riot import comp, ddragon, i18n, plan, skills
+from riot import builds, comp, ddragon, i18n, plan, skills
 from riot import model as M
 from riot.i18n import t
 
@@ -36,7 +36,7 @@ POS_EN = {"TOP": "Top", "JUNGLE": "Jungle", "MIDDLE": "Mid", "BOTTOM": "Bot", "U
 class State:
     lock = threading.Lock()
     mtime = None
-    model = drafter = saved = champs = prof = stats = ko = en = skills = None
+    model = drafter = saved = champs = prof = stats = ko = en = skills = builds = None
     solo = {}
 
     @classmethod
@@ -45,13 +45,15 @@ class State:
         with cls.lock:
             mtime = M.MODEL.stat().st_mtime if M.MODEL.exists() else None
             stamp = (mtime, PLAYERS.stat().st_mtime if PLAYERS.exists() else None, ROSTER.stat().st_mtime,
-                     plan.PLAN.stat().st_mtime if plan.PLAN.exists() else None)
+                     plan.PLAN.stat().st_mtime if plan.PLAN.exists() else None,
+                     builds.OUT.stat().st_mtime if builds.OUT.exists() else None)
             if stamp != cls.mtime:
                 cls.stats = plan.load() if mtime else None
                 cls.ko = M.champion_index()[1]
                 en = {c["key"]: c["en"] for c in json.loads(M.CHAMPS.read_text(encoding="utf-8"))["champions"].values()}
                 cls.en = lambda key: en.get(key, key)
                 cls.skills = skills.load()
+                cls.builds = (builds.read(), builds.item_names())
                 cls.model, cls.saved = M.load_model() if mtime else (None, None)
                 # Tournament drafts use pro games on top of solo queue; champion pages show solo queue.
                 cls.drafter = M.draft_model(cls.model, cls.saved) if mtime else None
@@ -189,7 +191,7 @@ def champ(key, pos):
             "pick_rate": g / n, "ban_rate": saved["bans"].get(key, 0) / n,
             "pro": pro_stats(saved, key), "curve": plan.bucket_rates(State.stats, f"{key}|{pos}"),
             "skills": skills.localized(State.skills.get(key)), "tag_ko": skills.tag_names(), "early": early_game(key, pos),
-            "pro_vs": pro_lane(key, pos),
+            "pro_vs": pro_lane(key, pos), "build": builds.champion_view(*(State.builds or ({}, {})), key, pos),
             "pro_players": pro_players(saved, key), "partners": partners(model, key, pos),
             "pro_gold": lane_gold(saved, key, pos, min_games=1, overall=True),
             # Split by rank, not at 50%: a champion that is weak overall has few matchups above 50%, yet its best ones
@@ -408,7 +410,7 @@ def draft(body):
             r["blue_win"] = model.draft_win(picks["blue"], picks["red"], roles, pools, elo)
     pro_lane = saved["pro"]["counts"]["lane"] if saved.get("pro") else None
     plans = {side: plan.plan(State.model, State.stats, prof, win[side], assign[side], assign[M.other(side)], State.names(),
-                             pro_lane, State.skills)
+                             pro_lane, State.skills, State.builds)
              for side in ("blue", "red")}
     for side in plans:   # pro lane-phase gold for this exact matchup (GRID box scores), information only
         for l in plans[side].get("lanes", []):

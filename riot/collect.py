@@ -11,6 +11,7 @@ Usage:
     python -m riot.collect --platform euw1 --region europe       # so regions can run side by side
 """
 import argparse
+import gzip
 import json
 import os
 import pathlib
@@ -74,10 +75,12 @@ class Riot:
             self.last = time.time()
             # Riot's edge rejects Python's default User-Agent (error 1010), so name the client.
             req = urllib.request.Request(url, headers={"X-Riot-Token": self.key,
-                                                       "User-Agent": "fearless-draft-planner/0.1"})
+                                                       "User-Agent": "fearless-draft-planner/0.1",
+                                                       "Accept-Encoding": "gzip"})  # timelines are ~1 MB raw
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
-                    return json.load(r)
+                    body = r.read()
+                    return json.loads(gzip.decompress(body) if r.headers.get("Content-Encoding") == "gzip" else body)
             except urllib.error.HTTPError as e:
                 if e.code == 429:
                     time.sleep(int(e.headers.get("Retry-After", "10")))

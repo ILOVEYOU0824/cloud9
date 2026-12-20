@@ -56,7 +56,7 @@
   .series-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
   .series-bar .spacer { flex: 1; }
   .series-bar select { margin-right: 4px; }
-  .series { flex: 1 1 240px; min-width: 0; font-size: 14px; font-weight: 500; margin: 0; font-variant-numeric: tabular-nums; }
+  .series { flex: 1 0 100%; order: -1; min-width: 0; font-size: 14px; font-weight: 500; margin: 0; font-variant-numeric: tabular-nums; }
   #win-blue:not(:disabled) { border-color: var(--blue); }
   #win-red:not(:disabled) { border-color: var(--red); }
   .seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; flex-shrink: 0; }
@@ -148,6 +148,9 @@
   .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 16px; margin: 12px 0 24px; }
   .pname { color: var(--text); font-size: 15px; }
   .ptable { margin-top: 8px; font-size: 13px; }
+  .more-info { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .more-info > summary { cursor: pointer; color: var(--text2); font-size: 13px; }
+  .more-info[open] > summary { margin-bottom: 8px; }
   .duels { margin: 4px 0 12px; font-size: 13px; } .duels summary { cursor: pointer; color: var(--text2); }
   .duels td { padding: 4px 8px 4px 0; vertical-align: top; } .duels .champ img, .opp .champ img { width: 20px; height: 20px; }
   .duels .champ, .opp .champ { margin-right: 8px; } .duels .scroll { overflow-x: auto; } .duels td.last { white-space: nowrap; font-size: 12px; }
@@ -324,6 +327,17 @@
       <label class="team-pick"><span class="muted" data-en="Blue team">블루 팀</span><select id="team-blue-sel" aria-label="블루 팀" data-en-aria="Blue team"></select></label>
       <button type="button" id="swap" title="다음 세트에서 진영을 바꿀 때" data-en="Swap sides ⇄" data-en-title="Use when the teams switch sides next game">진영 바꾸기 ⇄</button>
       <label class="team-pick"><span class="muted" data-en="Red team">레드 팀</span><select id="team-red-sel" aria-label="레드 팀" data-en-aria="Red team"></select></label>
+      <div>
+        <div class="muted" data-en="Computer drafts for"
+             title="고른 팀의 밴·픽을 컴퓨터가 대신 해요. 그 팀의 예상 선택 확률대로 뽑아서 할 때마다 결과가 달라요. 되돌리기는 우리 차례까지 한 번에 돌아가요."
+             data-en-title="The computer bans and picks for the chosen side, drawn from that team's likely choices, so every run differs. Undo goes back to your own turn.">자동 상대 · 컴퓨터가 대신 밴픽</div>
+        <div class="seg" id="auto" role="group" aria-label="컴퓨터가 대신 밴픽할 팀" data-en-aria="Side the computer drafts for">
+          <button type="button" data-auto="" aria-pressed="true" data-en="Off">끔</button>
+          <button type="button" class="blue" data-auto="blue" aria-pressed="false" data-en="Blue">블루</button>
+          <button type="button" class="red" data-auto="red" aria-pressed="false" data-en="Red">레드</button>
+          <button type="button" data-auto="both" aria-pressed="false" data-en="Both">양쪽</button>
+        </div>
+      </div>
       <div class="spacer"></div>
       <div class="step" id="step" aria-live="polite"></div>
     </div>
@@ -332,6 +346,7 @@
       <select id="best-of" aria-label="시리즈 방식" data-en-aria="Series format"><option value="3" data-en="Best of 3">3판 2선승</option><option value="5" selected data-en="Best of 5">5판 3선승</option></select>
       <p class="series" id="series" aria-live="polite"></p>
       <button type="button" id="undo" title="마지막 밴·픽 되돌리기 (Ctrl+Z)" data-en="Undo" data-en-title="Undo the last ban or pick (Ctrl+Z)">되돌리기</button>
+      <button type="button" id="replay" title="이번 세트 밴픽만 처음부터 다시 (시리즈 기록은 그대로)" data-en="Redo this game" data-en-title="Start this game's draft again (the series record stays)">이번 세트 다시</button>
       <button type="button" id="win-blue" class="next-game" title="이번 세트를 블루 승으로 기록하고 다음 세트로" data-en="Blue win" data-en-title="Record this game as a blue win and go to the next game">블루 승리 기록</button>
       <button type="button" id="win-red" class="next-game" title="이번 세트를 레드 승으로 기록하고 다음 세트로" data-en="Red win" data-en-title="Record this game as a red win and go to the next game">레드 승리 기록</button>
       <button type="button" id="copy" title="밴픽·승률·추천을 텍스트로 복사 (메신저에 붙여넣기)" data-en="Copy summary" data-en-title="Copy bans, picks, win chance and recommendations as text (paste into chat)">요약 복사</button>
@@ -339,12 +354,15 @@
     </div>
     <div class="winbar" aria-live="polite"><i id="wfill"></i><span class="b" id="bw" data-en="Blue">블루</span><span class="r" id="rw" data-en="Red">레드</span></div>
     <p class="hint" id="strength"></p>
-    <p class="hint" id="macro-line"></p>
-    <p class="hint" id="h2h-line"></p>
-    <details id="h2h-drafts" class="duels" hidden></details>
-    <p class="hint memo-line" id="memo-line"></p>
+    <details class="more-info">
+      <summary data-en="More on these two teams · early habits, head-to-head, last drafts, player duels">두 팀 기록 더 보기 · 초반 습관 · 맞대결 · 지난 밴픽 · 선수 맞대결</summary>
+      <p class="hint" id="macro-line"></p>
+      <p class="hint" id="h2h-line"></p>
+      <details id="h2h-drafts" class="duels" hidden></details>
+      <p class="hint memo-line" id="memo-line"></p>
+      <details id="duels" class="duels" hidden></details>
+    </details>
     <details id="series-history" class="duels" hidden></details>
-    <details id="duels" class="duels" hidden></details>
     <div class="board">
       <div class="team" id="team-blue"></div>
       <div>
@@ -425,6 +443,9 @@ document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("clic
 let META, byKey = {}, byName = {};
 const draft = { first: "blue", actions: [], locked: [], roles: { blue: {}, red: {} }, teams: { blue: "", red: "" }, goals: { blue: "", red: "" }, subs: { blue: {}, red: {} } };
 let game = 1;
+let autoSide = localStorage.getItem("fdp-auto") || "";   // "", "blue", "red" or "both": sides the computer drafts for
+const isAuto = (side) => autoSide === "both" || autoSide === side;
+const stepSide = (i) => META.order[i][0] === "F" ? draft.first : (draft.first === "blue" ? "red" : "blue");
 const series = { wins: {}, history: [] };   // games won so far by team name (or side when no team is chosen); finished games
 const tag = (side) => draft.teams[side] || sideKo(side);
 const need = () => (Number($("best-of").value) + 1) / 2;
@@ -750,6 +771,7 @@ function laneCard(l) {
       `Pro laning · in ${nG(l.pro_gold[0])} of this matchup, ${ko(l.mine)}'s side averaged ${signed(l.pro_gold[1])} gold at 15`) }) : null,
     el("ul", {}, l.notes.map((x) => el("li", { text: x }))),
     l.skills && l.skills.length ? el("ul", { class: "skill-list", "aria-label": t("스킬 싸움", "Skill matchup") }, l.skills.map((x) => el("li", { text: x }))) : null,
+    l.build && l.build.length ? el("ul", { class: "skill-list", "aria-label": t("위험 시간·빌드", "Danger windows and build") }, l.build.map((x) => el("li", { text: x }))) : null,
     (l.tips || []).map((tip) => el("p", { class: "tip", text: t(`라이엇 공식 팁 · ${tip}`, `Official Riot tip · ${tip}`) })));
 }
 
@@ -855,7 +877,7 @@ let pending = 0;
 async function update() {
   document.querySelectorAll("[data-first]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.first === draft.first));
   document.querySelectorAll("[data-first]").forEach((b) => (b.disabled = draft.actions.length > 0));
-  $("undo").disabled = !draft.actions.length;
+  $("undo").disabled = $("replay").disabled = !draft.actions.length;
   $("win-blue").disabled = $("win-red").disabled = true;
   $("team-blue-sel").value = draft.teams.blue; $("team-red-sel").value = draft.teams.red;
   chips();
@@ -869,7 +891,8 @@ async function update() {
   last = d;
   const next = d.state.next;
   $("step").className = "step " + (next ? next.side : "");
-  $("step").textContent = t(`${game}세트 · `, `Game ${game} · `) + (next ? `${next.index + 1} / 20 · ${sideKo(next.side)} ${next.action === "ban" ? t("밴", "ban") : t("픽", "pick")}` : t("20 / 20 · 완료", "20 / 20 · done"));
+  $("step").textContent = t(`${game}세트 · `, `Game ${game} · `) + (next ? `${next.index + 1} / 20 · ${sideKo(next.side)} ${next.action === "ban" ? t("밴", "ban") : t("픽", "pick")}`
+      + (isAuto(next.side) ? t(" · 컴퓨터 차례", " · computer's turn") : "") : t("20 / 20 · 완료", "20 / 20 · done"));
   $("win-blue").disabled = $("win-red").disabled = !!next || seriesOver();
   const b = d.blue_win;
   $("wfill").style.transform = `scaleX(${b})`; $("bw").textContent = t(`블루 ${pct(b)}`, `Blue ${pct(b)}`); $("rw").textContent = t(`${pct(1 - b)} 레드`, `${pct(1 - b)} Red`);
@@ -891,6 +914,23 @@ async function update() {
   renderAdvice(d);
   renderPredict(d.predict);
   renderPlan(d);
+  autoMove(d);
+}
+
+// The computer's turn: draw from that team's likely choices (their share), so repeated runs explore different
+// drafts; with no prediction, one of the top three recommendations.
+function autoMove(d) {
+  const next = d.state.next;
+  document.querySelectorAll("[data-auto]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.auto === autoSide));
+  if (!next || !isAuto(next.side)) return;
+  const free = (k) => k && !draft.actions.includes(k) && !draft.locked.includes(k);
+  let pool = ((d.predict && d.predict.side === next.side && d.predict.rows) || []).filter((r) => free(r.key)).map((r) => [r.key, r.share]);
+  if (!pool.length) pool = (d.advice.rows || []).filter((r) => free(r.key)).slice(0, 3).map((r) => [r.key, 1]);
+  if (!pool.length) return;
+  let x = Math.random() * pool.reduce((a, [, w]) => a + w, 0), key = pool[pool.length - 1][0];
+  for (const [k, w] of pool) if ((x -= w) <= 0) { key = k; break; }
+  const before = draft.actions.length;
+  setTimeout(() => { if (last === d && draft.actions.length === before) choose(key); }, 600);   // a beat to see it happen
 }
 
 // What the picks and bans have moved, apart from side and team strength. On held-out games side + strength alone
@@ -1122,6 +1162,7 @@ async function openChamp(key, pos) {
       el("b", { class: "num " + (c.wr == null ? "" : tone(c.wr)), text: pct(c.wr) }),
       el("span", { text: t(`${["25분 전", "25–30분", "30분 이후"][i]} · ${c.games.toLocaleString()}판`, `${["Before 25 min", "25–30 min", "After 30 min"][i]} · ${c.games.toLocaleString()} games`) })))),
     ...earlyBlock(d.early),
+    ...buildBlock(d.build),
     ...matchTable(t(`카운터 · 상대하기 어려운 챔피언 (${posKo(d.pos)})`, `Counters · hard matchups (${posKo(d.pos)})`), d.counters),
     ...matchTable(t("상대하기 쉬운 챔피언 · 이 챔피언에게 가장 나은 맞대결", "Favorable matchups · this champion's best"), d.easy),
     d.all && d.all.length > 20 ? el("details", {}, el("summary", { class: "src-head", text: t(`모든 맞대결 · ${d.all.length}개 챔피언 (${posKo(d.pos)}, 솔로랭크 ${META.min_show}판 이상, 유리한 순)`,
@@ -1141,6 +1182,30 @@ function earlyBlock(rows) {
     el("div", { class: "stats" }, rows.map((r) => el("div", { class: "stat" },
       el("b", { class: "num " + (r.rate > r.avg * 1.05 ? "good" : r.rate < r.avg * 0.95 ? "bad" : ""), text: fmt(r, r.rate) }),
       el("span", { text: t(`${r.name} · 평균 ${fmt(r, r.avg)}`, `${r.name} · avg ${fmt(r, r.avg)}`) }))))];
+}
+
+// Solo queue timelines (riot.builds): skill order, items, lane danger windows, the jungler's first gank.
+function buildBlock(b) {
+  if (!b) return [];
+  const row = (label, rows, fmt) => rows && rows.length ? el("li", {}, el("b", { text: label + " " }),
+    rows.slice(0, 3).map((r) => `${fmt(r)} ${pct(r.share)} (${t("승률", "win")} ${pct(r.win)})`).join(" · ")) : null;
+  const sk = (k) => k.split("").join(t("→", ">"));
+  const j = b.jungle;
+  const lanes = j ? Object.entries(j.lanes).sort((x, y) => y[1] - x[1]).map(([p, v]) => `${posKo(p)} ${pct(v)}`).join(" · ") : "";
+  return [el("h2", { text: t(`빌드·스킬 순서·라인전 위험 시간 (솔로랭크 경기 흐름 기록 ${b.games.toLocaleString()}판)`,
+      `Build, skill order and laning danger (${b.games.toLocaleString()} solo queue timelines)`) }),
+    el("ul", { class: "skill-list" },
+      row(t("스킬 마스터 순서", "Skill max order"), b.skill_max, (r) => sk(r.key)),
+      row(t("1~3레벨", "Levels 1-3"), b.first_levels, (r) => r.key.split("").join("-")),
+      row(t("첫 코어 아이템", "First core item"), b.item1, (r) => r.name),
+      row(t("두 번째 코어", "Second core item"), b.item2, (r) => r.name),
+      row(t("신발", "Boots"), b.boots, (r) => r.name),
+      j && j.first_gank != null ? el("li", {}, el("b", { text: t("첫 갱 ", "First gank ") }),
+        t(`평균 ${Math.floor(j.first_gank / 60)}:${String(j.first_gank % 60).padStart(2, "0")} · 10분 전 갱 성공 ${pct(j.ganked_before_10)} · ${lanes}`,
+          `around ${Math.floor(j.first_gank / 60)}:${String(j.first_gank % 60).padStart(2, "0")} · a kill before 10 min in ${pct(j.ganked_before_10)} of games · ${lanes}`)) : null,
+      ...b.danger.map((d) => el("li", {}, el("b", { text: t("라인전 위험 ", "Lane danger ") }), champImg(d.key), " ",
+        t(`${ko(d.key)} 상대 ${d.window[0]}–${d.window[1]}분에 100판당 ${d.died}번 죽음 (평소 ${d.usual}번) · ${d.games}판`,
+          `vs ${ko(d.key)}: ${d.died} deaths per 100 games at ${d.window[0]}–${d.window[1]} min (usually ${d.usual}) · ${d.games} games`))))];
 }
 
 function skillBlock(d) {
@@ -1549,10 +1614,16 @@ function restore() {
 document.querySelectorAll("[role=tab]").forEach((t) => t.addEventListener("click", () => showView(t.dataset.view)));
 document.querySelectorAll("[data-first]").forEach((b) => b.addEventListener("click", () => { draft.first = b.dataset.first; update(); }));
 $("undo").addEventListener("click", () => {
-  const k = draft.actions.pop();
-  delete draft.roles.blue[k]; delete draft.roles.red[k];
+  do {   // with the computer drafting, step back past its moves to the last human turn
+    const k = draft.actions.pop();
+    delete draft.roles.blue[k]; delete draft.roles.red[k];
+  } while (draft.actions.length && isAuto(stepSide(draft.actions.length)) && autoSide !== "both");
   update();
 });
+$("replay").addEventListener("click", () => { draft.actions = []; draft.roles = { blue: {}, red: {} }; update(); });
+document.querySelectorAll("[data-auto]").forEach((b) => b.addEventListener("click", () => {
+  autoSide = b.dataset.auto; localStorage.setItem("fdp-auto", autoSide); update();
+}));
 // One block of plain text for the staff chat: score, win rate, bans and picks with lanes, the current recommendation.
 function summary(d) {
   const st = d.state, names = (ks) => ks.map(ko).join(", ") || "-";

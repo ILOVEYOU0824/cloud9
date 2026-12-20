@@ -13,6 +13,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "cache" / "champions.json"
 SKILLS = ROOT / "cache" / "skills.json"
+ITEMS = ROOT / "cache" / "items.json"
 CDN = "https://ddragon.leagueoflegends.com"
 
 
@@ -52,6 +53,7 @@ def main():
                    encoding="utf-8")
     print(f"Data Dragon {version}: {len(champs)} champions -> {OUT}")
     skills(version)
+    items(version)
     missing = [c["key"] for c in champs.values() if champion_image(version, c["key"]) is None]
     print(f"Champion icons -> {IMG / version}" + (f" (failed: {', '.join(missing)})" if missing else ""))
 
@@ -81,6 +83,18 @@ def skills(version):
                     "enemytips_en": [clean(t) for t in en["enemytips"]], "info": ko["info"]}
     SKILLS.write_text(json.dumps({"version": version, "champions": out}, ensure_ascii=False), encoding="utf-8")
     print(f"{len(out)} champions' skills and tips -> {SKILLS}")
+
+
+def items(version):
+    """Summoner's Rift items in both languages: price, what they build from and into, Riot's tags -> cache/items.json.
+    riot.builds uses it to tell finished items from components."""
+    ko = fetch(f"{CDN}/cdn/{version}/data/ko_KR/item.json")["data"]
+    en = fetch(f"{CDN}/cdn/{version}/data/en_US/item.json")["data"]
+    out = {i: {"ko": ko[i]["name"], "en": e["name"], "gold": e["gold"]["total"], "from": e.get("from", []),
+               "into": e.get("into", []), "tags": e.get("tags", []), "depth": e.get("depth", 1)}
+           for i, e in en.items() if i in ko and e.get("maps", {}).get("11") and e["gold"].get("purchasable")}
+    ITEMS.write_text(json.dumps({"version": version, "items": out}, ensure_ascii=False), encoding="utf-8")
+    print(f"{len(out)} items -> {ITEMS}")
 
 
 if __name__ == "__main__":

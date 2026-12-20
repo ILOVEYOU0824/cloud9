@@ -83,6 +83,9 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   card warns in red when the champion mostly plays a role we already filled.
 - **Before the first ban**: the blue-listed team's win chance on blue and on red (side term + team strength), for
   choosing a side; hovering the first-selection label shows that drafting first did not win more in the data.
+- **Computer opponent (practice)**: "자동 상대" lets the computer ban and pick for blue, red or both. Each move is drawn
+  from that team's likely choices (their scouting share), so repeated runs of "이번 세트 다시" (redo this game) explore
+  different drafts; undo steps back to your own turn.
 - **Series record**: each game recorded with the win buttons keeps its bans, picks and winner in "Earlier games
   this series" (also in the copied summary), and the team page has a notes box per team (kept in the browser only)
   that shows again under the board when that team is chosen.

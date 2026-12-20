@@ -15,7 +15,7 @@ import math
 import sqlite3
 import sys
 
-from riot import comp, skills
+from riot import builds, comp, skills
 from riot.i18n import t
 from riot import model as M
 
@@ -378,9 +378,10 @@ def threat(prof, champ):
     return t(*THREAT_TEXT[strong[0]]) if strong else None
 
 
-def lane_notes(P, solo, prof, mine, theirs, ko, pro_lane=None, sk=None):
+def lane_notes(P, solo, prof, mine, theirs, ko, pro_lane=None, sk=None, bd=None):
     """pro_lane: the pro model's lane counts {champ|pos|opp: [games, wins]}, shown next to solo queue.
-    sk: skills.load(), for skill-by-skill advice and Riot's tips against the opponent."""
+    sk: skills.load(), for skill-by-skill advice and Riot's tips against the opponent.
+    bd: (builds.read(), builds.item_names()), for danger windows, gank timing, builds and skill order."""
     out = []
     for pos in M.POSITIONS:
         c, o = mine.get(pos), theirs.get(pos)
@@ -436,6 +437,7 @@ def lane_notes(P, solo, prof, mine, theirs, ko, pro_lane=None, sk=None):
                     "pro": (pro_lane or {}).get(f"{c}|{pos}|{o}"), "lane_phase": lp,
                     "skills": skills.lane_advice(sk or {}, c, o, ko, pos=pos),
                     "tips": skills.tips((sk or {}).get(o, {}), "enemytips")[:2],
+                    "build": builds.lane_lines(bd[0], bd[1], c, o, pos, list(theirs.values()), theirs.get("JUNGLE"), ko) if bd else [],
                     "timing": timing, "curve_mine": bucket_rates(P, f"{c}|{pos}"),
                     "curve_theirs": bucket_rates(P, f"{o}|{pos}"), "notes": notes})
     return out
@@ -565,7 +567,7 @@ def macro_plan(P, curve, mine, theirs, prof, ko):
     return out
 
 
-def plan(solo, P, prof, win, mine, theirs, ko, pro_lane=None, sk=None):
+def plan(solo, P, prof, win, mine, theirs, ko, pro_lane=None, sk=None, bd=None):
     """Everything for one side. mine/theirs: {pos: champ}; win: our win probability from the draft model;
     sk: skills.load() for skill-level advice."""
     matrix = [{"mine": c, "pos": p, "cells": [{"theirs": o, "pos": q, **dict(zip(("win", "games"), vs_rate(P, solo, c, p, o, q)))}
@@ -585,7 +587,7 @@ def plan(solo, P, prof, win, mine, theirs, ko, pro_lane=None, sk=None):
                               "Objective odds: " + odds + ". "
                               + ("Lead with the objectives we are favored on." if ahead
                                  else "Concede the ones they are favored on and trade on the other side of the map.")))
-        out.update(lanes=lane_notes(P, solo, prof, mine, theirs, ko, pro_lane, sk), curve=curve, objectives=obj,
+        out.update(lanes=lane_notes(P, solo, prof, mine, theirs, ko, pro_lane, sk, bd), curve=curve, objectives=obj,
                    fight=fight_plan(P, mine, theirs, prof, ko) + skills.fight_keys(sk or {}, mine.values(), theirs.values(), ko),
                    macro=macro)
     return out
