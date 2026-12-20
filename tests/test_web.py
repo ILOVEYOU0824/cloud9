@@ -1,0 +1,59 @@
+import pathlib
+import shutil
+import subprocess
+import unittest
+
+PAGE = pathlib.Path(__file__).resolve().parents[1] / "web" / "index.html"
+
+
+class WebTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_page_script_parses(self):
+        # A stray bracket in the page breaks the whole dashboard with no Python test noticing.
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "new Function(h.match(/<script>([\\s\\S]*)<\\/script>/)[1]);")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_champion_name_search(self):
+        # At the venue a coach types fast: initials and unambiguous starts resolve, ambiguous or wrong text does not.
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = h.split('// champion name search')[1].split('// end champion name search')[0];"
+                 "const META = {champions: [{key: 'Azir', ko: '아지르', en: 'Azir'}, {key: 'Ahri', ko: '아리', en: 'Ahri'},"
+                 " {key: 'Orianna', ko: '오리아나', en: 'Orianna'}, {key: 'Aurora', ko: '오로라', en: 'Aurora'}, {key: 'Ezreal', ko: '이즈리얼', en: 'Ezreal'}]};"
+                 "const byName = {'아지르': 'Azir', 'azir': 'Azir', '아리': 'Ahri', 'ahri': 'Ahri', '오리아나': 'Orianna', '오로라': 'Aurora'};"
+                 "const r = new Function('META', 'byName', code + 'return [resolve, candidates];')(META, byName);"
+                 "const got = ['ㅇㅈㄹ', 'ㅇㅈㄹㅇ', 'ㅇㅈ', '오리', 'Ori', '아리', '아', 'ㅇ', '오', 'zz', ' 아 지 르 '].map((x) => r[0](x) || '-');"
+                 "console.log(JSON.stringify(got));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), '["Azir","Ezreal","-","Orianna","Orianna","Ahri","-","-","-","-","Azir"]')
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_series_bans_follow_the_team_across_side_swaps(self):
+        # Game 1 C9 blue / TL red; game 2 they swap: TL's game-1 bans now belong to blue.
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = h.slice(h.indexOf('const seriesBans'), h.indexOf('// Earlier games of this series'));"
+                 "const draft = {teams: {blue: 'TL', red: 'C9'}}; const sideKo = (s) => s;"
+                 "const tag = (side) => draft.teams[side] || sideKo(side);"
+                 "const series = {history: [{blue: 'C9', red: 'TL', bans: {blue: ['Vi', null], red: ['Azir']}}]};"
+                 "const f = new Function('draft', 'tag', 'series', code + 'return seriesBans;')(draft, tag, series);"
+                 "console.log(JSON.stringify(f()));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), '{"blue":[["Azir"]],"red":[["Vi"]]}')
+
+    def test_summary_copy_guards_a_partial_plan(self):
+        # Mid-draft the plan holds only the matchup matrix: "Copy summary" used to throw on plan.blue.lanes.
+        page = PAGE.read_text(encoding="utf-8")
+        body = page.split("function summary(d) {")[1].split("\n}\n")[0]
+        self.assertIn("d.plan.blue.lanes)", body.split("d.plan.blue.lanes\n")[0])
+
+    def test_children_go_through_fill(self):
+        # replaceChildren prints a null card as the text "null"; fill() drops it. Only fill itself may call it.
+        self.assertEqual(PAGE.read_text(encoding="utf-8").count(".replaceChildren("), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

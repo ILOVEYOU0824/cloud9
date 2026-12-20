@@ -28,6 +28,8 @@ FIELDS = [
 
 
 def read_meta():
+    if not (DATA_DIR / "meta" / "games.csv").exists():
+        raise SystemExit(f"GRID data not found in {DATA_DIR}: clone it and set STL_DATA_DIR (see README)")
     games, roster = {}, {}
     with open(DATA_DIR / "meta" / "games.csv", encoding="utf-8") as f:
         for g in csv.DictReader(f):
@@ -120,6 +122,8 @@ def main():
                     "player": roster.get((game_id, team_id, champ), "") if action == "pick" else "",
                     "won": int(g["winner_team_id"] == team_id),
                 })
+    if not rows:   # keep the last good extract instead of replacing it with an empty file
+        raise SystemExit(f"no drafts extracted ({len(errors)} series failed, e.g. {errors[:1]})")
     rows.sort(key=lambda r: (r["started_at"], r["game_id"], r["seq"]))
     with open(OUT, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, FIELDS)

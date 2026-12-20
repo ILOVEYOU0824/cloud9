@@ -1,0 +1,1272 @@
+{
+  "note": "Current rosters, newer than the GRID data (checked 2026-12-20; most are reported signings, not all officially announced). pro_name = the player's name in GRID games.",
+  "teams": [
+    {
+      "team": "Cloud9 Kia",
+      "season": "LCS 2027",
+      "sources": [
+        "https://www.invenglobal.com/articles/29341/yeon-joins-cloud9-with-corejj-and-frog-for-2027-lcs-season",
+        "https://www.strafe.com/news/read/corejj-yeon-and-frog-join-cloud9-for-the-2027-lcs-season/",
+        "https://escorenews.com/en/lol/player/frog"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Frog",
+          "pro_name": "Frog",
+          "note": "2026년 LCK CL(키움 DRX 챌린저스) 79경기 41승 38패, 많이 한 챔피언 레넥톤·나르·요릭 (escorenews.com, GRID 데이터 밖)",
+          "note_en": "2026 LCK CL (Kiwoom DRX Challengers): 79 games, 41W 38L, most played Renekton, Gnar, Yorick (escorenews.com, outside the GRID data)"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Blaber",
+          "pro_name": "Blaber"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Loki",
+          "pro_name": "Loki"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Yeon",
+          "pro_name": "Yeon"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "CoreJJ",
+          "pro_name": "CoreJJ"
+        }
+      ]
+    },
+    {
+      "team": "Team Liquid Alienware",
+      "season": "LCS 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/team-liquid-completed-roster-for-lcs-2027/en",
+        "https://www.strafe.com/news/read/team-liquid-signs-ackerman-to-replace-corejj-for-the-2027-lcs-season/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Morgan",
+          "pro_name": "Morgan"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Josedeodo",
+          "pro_name": "Josedeodo"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Quid",
+          "pro_name": "Quid"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "FBI",
+          "pro_name": "FBI"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Ackerman",
+          "pro_name": "Ackerman"
+        }
+      ]
+    },
+    {
+      "team": "FlyQuest",
+      "season": "LCS 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/flyquest-s-completed-2027-lcs-roster/en"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Zamudo",
+          "pro_name": "Zamudo",
+          "note": "구두 합의 보도(Sheep Esports), FlyQuest 공식 발표는 아직 없음",
+          "note_en": "Verbal agreement reported (Sheep Esports), no official FlyQuest announcement yet"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Yukino",
+          "pro_name": "Yukino"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Hwichan",
+          "pro_name": "Hwichan"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Tactical",
+          "pro_name": "Tactical"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Cryogen",
+          "pro_name": "Cryogen"
+        }
+      ]
+    },
+    {
+      "team": "Sentinels",
+      "season": "LCS 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/sentinels-completed-roster-for-lcs-2027/en"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Horder",
+          "pro_name": "Horder"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "HamBak",
+          "pro_name": "HamBak"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "DARKWINGS",
+          "pro_name": "DARKWINGS"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Rahel",
+          "pro_name": "Rahel"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "huhi",
+          "pro_name": "huhi"
+        }
+      ]
+    },
+    {
+      "team": "Shopify Rebellion",
+      "season": "LCS 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/shopify-rebellion-s-completed-2027-lcs-roster/en"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Clear",
+          "pro_name": "Clear"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Gryffinn",
+          "pro_name": "Gryffinn"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Quad",
+          "pro_name": "Quad"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Massu",
+          "pro_name": "Massu"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Vulcan",
+          "pro_name": "Vulcan"
+        }
+      ]
+    },
+    {
+      "team": "LYON",
+      "season": "LCS 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/lyon-completed-roster-for-lcs-2027/en",
+        "https://www.strafe.com/news/read/impact-reportedly-set-to-join-lyon-as-support-for-lcs-2027/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Naak Nako",
+          "pro_name": "Naak Nako"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Inspired",
+          "pro_name": "Inspired"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Saint",
+          "pro_name": "Saint"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Berserker",
+          "pro_name": "Berserker"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Impact",
+          "pro_name": "Impact",
+          "note": "2027년 탑에서 서포터로 바꾼다는 보도. 마지막 서포터 경기는 2012년이라 여기 대회 기록은 탑 챔피언이에요",
+          "note_en": "Reported to move from top to support for 2027. His last support games were in 2012, so the tournament record here is top champions"
+        }
+      ]
+    },
+    {
+      "team": "OpTic Gaming",
+      "season": "LCS 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/optic-completed-roster-for-lcs-2027/en"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Dhokla",
+          "pro_name": "Dhokla"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "KryRa",
+          "pro_name": "KryRa"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Toasty",
+          "pro_name": "Toasty"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Zven",
+          "pro_name": "Zven"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Isles",
+          "pro_name": "Isles"
+        }
+      ]
+    },
+    {
+      "team": "Disguised",
+      "season": "LCS 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/disguised-s-completed-2027-lcs-roster/en"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Srtty",
+          "pro_name": "Srtty"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Contractz",
+          "pro_name": "Contractz"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "PhyMini",
+          "pro_name": "PhyMini"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Yakkey",
+          "pro_name": "Yakkey"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Mixtsure",
+          "pro_name": "Mixtsure"
+        }
+      ]
+    },
+    {
+      "team": "T1",
+      "season": "LCK 2027",
+      "sources": [
+        "https://www.strafe.com/news/read/t1-officially-announces-zeus-return-for-2027-lck-season/",
+        "https://esports.gg/news/league-of-legends/t1-zeus-back-2027/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Zeus",
+          "pro_name": "Zeus"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Oner",
+          "pro_name": "Oner"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Faker",
+          "pro_name": "Faker"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Peyz",
+          "pro_name": "Peyz"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Keria",
+          "pro_name": "Keria"
+        }
+      ],
+      "grid_team": "T1"
+    },
+    {
+      "team": "Gen.G Esports",
+      "season": "LCK 2027",
+      "sources": [
+        "https://www.invenglobal.com/articles/29049/geng-completes-roster-with-signings-of-siwoo-sharvel-and-cloud",
+        "https://www.strafe.com/news/read/geng-lol-complete-lck-2027-roster/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Siwoo",
+          "pro_name": "Siwoo"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Sharvel",
+          "pro_name": "Sharvel"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Chovy",
+          "pro_name": "Chovy"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Ruler",
+          "pro_name": "Ruler"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Cloud",
+          "pro_name": "Cloud"
+        }
+      ],
+      "grid_team": "Gen.G Esports"
+    },
+    {
+      "team": "Hanwha Life Esports",
+      "season": "LCK 2027",
+      "sources": [
+        "https://www.strafe.com/news/read/hanwha-life-esports-signs-career-to-complete-2027-lck-roster/",
+        "https://www.invenglobal.com/datalab/articles/29180/hanwha-life-signs-top-laner-kiin-kim-gi-in-completes-kiin-canyon-zeka-topside"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Kiin",
+          "pro_name": "Kiin"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Canyon",
+          "pro_name": "Canyon"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Zeka",
+          "pro_name": "Zeka"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Gumayusi",
+          "pro_name": "Gumayusi"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Career",
+          "pro_name": "Career"
+        }
+      ],
+      "grid_team": "Hanwha Life Esports"
+    },
+    {
+      "team": "Dplus KIA",
+      "season": "LCK 2027",
+      "sources": [
+        "https://www.invenglobal.com/articles/28901/dplus-kia-builds-formidable-topside-with-signings-of-doran-and-kanavi",
+        "https://esportnow.gg/lol/news/dplus-kia-officially-signs-delight-for-2027-lck-season"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Doran",
+          "pro_name": "Doran"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Kanavi",
+          "pro_name": "Kanavi"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "ShowMaker",
+          "pro_name": "ShowMaker"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Smash",
+          "pro_name": "Smash"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Delight",
+          "pro_name": "Delight"
+        }
+      ],
+      "grid_team": "Dplus KIA"
+    },
+    {
+      "team": "KT Rolster",
+      "season": "LCK 2027",
+      "sources": [
+        "https://www.invenglobal.com/articles/28834/kt-rolster-signs-jungler-raptor-jeon-eo-jin",
+        "https://theloadout.com/kt-rolster-lock-in-raptor-taeyoon-kellin-2027-lck"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "PerfecT",
+          "pro_name": "PerfecT"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Raptor",
+          "pro_name": "Raptor"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Bdd",
+          "pro_name": "Bdd"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Taeyoon",
+          "pro_name": "Taeyoon"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Kellin",
+          "pro_name": "Kellin"
+        }
+      ],
+      "grid_team": "KT Rolster"
+    },
+    {
+      "team": "Nongshim RedForce",
+      "season": "LCK 2027",
+      "sources": [
+        "https://www.invenglobal.com/articles/28838/nongshim-announces-signings-of-pyosik-and-andil-completing-starting-5-man-roster",
+        "https://sports.khan.co.kr/en/article/202611231310017"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Kingen",
+          "pro_name": "Kingen"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Pyosik",
+          "pro_name": "Pyosik"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Calix",
+          "pro_name": "Calix"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Deft",
+          "pro_name": "Deft"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Andil",
+          "pro_name": "Andil"
+        }
+      ],
+      "grid_team": "NONGSHIM RED FORCE"
+    },
+    {
+      "team": "DN SOOPers",
+      "season": "LCK 2027",
+      "sources": [
+        "https://www.strafe.com/news/read/cuzz-leaves-kt-rolster-and-rejoins-dn-soopers-for-the-2027-lck-season/",
+        "https://www.invenglobal.com/articles/30136/overcoming-last-place-humiliation-dudu-stays-and-ucal-returns-dnss-new-topside-declares-2027-rebound"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "DuDu",
+          "pro_name": "DuDu"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Cuzz",
+          "pro_name": "Cuzz"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Ucal",
+          "pro_name": "Ucal"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "deokdam",
+          "pro_name": "deokdam"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Bluffing",
+          "pro_name": "Bluffing"
+        }
+      ],
+      "grid_team": "DN FREECS",
+      "note": "Renamed from DN FREECS"
+    },
+    {
+      "team": "HANJIN BRION",
+      "season": "LCK 2027",
+      "sources": [
+        "https://egamersworld.com/lol/news/37857/hanjin-brion-re-signs-full-roster-for-lck-2027-sea-9-JZCIHdG",
+        "https://www.strafe.com/news/read/lck-2027-transfer-market-tracker-all-moves/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Casting",
+          "pro_name": "Casting"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "GIDEON",
+          "pro_name": "GIDEON"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Roamer",
+          "pro_name": "Roamer",
+          "note": "일부 사이트는 SeTab도 새 미드로 올림, 확인 안 됨",
+          "note_en": "Some sites also list SeTab as the new mid, unconfirmed"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Teddy",
+          "pro_name": "Teddy"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Namgung",
+          "pro_name": "Namgung"
+        }
+      ],
+      "grid_team": "OKSavingsBank BRION",
+      "note": "Renamed from OKSavingsBank BRION; sub SeTab (mid)"
+    },
+    {
+      "team": "BNK FEARX",
+      "season": "LCK 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/bnk-fearx-completed-roster-for-lck-2027/en",
+        "https://x.com/BNKFEARXLoL/status/2128398838839034300"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Thanatos",
+          "pro_name": "Thanatos"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Vincenzo",
+          "pro_name": "Vincenzo"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "VicLa",
+          "pro_name": "VicLa"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Noah",
+          "pro_name": "Noah"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Quantum",
+          "pro_name": "Quantum"
+        }
+      ],
+      "grid_team": "BNK FearX",
+      "note": "Thanatos and Noah seen in aggregators and one Sheep report only"
+    },
+    {
+      "team": "Kiwoom DRX",
+      "season": "LCK 2027",
+      "sources": [
+        "https://www.invenglobal.com/articles/29576/kiwoom-drx-announces-signing-of-five-players-including-viper-and-scout",
+        "https://www.strafe.com/news/read/world-champion-viper-headlines-new-drx-2027-lol-roster/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Haetae",
+          "pro_name": "Haetae"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Lucid",
+          "pro_name": "Lucid"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Scout",
+          "pro_name": "Scout"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Viper",
+          "pro_name": "Viper"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Duro",
+          "pro_name": "Duro"
+        }
+      ],
+      "grid_team": "DRX"
+    },
+    {
+      "team": "Fnatic",
+      "season": "LEC 2027",
+      "sources": [
+        "https://www.sheepesports.com/us/articles/fnatic-completed-roster-for-lec-2027/en",
+        "https://www.strafe.com/news/read/yike-reportedly-agrees-to-join-fnatic-for-lec-2027/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Soboro",
+          "pro_name": "Soboro"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Yike",
+          "pro_name": "Yike"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Vladi",
+          "pro_name": "Vladi"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Doggo",
+          "pro_name": "Doggo"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Labrov",
+          "pro_name": "Labrov"
+        }
+      ],
+      "grid_team": "Fnatic",
+      "note": "Reported, not officially revealed"
+    },
+    {
+      "team": "G2 Esports",
+      "season": "LEC 2027",
+      "sources": [
+        "https://www.invenglobal.com/articles/29282/g2-esports-unveils-2027-league-of-legends-roster",
+        "https://www.strafe.com/news/read/g2-esports-reveals-new-league-of-legends-roster-for-2027/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Rooster",
+          "pro_name": "Rooster"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Lyncas",
+          "pro_name": "Lyncas"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Caps",
+          "pro_name": "Caps"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Hans Sama",
+          "pro_name": "Hans Sama"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Mikyx",
+          "pro_name": "Mikyx"
+        }
+      ],
+      "grid_team": "G2 Esports"
+    },
+    {
+      "team": "GIANTX",
+      "season": "LEC 2027",
+      "sources": [
+        "https://www.sheepesports.com/us/articles/giantx-completed-roster-for-lec-2027/en",
+        "https://www.hotspawn.com/league-of-legends/news/lec-2027-roster-tracker"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Myrwn",
+          "pro_name": "Myrwn"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Thayger",
+          "pro_name": "Thayger"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Feisty",
+          "pro_name": "Feisty"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "HARPOON",
+          "pro_name": "HARPOON"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Piero",
+          "pro_name": "Piero"
+        }
+      ],
+      "grid_team": "GIANTX"
+    },
+    {
+      "team": "Karmine Corp",
+      "season": "LEC 2027",
+      "sources": [
+        "https://www.invenglobal.com/articles/28993/skewmond-leaves-g2-esports-and-joins-karmine-corp-for-2027",
+        "https://www.sheepesports.com/us/articles/karmine-corp-completed-roster-for-lec-2027/en"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Canna",
+          "pro_name": "Canna"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "SkewMond",
+          "pro_name": "SkewMond"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "kyeahoo",
+          "pro_name": "kyeahoo"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Caliste",
+          "pro_name": "Caliste"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Busio",
+          "pro_name": "Busio"
+        }
+      ],
+      "grid_team": "Karmine Corp"
+    },
+    {
+      "team": "Movistar KOI",
+      "season": "LEC 2027",
+      "sources": [
+        "https://www.invenglobal.com/articles/29340/brokenblade-and-carzzy-join-movistar-koi-for-2027",
+        "https://www.strafe.com/news/read/movistar-koi-signs-broken-blade-and-carzzy-for-the-2027-lec-season/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "BrokenBlade",
+          "pro_name": "BrokenBlade"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Elyoya",
+          "pro_name": "Elyoya"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Jojopyun",
+          "pro_name": "Jojopyun"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Carzzy",
+          "pro_name": "Carzzy"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Alvaro",
+          "pro_name": "Alvaro"
+        }
+      ],
+      "grid_team": "Movistar KOI"
+    },
+    {
+      "team": "Natus Vincere",
+      "season": "LEC 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/natus-vincere-completed-roster-for-lec-2027/en",
+        "https://esportsdock.com/news/2026-11-19-karis-navi-lec-2027-mid-reported/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Zest",
+          "pro_name": "Zest"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Rhilech",
+          "pro_name": "Rhilech"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Karis",
+          "pro_name": "Karis"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Supa",
+          "pro_name": "Supa"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Parus",
+          "pro_name": "Parus"
+        }
+      ],
+      "grid_team": "Natus Vincere",
+      "note": "Reported, not officially revealed"
+    },
+    {
+      "team": "Shifters",
+      "season": "LEC 2027",
+      "sources": [
+        "https://theloadout.com/shifters-complete-2027-lec-roster-with-five-new-starters",
+        "https://rostermania.brunob.dev/lec/transfers"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Adam",
+          "pro_name": "Adam"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Daglas",
+          "pro_name": "Daglas"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Kamiloo",
+          "pro_name": "Kamiloo"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "SamD",
+          "pro_name": "SamD"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Fleshy",
+          "pro_name": "Fleshy"
+        }
+      ],
+      "grid_team": "Shifters",
+      "note": "Reported, not officially revealed"
+    },
+    {
+      "team": "SK Gaming",
+      "season": "LEC 2027",
+      "sources": [
+        "https://www.sheepesports.com/us/articles/sk-gaming-completed-roster-for-lec-2027/en",
+        "https://www.hotspawn.com/league-of-legends/news/lec-2027-roster-tracker"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Kryze",
+          "pro_name": "Kryze"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Zicssi",
+          "pro_name": "Zicssi"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "SlowQ",
+          "pro_name": "SlowQ"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "3XA",
+          "pro_name": "3XA"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Lospa",
+          "pro_name": "Lospa"
+        }
+      ],
+      "grid_team": "SK Gaming"
+    },
+    {
+      "team": "Team Heretics",
+      "season": "LEC 2027",
+      "sources": [
+        "https://www.sheepesports.com/us/articles/team-heretics-completed-roster-for-lec-2027/en",
+        "https://www.strafe.com/news/read/razork-returns-to-team-heretics-after-five-seasons-with-fnatic/"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Tracyn",
+          "pro_name": "Tracyn"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Razork",
+          "pro_name": "Razork"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Jackies",
+          "pro_name": "Jackies"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Hype",
+          "pro_name": "Hype"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Jun",
+          "pro_name": "Jun"
+        }
+      ],
+      "grid_team": "Team Heretics"
+    },
+    {
+      "team": "Team Vitality",
+      "season": "LEC 2027",
+      "sources": [
+        "https://www.sheepesports.com/us/articles/team-vitality-completed-roster-for-lec-2027/en",
+        "https://www.hotspawn.com/league-of-legends/news/lec-2027-roster-tracker"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Gakgos",
+          "pro_name": "Gakgos"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Sheo",
+          "pro_name": "Sheo"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Guti",
+          "pro_name": "Guti"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Jopa",
+          "pro_name": "Jopa"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Targamas",
+          "pro_name": "Targamas"
+        }
+      ],
+      "grid_team": "Team Vitality"
+    },
+    {
+      "team": "LOUD",
+      "season": "CBLOL 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/sources-ceo-set-to-join-loud-ahead-of-2027-cblol-season/en",
+        "https://ggez.gg/pt/esports/cblol/rosters"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "xyno",
+          "pro_name": "xyno"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Sinatra",
+          "pro_name": "Sinatra"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Kaze",
+          "pro_name": "Kaze"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "ceo",
+          "pro_name": "ceo"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "uZent",
+          "pro_name": "uZent"
+        }
+      ],
+      "grid_team": "LOUD",
+      "note": "Reported, not officially revealed"
+    },
+    {
+      "team": "paiN Gaming",
+      "season": "CBLOL 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/pain-gaming-completed-roster-for-cblol-2027/en",
+        "https://maisesports.com.br/cblol-2026-pain-fecha-com-a-red-por-rabelo-e-stepz-diz-portal"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Boal",
+          "pro_name": "Boal"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "STEPZ",
+          "pro_name": "STEPZ"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Namiru",
+          "pro_name": "Namiru"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Rabelo",
+          "pro_name": "Rabelo"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Trymbi",
+          "pro_name": "Trymbi"
+        }
+      ],
+      "grid_team": "Pain Gaming",
+      "note": "Reported, not officially revealed"
+    },
+    {
+      "team": "Fluxo W7M",
+      "season": "CBLOL 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/fluxo-w7m-completed-roster-for-cblol-2027/en",
+        "https://maisesports.com.br/cblol-2026-fluxo-w7m-confirma-renovacao-de-contrato-com-cody"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Makes",
+          "pro_name": "Makes"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "CarioK",
+          "pro_name": "CarioK"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "cody",
+          "pro_name": "cody"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Brance",
+          "pro_name": "Brance"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Telas",
+          "pro_name": "Telas"
+        }
+      ],
+      "grid_team": "Fluxo W7M",
+      "note": "Reported, not officially revealed"
+    },
+    {
+      "team": "FURIA",
+      "season": "CBLOL 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/sources-frosty-set-to-join-furia-for-cblol-2027/en",
+        "https://www.sheepesports.com/en/articles/sources-fnb-could-play-for-furia-at-the-start-of-the-cblol-2027-season/en"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "fNb",
+          "pro_name": "fNb"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Tatu",
+          "pro_name": "Tatu"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Tutsz",
+          "pro_name": "Tutsz"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Ayu",
+          "pro_name": "Ayu"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "frosty",
+          "pro_name": "frosty"
+        }
+      ],
+      "grid_team": "FURIA",
+      "note": "fNb for the Copa only (Feng later); frosty and fNb single report"
+    },
+    {
+      "team": "Vivo Keyd Stars",
+      "season": "CBLOL 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/vivo-keyd-stars-completed-roster-for-cblol-2027/en",
+        "https://ggez.gg/pt/esports/cblol/rosters"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Guigo",
+          "pro_name": "Guigo"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Disamis",
+          "pro_name": "Disamis"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Fuuu",
+          "pro_name": "Fuuu"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Morttheus",
+          "pro_name": "Morttheus"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Momochi",
+          "pro_name": "Momochi"
+        }
+      ],
+      "grid_team": "Vivo Keyd Stars"
+    },
+    {
+      "team": "LØS",
+      "season": "CBLOL 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/los-completed-roster-for-cblol-2027/en",
+        "https://www.hotspawn.com/league-of-legends/news/cblol-2027-roster-tracker-rating"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Howling",
+          "pro_name": "Howling"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "Curse",
+          "pro_name": "Curse"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "FIESTA",
+          "pro_name": "FIESTA"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Duduhh",
+          "pro_name": "Duduhh"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "JoJo",
+          "pro_name": "JoJo"
+        }
+      ],
+      "note": "Not in the GRID games: no team scouting"
+    },
+    {
+      "team": "KaBuM! Esports",
+      "season": "CBLOL 2027",
+      "sources": [
+        "https://www.sheepesports.com/en/articles/fontes-curty-tem-negociacoes-avancadas-com-kabum-idl-para-o-cblol-2027/en",
+        "https://www.sheepesports.com/en/articles/no-cblol-team-will-keep-the-same-roster-for-2027/en"
+      ],
+      "players": [
+        {
+          "pos": "TOP",
+          "name": "Curty",
+          "pro_name": "curty",
+          "note": "막바지 협상 중이라는 보도, 공식 발표 아님 (Sheep Esports, 2026년 12월)",
+          "note_en": "Reported in final negotiations, not officially announced (Sheep Esports, December 2026)"
+        },
+        {
+          "pos": "JUNGLE",
+          "name": "SCARY",
+          "pro_name": "SCARY"
+        },
+        {
+          "pos": "MIDDLE",
+          "name": "Grevthar",
+          "pro_name": "Grevthar"
+        },
+        {
+          "pos": "BOTTOM",
+          "name": "Kojima",
+          "pro_name": "Kojima"
+        },
+        {
+          "pos": "UTILITY",
+          "name": "Guigs",
+          "pro_name": "Guigs"
+        }
+      ]
+    }
+  ]
+}

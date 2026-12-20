@@ -9,6 +9,7 @@ import collections
 import json
 import sqlite3
 
+from riot.i18n import t
 from riot.model import CHAMPS, DB
 
 ARCHETYPES = ("engage", "dive", "poke", "peel", "pick", "split")
@@ -16,6 +17,19 @@ KO = {"engage": "돌격", "dive": "진입", "poke": "포킹", "peel": "보호", 
       "frontline": "앞라인", "scaling": "후반", "early": "초반"}
 COMP_KO = {"engage": "돌격 조합", "dive": "다이브 조합", "poke": "포킹 조합", "peel": "보호 조합",
            "pick": "캐치 조합", "split": "스플릿 조합"}
+EN = {"engage": "Engage", "dive": "Dive", "poke": "Poke", "peel": "Peel", "pick": "Pick", "split": "Split",
+      "frontline": "Front line", "scaling": "Scaling", "early": "Early game"}
+COMP_EN = {"engage": "Engage comp", "dive": "Dive comp", "poke": "Poke comp", "peel": "Protect-the-carry comp",
+           "pick": "Pick comp", "split": "Split-push comp"}
+
+
+def label(a):
+    """An archetype or tag name in the response language."""
+    return t(KO, EN)[a]
+
+
+def comp_name(a):
+    return t(COMP_KO, COMP_EN).get(a)
 MIN_STAT_GAMES = 30
 
 LABELS = """
@@ -118,35 +132,55 @@ def team(picks, prof):
             "curve": score["scaling"] - score["early"], "ap": ap, "picks": n}
 
 
-def warnings(mine, theirs):
-    """Short coaching notes about one side's draft (Korean)."""
+def warnings(mine, theirs, curve=True):
+    """Short coaching notes about one side's draft. curve=False drops the early/late notes."""
     out = []
     if mine["picks"] >= 3 and not 0.2 <= mine["ap"] <= 0.8:
-        kind = "물리" if mine["ap"] < 0.2 else "마법"
-        out.append(f"피해가 {kind}에 몰려 있어요 (마법 {mine['ap']:.0%}): 상대가 방어 아이템 하나로 대응할 수 있어요.")
+        physical = mine["ap"] < 0.2
+        out.append(t(f"피해가 {'물리' if physical else '마법'}에 몰려 있어요 (마법 {mine['ap']:.0%}): 상대가 방어 아이템 하나로 대응할 수 있어요.",
+                     f"Damage is mostly {'physical' if physical else 'magic'} ({mine['ap']:.0%} magic): "
+                     "one defensive item type answers it."))
     if mine["picks"] >= 4 and mine["frontline"] == 0:
-        out.append("앞라인이 없어요: 한타에서 맞아 줄 챔피언이 필요해요.")
+        out.append(no_frontline())
     if mine["picks"] >= 4 and mine["archetypes"]["engage"] == 0 and mine["archetypes"]["pick"] < 2:
-        out.append("먼저 싸움을 열 수단이 없어요: 이니시 챔피언을 고려하세요.")
+        out.append(t("먼저 싸움을 열 수단이 없어요: 이니시 챔피언을 고려하세요.",
+                     "No way to start fights: consider an engage champion."))
+    if not curve:
+        return out
     if theirs["picks"] >= 3 and theirs["curve"] - mine["curve"] >= 3:
-        out.append("상대가 후반에 훨씬 강해요: 초반 오브젝트와 25분 전 승부가 필요해요.")
+        out.append(t("상대가 후반에 훨씬 강해요: 초반 오브젝트와 25분 전 승부가 필요해요.",
+                     "They scale much better: win early objectives and end before 25 minutes."))
     if theirs["picks"] >= 3 and mine["curve"] - theirs["curve"] >= 3:
-        out.append("우리가 후반에 강해요: 초반을 버티면 유리해져요.")
+        out.append(t("우리가 후반에 강해요: 초반을 버티면 유리해져요.",
+                     "We scale better: survive the early game and the draft takes over."))
     return out
 
 
-def gains(before, after):
-    """Korean reasons a pick improves a draft: archetype growth and fixed weaknesses."""
+def no_frontline():
+    return t("앞라인이 없어요: 한타에서 맞아 줄 챔피언이 필요해요.",
+             "No front line: the team needs someone to absorb damage in teamfights.")
+
+
+def gain_codes(before, after):
+    """What a pick adds to a draft: [(archetype, +points)], then "frontline" (first front-liner) and
+    "balance" (evens out the damage type)."""
     out = []
     for a in ARCHETYPES:
         d = after["archetypes"][a] - before["archetypes"][a]
         if d >= 2 or (d == 1 and after["archetypes"][a] >= 3):
-            out.append(f"{KO[a]}+{d}")
+            out.append((a, d))
     if after["frontline"] > before["frontline"] and before["frontline"] == 0:
-        out.append("앞라인 보강")
+        out.append(("frontline", None))
     if before["picks"] >= 2 and abs(after["ap"] - 0.5) + 0.1 < abs(before["ap"] - 0.5):
-        out.append("피해 유형 균형")
+        out.append(("balance", None))
     return out
+
+
+def gains(before, after, codes=None):
+    """The reasons from gain_codes as short labels in the response language ("돌격+2", "앞라인 보강", ...)."""
+    words = {"frontline": t("앞라인 보강", "Adds front line"), "balance": t("피해 유형 균형", "Balances damage type")}
+    return [words[a] if d is None else f"{label(a)}+{d}"
+            for a, d in (gain_codes(before, after) if codes is None else codes)]
 
 
 def features(mine, theirs):

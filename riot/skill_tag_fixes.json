@@ -1,0 +1,932 @@
+{
+ "Aatrox": {
+  "W": {
+   "add": [
+    "hard_cc",
+    "slow"
+   ]
+  },
+  "R": {
+   "remove": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Alistar": {
+  "W": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Amumu": {
+  "Q": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Anivia": {
+  "Q": {
+   "add": [
+    "slow"
+   ],
+   "remove": [
+    "dash"
+   ]
+  }
+ },
+ "Ashe": {
+  "W": {
+   "add": [
+    "slow"
+   ]
+  }
+ },
+ "AurelionSol": {
+  "E": {
+   "remove": [
+    "slow"
+   ]
+  }
+ },
+ "Azir": {
+  "R": {
+   "remove": [
+    "dash"
+   ]
+  }
+ },
+ "Bard": {
+  "R": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Belveth": {
+  "E": {
+   "remove": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Blitzcrank": {
+  "Q": {
+   "add": [
+    "hard_cc"
+   ]
+  },
+  "W": {
+   "remove": [
+    "slow"
+   ]
+  },
+  "E": {
+   "add": [
+    "hard_cc"
+   ]
+  },
+  "R": {
+   "remove": [
+    "shield"
+   ]
+  }
+ },
+ "Braum": {
+  "Q": {
+   "remove": [
+    "shield"
+   ]
+  },
+  "E": {
+   "add": [
+    "spell_shield"
+   ],
+   "remove": [
+    "shield"
+   ]
+  }
+ },
+ "Briar": {
+  "R": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Camille": {
+  "R": {
+   "add": [
+    "hard_cc",
+    "untargetable"
+   ]
+  }
+ },
+ "Diana": {
+  "Q": {
+   "remove": [
+    "stealth"
+   ]
+  },
+  "R": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Draven": {
+  "Q": {
+   "remove": [
+    "hard_cc"
+   ]
+  },
+  "R": {
+   "remove": [
+    "slow"
+   ]
+  }
+ },
+ "Elise": {
+  "E": {
+   "add": [
+    "untargetable"
+   ],
+   "remove": [
+    "stealth"
+   ]
+  }
+ },
+ "Evelynn": {
+  "E": {
+   "add": [
+    "dash"
+   ]
+  },
+  "R": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Fiddlesticks": {
+  "W": {
+   "add": [
+    "heal"
+   ]
+  },
+  "R": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Fiora": {
+  "W": {
+   "add": [
+    "spell_shield",
+    "cc_immune"
+   ]
+  }
+ },
+ "Fizz": {
+  "E": {
+   "add": [
+    "slow"
+   ],
+   "remove": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Galio": {
+  "W": {
+   "remove": [
+    "slow"
+   ]
+  },
+  "E": {
+   "add": [
+    "dash"
+   ]
+  },
+  "R": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Garen": {
+  "Q": {
+   "remove": [
+    "slow"
+   ]
+  }
+ },
+ "Gragas": {
+  "E": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Graves": {
+  "W": {
+   "add": [
+    "slow"
+   ]
+  }
+ },
+ "Hwei": {
+  "Q": {
+   "add": [
+    "slow"
+   ]
+  },
+  "W": {
+   "add": [
+    "shield"
+   ],
+   "remove": [
+    "hard_cc"
+   ]
+  },
+  "E": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Ivern": {
+  "R": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Janna": {
+  "Q": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "JarvanIV": {
+  "Q": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Jhin": {
+  "E": {
+   "remove": [
+    "stealth"
+   ]
+  }
+ },
+ "Jinx": {
+  "Q": {
+   "remove": [
+    "slow"
+   ]
+  }
+ },
+ "KSante": {
+  "R": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Kaisa": {
+  "R": {
+   "add": [
+    "shield"
+   ]
+  }
+ },
+ "Kalista": {
+  "R": {
+   "add": [
+    "hard_cc"
+   ],
+   "remove": [
+    "dash"
+   ]
+  }
+ },
+ "Karma": {
+  "Q": {
+   "add": [
+    "slow"
+   ]
+  }
+ },
+ "Karthus": {
+  "W": {
+   "add": [
+    "slow"
+   ]
+  }
+ },
+ "Katarina": {
+  "W": {
+   "remove": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Kayn": {
+  "W": {
+   "add": [
+    "hard_cc"
+   ]
+  },
+  "R": {
+   "add": [
+    "untargetable"
+   ]
+  }
+ },
+ "Kennen": {
+  "R": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Khazix": {
+  "Q": {
+   "remove": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Kindred": {
+  "Q": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Kled": {
+  "R": {
+   "add": [
+    "dash",
+    "hard_cc"
+   ]
+  }
+ },
+ "KogMaw": {
+  "R": {
+   "remove": [
+    "stealth"
+   ]
+  }
+ },
+ "LeeSin": {
+  "W": {
+   "add": [
+    "dash"
+   ]
+  },
+  "E": {
+   "add": [
+    "slow"
+   ]
+  }
+ },
+ "Leona": {
+  "Q": {
+   "remove": [
+    "shield"
+   ]
+  },
+  "W": {
+   "remove": [
+    "shield"
+   ]
+  }
+ },
+ "Lissandra": {
+  "E": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Lulu": {
+  "E": {
+   "remove": [
+    "dash"
+   ]
+  }
+ },
+ "Lux": {
+  "W": {
+   "add": [
+    "shield"
+   ]
+  }
+ },
+ "Maokai": {
+  "E": {
+   "add": [
+    "slow"
+   ],
+   "remove": [
+    "hard_cc"
+   ]
+  },
+  "R": {
+   "remove": [
+    "slow"
+   ]
+  }
+ },
+ "MasterYi": {
+  "W": {
+   "add": [
+    "heal"
+   ]
+  },
+  "R": {
+   "remove": [
+    "slow"
+   ]
+  }
+ },
+ "Mel": {
+  "W": {
+   "add": [
+    "spell_shield"
+   ]
+  }
+ },
+ "Morgana": {
+  "E": {
+   "add": [
+    "shield"
+   ]
+  }
+ },
+ "Naafiri": {
+  "Q": {
+   "remove": [
+    "dash"
+   ]
+  },
+  "E": {
+   "remove": [
+    "heal"
+   ]
+  }
+ },
+ "Nasus": {
+  "W": {
+   "add": [
+    "slow"
+   ]
+  }
+ },
+ "Neeko": {
+  "W": {
+   "add": [
+    "stealth"
+   ]
+  },
+  "R": {
+   "remove": [
+    "dash"
+   ]
+  }
+ },
+ "Nidalee": {
+  "Q": {
+   "remove": [
+    "dash"
+   ]
+  }
+ },
+ "Nilah": {
+  "R": {
+   "add": [
+    "heal"
+   ]
+  }
+ },
+ "Nunu": {
+  "E": {
+   "add": [
+    "slow"
+   ]
+  }
+ },
+ "Olaf": {
+  "Q": {
+   "add": [
+    "slow"
+   ]
+  }
+ },
+ "Ornn": {
+  "W": {
+   "add": [
+    "cc_immune"
+   ]
+  },
+  "E": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Pantheon": {
+  "E": {
+   "add": [
+    "spell_shield"
+   ],
+   "remove": [
+    "shield",
+    "untargetable"
+   ]
+  },
+  "R": {
+   "add": [
+    "slow"
+   ],
+   "remove": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Poppy": {
+  "W": {
+   "remove": [
+    "dash"
+   ]
+  }
+ },
+ "Rakan": {
+  "Q": {
+   "remove": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Rammus": {
+  "Q": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "RekSai": {
+  "E": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Rell": {
+  "Q": {
+   "remove": [
+    "shield"
+   ]
+  },
+  "W": {
+   "remove": [
+    "slow"
+   ]
+  }
+ },
+ "Renata": {
+  "R": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Renekton": {
+  "W": {
+   "remove": [
+    "shield"
+   ]
+  }
+ },
+ "Rengar": {
+  "W": {
+   "add": [
+    "cc_immune"
+   ]
+  }
+ },
+ "Riven": {
+  "Q": {
+   "add": [
+    "dash"
+   ]
+  },
+  "E": {
+   "add": [
+    "dash",
+    "shield"
+   ]
+  }
+ },
+ "Samira": {
+  "W": {
+   "add": [
+    "spell_shield"
+   ]
+  }
+ },
+ "Seraphine": {
+  "E": {
+   "add": [
+    "slow",
+    "hard_cc"
+   ]
+  }
+ },
+ "Sett": {
+  "R": {
+   "add": [
+    "dash",
+    "hard_cc"
+   ]
+  }
+ },
+ "Sion": {
+  "R": {
+   "add": [
+    "dash",
+    "cc_immune"
+   ]
+  }
+ },
+ "Smolder": {
+  "W": {
+   "add": [
+    "slow"
+   ]
+  },
+  "R": {
+   "add": [
+    "heal"
+   ]
+  }
+ },
+ "Soraka": {
+  "Q": {
+   "add": [
+    "heal"
+   ]
+  },
+  "R": {
+   "add": [
+    "heal"
+   ]
+  }
+ },
+ "Swain": {
+  "R": {
+   "add": [
+    "heal"
+   ]
+  }
+ },
+ "Sylas": {
+  "E": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "TahmKench": {
+  "W": {
+   "add": [
+    "dash"
+   ]
+  },
+  "R": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Taliyah": {
+  "W": {
+   "add": [
+    "hard_cc"
+   ]
+  },
+  "E": {
+   "remove": [
+    "dash"
+   ]
+  },
+  "R": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Thresh": {
+  "Q": {
+   "add": [
+    "dash"
+   ]
+  },
+  "W": {
+   "remove": [
+    "dash"
+   ]
+  },
+  "E": {
+   "add": [
+    "slow"
+   ]
+  }
+ },
+ "Tristana": {
+  "W": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Tryndamere": {
+  "W": {
+   "add": [
+    "slow"
+   ]
+  },
+  "E": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "TwistedFate": {
+  "W": {
+   "add": [
+    "hard_cc",
+    "slow"
+   ]
+  }
+ },
+ "Udyr": {
+  "E": {
+   "add": [
+    "cc_immune"
+   ]
+  }
+ },
+ "Urgot": {
+  "Q": {
+   "remove": [
+    "dash"
+   ]
+  },
+  "W": {
+   "remove": [
+    "slow"
+   ]
+  },
+  "E": {
+   "add": [
+    "dash",
+    "hard_cc"
+   ]
+  },
+  "R": {
+   "add": [
+    "slow",
+    "hard_cc"
+   ]
+  }
+ },
+ "Varus": {
+  "E": {
+   "remove": [
+    "heal"
+   ]
+  }
+ },
+ "Vayne": {
+  "Q": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Vi": {
+  "R": {
+   "add": [
+    "cc_immune"
+   ]
+  }
+ },
+ "Viego": {
+  "R": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Vladimir": {
+  "W": {
+   "add": [
+    "heal"
+   ]
+  }
+ },
+ "Xayah": {
+  "R": {
+   "remove": [
+    "dash",
+    "hard_cc"
+   ]
+  }
+ },
+ "Xerath": {
+  "R": {
+   "remove": [
+    "hard_cc"
+   ]
+  }
+ },
+ "XinZhao": {
+  "E": {
+   "add": [
+    "dash"
+   ]
+  },
+  "R": {
+   "add": [
+    "hard_cc"
+   ]
+  }
+ },
+ "Yone": {
+  "E": {
+   "add": [
+    "dash"
+   ]
+  }
+ },
+ "Yuumi": {
+  "W": {
+   "remove": [
+    "shield"
+   ]
+  },
+  "R": {
+   "add": [
+    "hard_cc",
+    "slow"
+   ]
+  }
+ },
+ "Zac": {
+  "Q": {
+   "add": [
+    "hard_cc"
+   ]
+  },
+  "E": {
+   "add": [
+    "dash",
+    "hard_cc"
+   ]
+  }
+ },
+ "Zilean": {
+  "E": {
+   "add": [
+    "slow"
+   ]
+  },
+  "R": {
+   "remove": [
+    "dash"
+   ]
+  }
+ },
+ "Zoe": {
+  "Q": {
+   "remove": [
+    "dash"
+   ]
+  }
+ },
+ "Zyra": {
+  "W": {
+   "remove": [
+    "hard_cc"
+   ]
+  }
+ }
+}

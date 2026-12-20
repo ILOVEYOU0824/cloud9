@@ -37,6 +37,13 @@ create table if not exists stats (match_id text, team integer, position text, ph
                                   true_dmg integer, taken integer, mitigated integer, cc integer,
                                   immobilize integer, buildings integer, heal_shield integer, gold integer,
                                   primary key (match_id, team, position));
+create table if not exists lane (match_id text, team integer, position text, early_adv integer, lane_adv integer,
+                                 cs_adv real, solo_kills integer, plates integer, cs10 integer, vision real,
+                                 kp real, first_blood integer, primary key (match_id, team, position));
+create table if not exists objectives (match_id text, team integer, first_tower integer, first_dragon integer,
+                                       first_herald integer, first_grubs integer, first_baron integer,
+                                       dragons integer, barons integer, towers integer, grubs integer,
+                                       primary key (match_id, team));
 """
 STAT_FIELDS = ("physicalDamageDealtToChampions", "magicDamageDealtToChampions", "trueDamageDealtToChampions",
                "totalDamageTaken", "damageSelfMitigated", "timeCCingOthers")
@@ -105,7 +112,23 @@ def parse_match(m):
               p.get("challenges", {}).get("enemyChampionImmobilizations", 0), p.get("damageDealtToBuildings", 0),
               p.get("totalHealsOnTeammates", 0) + p.get("totalDamageShieldedOnTeammates", 0), p.get("goldEarned", 0))
              for p in info["participants"]]
-    return (mid, patch, info["gameCreation"], info["gameDuration"]), picks, bans, stats
+    # Laning phase against the direct opponent (Riot's challenge fields): who won lane, not just the game.
+    lane = []
+    for p in info["participants"]:
+        ch = p.get("challenges") or {}
+        lane.append((mid, p["teamId"], p["teamPosition"], ch.get("earlyLaningPhaseGoldExpAdvantage"),
+                     ch.get("laningPhaseGoldExpAdvantage"), ch.get("maxCsAdvantageOnLaneOpponent"),
+                     ch.get("soloKills"), ch.get("turretPlatesTaken"), ch.get("laneMinionsFirst10Minutes"),
+                     ch.get("visionScoreAdvantageLaneOpponent"), ch.get("killParticipation"),
+                     int(bool(p.get("firstBloodKill") or p.get("firstBloodAssist")))))
+    objectives = []
+    for t in info["teams"]:
+        o = t.get("objectives") or {}
+        first = lambda k: int(bool(o.get(k, {}).get("first")))
+        kills = lambda k: o.get(k, {}).get("kills", 0)
+        objectives.append((mid, t["teamId"], first("tower"), first("dragon"), first("riftHerald"), first("horde"),
+                           first("baron"), kills("dragon"), kills("baron"), kills("tower"), kills("horde")))
+    return (mid, patch, info["gameCreation"], info["gameDuration"]), picks, bans, stats, lane, objectives
 
 
 def seed_players(db, riot, platform):
@@ -134,11 +157,13 @@ def collect(db, riot, region, platform, days):
             if parsed is None:
                 db.execute("insert or ignore into skipped values (?)", (mid,))
             else:
-                match, picks, bans, stats = parsed
+                match, picks, bans, stats, lane, objectives = parsed
                 db.execute("insert or ignore into matches values (?,?,?,?)", match)
                 db.executemany("insert or ignore into picks values (?,?,?,?,?,?)", picks)
                 db.executemany("insert or ignore into bans values (?,?,?,?)", bans)
                 db.executemany("insert or ignore into stats values (?,?,?,?,?,?,?,?,?,?,?,?,?)", stats)
+                db.executemany("insert or ignore into lane values (?,?,?,?,?,?,?,?,?,?,?,?)", lane)
+                db.executemany("insert or ignore into objectives values (?,?,?,?,?,?,?,?,?,?,?)", objectives)
             db.commit()
         db.execute("update players set fetched=? where puuid=?", (int(time.time()), puuid))
         db.commit()

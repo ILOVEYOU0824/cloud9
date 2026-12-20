@@ -22,3 +22,6 @@ venv/
 .idea/workspace.xml
 .idea/shelf/
 .idea/usage.statistics.xml
+
+# Claude Code session files
+.claude/scheduled_tasks.lock
