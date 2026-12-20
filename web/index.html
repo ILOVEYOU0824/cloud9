@@ -540,21 +540,40 @@ function compPanel(side) {
     c.warnings.length ? el("ul", { class: "notes" }, c.warnings.map((w) => el("li", { text: w }))) : null);
 }
 
+// series pool helpers
+// Most games this series can still have, this one included (Bo5 at 2:1 → 2).
+const gamesLeft = () => Math.max(1, Number($("best-of").value) - series.history.length);
+// champion → the earlier game of this series that used it and the team that picked it.
+const usedIn = () => {
+  const out = {};
+  for (const g of series.history)
+    for (const s of ["blue", "red"])
+      for (const c of (g.picks && g.picks[s]) || []) if (c) out[c] = { game: g.game, team: g[s] };
+  return out;
+};
+// end series pool helpers
+
 function poolPanel(side) {
   const pool = last.pools[side];
   if (!pool) return null;
   const known = pool.filter((r) => !r.no_record);
   const low = known.reduce((a, r) => (r.comfort_left < a.comfort_left ? r : a), known[0] || pool[0]);
+  const left = gamesLeft(), used = usedIn();
+  const thin = (r) => !r.no_record && r.comfort_left < left;
   return el("details", { class: "panel", open: poolOpen[side], on: { toggle: (e) => (poolOpen[side] = e.target.open) } },
     el("summary", { title: t(`대회 ${META.comfort_min}판 이상 = 익숙한 챔피언`, `${META.comfort_min}+ pro games = comfort champion`) }, t("선수별 남은 챔피언", "Champions left per player"),
-      el("span", { class: low.comfort_left <= 3 ? "low" : "tag", text: t(`가장 적은 선수 ${low.player} ${low.comfort_left}개`, `Fewest: ${low.player} ${low.comfort_left}`) })),
+      el("span", { class: thin(low) ? "low" : "tag", text: t(`남은 세트 최대 ${left}개 · 가장 적은 선수 ${low.player} ${low.comfort_left}개`, `Up to ${left} games left · fewest: ${low.player} ${low.comfort_left}`) })),
     pool.map((r) => el("div", { class: "pool-row" },
       el("div", { class: "head" }, el("span", {}, posKo(r.pos) + " ", subSelect(side, r)),
         r.no_record ? el("span", { class: "muted", text: t("이 데이터(LCK·LEC·LCS)에 대회 기록 없음 · 평균 선수로 계산", "No pro record in this data (LCK · LEC · LCS) · treated as an average player") })
-          : el("span", { class: r.comfort_left <= 3 ? "low" : "muted", text: t(`익숙한 챔피언 ${r.comfort_left}개 남음`, `${r.comfort_left} comfort champions left`) })),
+          : el("span", { class: thin(r) ? "low" : "muted", text: t(`익숙한 챔피언 ${r.comfort_left}개 남음`, `${r.comfort_left} comfort champions left`)
+              + (thin(r) ? t(` · 남은 세트(최대 ${left})보다 적어요`, ` · fewer than the ${left} games that may be left`) : "") })),
       el("div", { class: "icons" },
         r.open.map((o) => el("span", { title: t(`${ko(o.key)} 프로 ${o.games}판 · 최근 6개월 ${o.recent || 0}판`, `${ko(o.key)} ${nG(o.games, "pro game")} · ${o.recent || 0} in the last 6 months`) }, champImg(o.key), el("small", { text: o.games }))),
-        r.comfort_gone.map((o) => el("span", { class: "gone", title: t(`${ko(o.key)}: 피어리스로 잠김 (프로 ${o.games}판)`, `${ko(o.key)}: locked by Fearless (${nG(o.games, "pro game")})`) }, champImg(o.key)))))));
+        r.comfort_gone.map((o) => { const u = used[o.key];
+          return el("span", { class: "gone", title: u ? t(`${ko(o.key)}: ${u.game}세트 ${u.team} 픽으로 잠김 (이 선수 프로 ${o.games}판)`, `${ko(o.key)}: used by ${u.team} in game ${u.game}, locked (${nG(o.games, "pro game")} for this player)`)
+              : t(`${ko(o.key)}: 피어리스로 잠김 (프로 ${o.games}판)`, `${ko(o.key)}: locked by Fearless (${nG(o.games, "pro game")})`) },
+            champImg(o.key), u ? el("small", { text: t(`${u.game}세트`, `G${u.game}`) }) : null); })))));
 }
 
 // A substitute for today: any player in the pro record at that position replaces the roster player.

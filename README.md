@@ -76,6 +76,9 @@ each region has its own limit. The submitted numbers used about 162,000 games fr
   games can follow, pick cards say when a champion is one of our player's comfort picks (gone for later games once
   used) or one of the opponent's (picking it takes it away from them). This is information only: taking the
   opponent's comfort picks showed no win effect beyond team strength in 969 later-series games.
+  The "Champions left per player" panel of each team counts the games the series can still have (Bo5 at 2:1 → 2)
+  and marks a player with fewer comfort champions left than that; each comfort champion already gone says which
+  game and which team used it. It reports, it does not advise saving a champion: the data shows no such effect.
 - **Game plan**: lane-by-lane skill matchups, teamfight focus and macro timing for the finished draft. Each lane card
   also shows the pro gold lead at 15 minutes in that exact matchup (3+ GRID games). The lane badge is the matchup's
   game win chance; the lane advice ("you have lane priority", "survive the lane") follows the laning stat instead,
@@ -134,6 +137,8 @@ weight gave the best log loss on validation (0.6412) and test (0.6043), so it st
    (프로 15분 골드와 비교해 보니 게임 승률은 라인전 승자를 맞히지 못했고 라인전 지표는 71% 맞았어요).
 6. 다음 세트가 남아 있으면 추천 카드에 "지금 쓰면 남은 세트엔 못 씀"(우리 선수 주력)과 "상대 ○○ 주력 뺏기"가 표시됩니다.
    승률 계산에는 넣지 않은 참고 정보입니다.
+   각 팀 칸 아래 **선수별 남은 챔피언**은 남은 세트 수(최대)와 선수마다 남은 익숙한 챔피언 수를 보여 주고, 남은 세트보다 적으면 빨갛게 표시합니다.
+   이미 잠긴 챔피언에는 몇 세트에 어느 팀이 썼는지 붙습니다. 아껴 두라는 추천은 하지 않습니다 (데이터상 그런 효과가 없었어요).
 7. **요약 복사**는 지금 밴픽·승률·다음 추천과 상대 예상 선택을 텍스트로 복사합니다 (스태프 메신저용). 밴픽이 끝났으면 라인별 전망과
    양 팀의 한타·운영 첫 줄도 함께 들어갑니다.
 8. 승률 막대 아래 한 줄에 두 팀 정글러의 이번 진영 시작 방향(위쪽/아래쪽)과 첫 포탑 비율이 나오고(첫 드래곤·전령은 팀의 앞뒤 경기 사이에 꾸준하지 않아 뺐어요), 3세트부터는

@@ -44,6 +44,21 @@ class WebTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), '{"blue":[["Azir"]],"red":[["Vi"]]}')
 
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_series_pool_helpers(self):
+        # Bo5 after two games: up to 3 left; each locked pick knows the game and the team that used it.
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = h.split('// series pool helpers')[1].split('// end series pool helpers')[0];"
+                 "const $ = () => ({value: '5'});"
+                 "const series = {history: [{game: 1, blue: 'C9', red: 'TL', picks: {blue: ['Vi'], red: ['Azir']}},"
+                 " {game: 2, blue: 'TL', red: 'C9', picks: {blue: ['Ahri', null], red: ['Rell']}}]};"
+                 "const r = new Function('$', 'series', code + 'return [gamesLeft(), usedIn()];')($, series);"
+                 "console.log(JSON.stringify(r));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), '[3,{"Vi":{"game":1,"team":"C9"},"Azir":{"game":1,"team":"TL"},'
+                                           '"Ahri":{"game":2,"team":"TL"},"Rell":{"game":2,"team":"C9"}}]')
+
     def test_summary_copy_guards_a_partial_plan(self):
         # Mid-draft the plan holds only the matchup matrix: "Copy summary" used to throw on plan.blue.lanes.
         page = PAGE.read_text(encoding="utf-8")
