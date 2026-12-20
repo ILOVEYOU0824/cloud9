@@ -8,6 +8,7 @@ import csv
 import functools
 import statistics
 import json
+import re
 import pathlib
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,6 +20,8 @@ from riot.i18n import t
 
 WEB = M.ROOT / "web"
 ROSTER = M.ROOT / "riot" / "roster.json"
+# GRID test-account names (e.g. "LECTest1") stand in for a real player: kept in the games, not offered as a name.
+PLACEHOLDER = re.compile(r"[A-Za-z]*test\d+", re.I)
 PLAYERS = M.ROOT / "cache" / "players.json"   # solo queue form, from `python -m riot.players`
 PORT = 8765
 MAX_BODY = 10_000
@@ -79,7 +82,8 @@ def apply_rosters(saved):
     if not ROSTER.exists() or not pro.get("teams"):
         return
     record = pro.get("players", {})
-    for t in json.loads(ROSTER.read_text(encoding="utf-8"))["teams"]:
+    current = json.loads(ROSTER.read_text(encoding="utf-8"))["teams"]
+    for t in current:
         # A renamed team keeps its GRID scouting under the new name (grid_team = its name in the GRID games).
         if t.get("grid_team") in pro["teams"] and t["team"] not in pro["teams"]:
             pro["teams"][t["team"]] = pro["teams"].pop(t["grid_team"])
@@ -89,6 +93,17 @@ def apply_rosters(saved):
         roster = {p["pos"]: dict(roster_entry(record, p["pro_name"], p["name"]), note=p.get("note"), note_en=p.get("note_en"))
                   for p in t["players"]}
         team.update(roster=roster, season=t["season"], league=t["season"])
+    # A team with no current roster keeps its last GRID lineup, minus players a current roster has taken elsewhere:
+    # their slot becomes an unknown player (newcomer Elo, no pool) the coach can fill with the substitute menu.
+    moved = {p["pro_name"].lower(): t["team"] for t in current for p in t["players"]}
+    for name, team in pro["teams"].items():
+        if team.get("season"):
+            continue
+        for pos, r in list(team.get("roster", {}).items()):
+            went = moved.get((r.get("pro_name") or r["player"]).lower())
+            if went and went != name:
+                team["roster"][pos] = {"player": "?", "pro_name": "", "champs": {},
+                                       "note": f"{r['player']} → {went} (2027)", "note_en": f"{r['player']} → {went} (2027)"}
 
 
 def roster_entry(record, pro_name, name=None):
@@ -131,7 +146,8 @@ def meta():
                    if saved and saved.get("pro") else None,
             "teams": teams_list(saved), "comfort_min": M.COMFORT_MIN,
             "pro_players": {pos: sorted((n for n, r in ((saved or {}).get("pro", {}).get("players") or {}).items()
-                                         if r.get("role") == pos), key=str.lower) for pos in M.POSITIONS},
+                                         if r.get("role") == pos and not PLACEHOLDER.fullmatch(n)), key=str.lower)
+                            for pos in M.POSITIONS},
             "goals": [{"key": a, "ko": comp.comp_name(a)} for a in comp.ARCHETYPES],   # "ko": display name
             "min_show": M.MIN_SHOW, "order": M.ORDER, "champions": out}
 

@@ -79,6 +79,9 @@ each region has its own limit. The submitted numbers used about 162,000 games fr
   The "Champions left per player" panel of each team counts the games the series can still have (Bo5 at 2:1 → 2)
   and marks a player with fewer comfort champions left than that; each comfort champion already gone says which
   game and which team used it. It reports, it does not advise saving a champion: the data shows no such effect.
+- **Old rosters**: a team with no 2027 roster keeps its last GRID lineup, minus players a 2027 roster has taken to
+  another team (their slot shows "?" with a note such as "FBI → Team Liquid Alienware (2027)"; pick today's player
+  in the substitute menu). GRID test-account names like "LECTest1" are not offered there.
 - **Game plan**: lane-by-lane skill matchups, teamfight focus and macro timing for the finished draft. Each lane card
   also shows the pro gold lead at 15 minutes in that exact matchup (3+ GRID games). The lane badge is the matchup's
   game win chance; the lane advice ("you have lane priority", "survive the lane") follows the laning stat instead,

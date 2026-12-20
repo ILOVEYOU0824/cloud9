@@ -308,6 +308,32 @@ class LeagueTest(unittest.TestCase):
                 self.assertIn(r["by"], [x["player"] for x in roster.values()])
                 self.assertIn(r["by"], {x["player"] for x in roster.values()})
 
+    def test_moved_player_leaves_a_team_with_no_current_roster(self):
+        import json, tempfile
+        from unittest import mock
+        from riot import server
+        saved = {"pro": {"players": {"FBI": {"teams": {"TL": {"Ezreal": [5, 3]}}}, "Neo": {"teams": {}}},
+                         "teams": {"Dignitas": {"last": "2025-08-01", "league": "LTA North",
+                                                "roster": {"BOTTOM": {"player": "FBI", "champs": {"Ezreal": 5}},
+                                                           "TOP": {"player": "Neo", "champs": {}}}}}}}
+        roster = {"teams": [{"team": "TL", "season": "LCS 2027", "players": [{"pos": "BOTTOM", "name": "FBI", "pro_name": "FBI"}]}]}
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "roster.json"
+            f.write_text(json.dumps(roster), encoding="utf-8")
+            with mock.patch.object(server, "ROSTER", f):
+                server.apply_rosters(saved)
+        dig = saved["pro"]["teams"]["Dignitas"]["roster"]
+        self.assertEqual((dig["BOTTOM"]["player"], dig["BOTTOM"]["champs"]), ("?", {}))   # FBI now plays for TL
+        self.assertIn("TL", dig["BOTTOM"]["note"])
+        self.assertEqual(dig["TOP"]["player"], "Neo")                                       # not on a current roster
+        self.assertEqual(saved["pro"]["teams"]["TL"]["roster"]["BOTTOM"]["champs"], {"Ezreal": 5})
+
+    def test_placeholder_names_are_not_offered(self):
+        from riot.server import PLACEHOLDER
+        self.assertTrue(PLACEHOLDER.fullmatch("LECTest1"))
+        self.assertFalse(PLACEHOLDER.fullmatch("113"))
+        self.assertFalse(PLACEHOLDER.fullmatch("Tester"))
+
     def test_pool_view_lists_recent_champions_first(self):
         from riot.server import pool_view
         roster = {"MIDDLE": {"player": "M", "champs": {"Old": 20, "New": 3, "Gone": 9}, "recent": {"New": 3, "Gone": 2}}}
