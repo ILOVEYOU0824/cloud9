@@ -12,6 +12,7 @@ Usage:
 """
 import argparse
 import gzip
+import http.client
 import json
 import os
 import pathlib
@@ -92,7 +93,7 @@ class Riot:
                     raise SystemExit(f"Riot API refused the key ({e.code}): dev keys expire every 24 h")
                 else:
                     raise
-            except (urllib.error.URLError, TimeoutError):
+            except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead):  # dropped mid-reply
                 time.sleep(5 * (attempt + 1))
         raise RuntimeError(f"gave up on {url}")
 

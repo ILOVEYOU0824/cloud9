@@ -47,15 +47,24 @@ In PyCharm the same steps are the run configurations "1 GRID drafts" to "6 Game 
 
 Solo queue statistics (about 162,000 Master+ games from KR, NA and EUW, collected through Riot's official API)
 ship as a summary, `riot/solo_snapshot.json.gz`: champion and matchup counts, game-length, laning and teamfight
-stats, no match ids and no player data. The model build uses it whenever `cache/riot.sqlite` is missing.
+stats, and what 135,701 of those games' minute-by-minute timelines show (skill orders, item builds, lane danger
+windows by matchup, jungle gank timing), with no match ids and no player data. The model build uses it whenever `cache/riot.sqlite` is missing.
 
 ### Collecting solo queue games yourself (optional, needs a Riot API key)
 
 ```
 python -m riot.collect --platform kr --region asia   # Master+ solo queue games -> cache/riot.sqlite (RIOT_API_KEY in .env)
 python -m riot.model build && python -m riot.plan
+python -m riot.timeline --region asia               # minute-by-minute timelines of the stored games
+python -m riot.builds                                # skill orders, builds, lane danger windows -> cache/builds.json
 python -m riot.model snapshot                        # refresh riot/solo_snapshot.json.gz from the new build
 ```
+
+The item-against-this-enemy-team table was checked on the newest 20% of timeline games, comparing players in
+the same lane state at 10 minutes: those who bought the suggested first core item won 50.4%, others 50.3%
+(z 0.99), no better than simply buying the most common item. So the screen calls it the item that won most
+against such teams, not a recommendation. Lane danger windows pull each matchup toward the champion's usual
+death rate in that window (50 pseudo-games), so a few unlucky games do not read as a danger window.
 
 At a development key's rate limits one region adds about 2,000 games an hour; it resumes where it stopped, and
 other regions (`--platform na1 --region americas`, `--platform euw1 --region europe`) run in parallel because

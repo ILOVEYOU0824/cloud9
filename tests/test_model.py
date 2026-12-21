@@ -341,7 +341,9 @@ class SnapshotTest(unittest.TestCase):
     def test_committed_solo_snapshot_has_no_pro_or_player_data(self):
         from riot import model as M
         snap = M.read_snapshot()
-        self.assertEqual(set(snap), {"patches", "counts", "bans", "evaluation", "plan", "magic"})
+        self.assertEqual(set(snap) - {"builds"}, {"patches", "counts", "bans", "evaluation", "plan", "magic"})
+        builds = __import__("json").dumps(snap.get("builds", {}))
+        self.assertNotRegex(builds, r"(KR|NA1|EUW1)_\d{6,}")                      # timeline summaries: no match ids
         self.assertGreater(snap["counts"]["matches"], 100000)
         self.assertNotIn("pro", snap)
         self.assertNotIn("riot_id", __import__("json").dumps(snap))

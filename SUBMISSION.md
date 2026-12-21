@@ -75,7 +75,8 @@ number. After the draft it writes a game plan: lane-by-lane skill matchups, team
 
 1. **Data.** GRID official pro data (1,697 games, 2025–2026, LCK, LEC, LTA/LCS, CBLOL) for drafts, players and
    results. Riot's official API for about 162,000 Master+ solo queue games (KR, NA, EUW) for champion strength,
-   matchups, synergy, game-length curves, laning and objective stats. Data Dragon for champions and abilities.
+   matchups, synergy, game-length curves, laning and objective stats, plus 135,701 of their timelines
+   for skill orders, builds and lane danger windows. Data Dragon for champions and abilities.
    No scraping of third-party sites.
 2. **Win model.** An additive log-odds model: champion strength per role, lane matchups and pair synergies, each
    shrunk toward zero by its sample size. Solo queue is offered as a prior under the pro games, but the validation
