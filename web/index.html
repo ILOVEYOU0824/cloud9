@@ -323,6 +323,7 @@
   .rec > img { width: 56px; height: 56px; border-radius: 10px; }
   .rec.best { border-color: var(--accent); } .rec.best:hover:not(:disabled) { border-color: var(--accent); }
   .rec-name { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec-pct + .rec-note { display: block; }
   .rec-pct { white-space: nowrap; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .rec-note { grid-column: 1 / -1; font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rec.ban .rec-note { grid-column: auto; font-size: 13px; white-space: normal; }
@@ -350,6 +351,7 @@
   /* game plan */
   .gameplan > details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; }
   .gameplan > details > summary { cursor: pointer; color: var(--text2); font-size: 13px; } .gameplan > details[open] > summary { margin-bottom: 16px; }
+  .next-game { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; padding: 12px; background: var(--page); border-radius: 10px; } .next-game > span { flex: 1 1 100%; }
   .done-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; } .done-row button { flex: 1; min-height: 40px; }
   .gp-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
   .gp-head h2 { margin: 0; color: var(--text); font-size: 16px; font-weight: 600; }
@@ -464,11 +466,13 @@
       </div>
     </div>
     <div class="winbar" aria-hidden="true"><i id="wfill"></i></div>
+    <p class="muted" id="win-note" hidden></p>
     <ol class="ticks" id="ticks" aria-hidden="true"></ol>
     <div class="board">
       <div class="team" id="team-blue"></div>
       <div class="cs-center">
         <div class="advice-head"><h2 id="advice-title" data-en="Recommended">추천</h2><span class="muted" id="advice-hint"></span></div>
+        <div class="next-game" id="next-game" hidden></div>
         <p class="phase" id="phase"></p>
         <div id="advice"></div>
         <div class="pick-input" id="pick-input">
@@ -719,6 +723,8 @@ function askTeam(title, current, pick, opener) {
   box.showModal();
 }
 function setTeam(side, name) {
+  // Another team in the middle of a series is another series; this one stays under Continue.
+  if (series.history.length && draft.teams[side] && name !== draft.teams[side]) { const teams = { ...draft.teams }; newSeries(); draft.teams = teams; }
   draft.teams[side] = name; draft.subs[side] = {};
   const other = side === "blue" ? "red" : "blue";   // one team on both sides would share one series score
   if (name && draft.teams[other] === name) { draft.teams[other] = ""; draft.subs[other] = {}; }
@@ -1068,11 +1074,11 @@ function glanceBox(p, win, names) {
       : t(`${names[best]}에 가장 강해요 (${pct(p.curve[best])}).`, `Strongest when the game ends ${["before 30 min", "at 30–35 min", "after 35 min"][best]} (${pct(p.curve[best])}).`)),
     focus ? el("li", {}, el("b", { text: t("누구를 먼저: ", "Who to focus: ") }), focus.replace(FOCUS, "")) : null,
     ult ? el("li", {}, el("b", { text: t("무엇을 기다리나: ", "What to wait for: ") }), ult.replace(ULT, "")) : null,
-    lanes.length ? el("li", {}, el("b", { text: t("어디서 이기나: ", "Where we win: ") }),
+    lanes.length ? el("li", {}, el("b", { text: t("유리한 대진 (게임 승률): ", "Best matchup (game win rate): ") }),
       (lanes[0].win >= 0.53 ? `${posKo(lanes[0].pos)} ${ko(lanes[0].mine)} ${pct(lanes[0].win)}`
-        : t(`뚜렷하게 앞서는 라인은 없어요 (최고 ${posKo(lanes[0].pos)} ${pct(lanes[0].win)})`, `No lane is clearly ahead (best: ${posKo(lanes[0].pos)} ${pct(lanes[0].win)})`)) +
-      (lanes.at(-1).win < 0.47 ? t(` · 조심할 라인: ${posKo(lanes.at(-1).pos)} ${ko(lanes.at(-1).mine)} ${pct(lanes.at(-1).win)}`,
-        ` · Lane to watch: ${posKo(lanes.at(-1).pos)} ${ko(lanes.at(-1).mine)} ${pct(lanes.at(-1).win)}`) : "")) : null];
+        : t(`뚜렷하게 앞서는 대진은 없어요 (최고 ${posKo(lanes[0].pos)} ${pct(lanes[0].win)})`, `No matchup is clearly ahead (best: ${posKo(lanes[0].pos)} ${pct(lanes[0].win)})`)) +
+      (lanes.at(-1).win < 0.47 ? t(` · 조심할 대진: ${posKo(lanes.at(-1).pos)} ${ko(lanes.at(-1).mine)} ${pct(lanes.at(-1).win)}`,
+        ` · Watch out for: ${posKo(lanes.at(-1).pos)} ${ko(lanes.at(-1).mine)} ${pct(lanes.at(-1).win)}`) : "")) : null];
   return el("div", { class: "glance" },
     el("div", {}, el("div", { class: "muted", text: t("예상 승률", "Win chance") }), el("div", { class: "big num " + tone(win), text: pct(win) })),
     el("ol", {}, items));
@@ -1084,7 +1090,7 @@ function laneSum(lanes, us, them) {
   return el("table", { class: "lane-sum" }, el("caption", { text: t(`라인별 대진 · 우리 ${id(us)} vs 상대 ${id(them)} · 숫자는 게임 승률, 라인 설명은 라인전 기준`,
     `Lane matchups · us: ${id(us)} vs them: ${id(them)} · number: game win rate, lane notes: laning`) }),
     el("tbody", {}, lanes.map((l) => el("tr", {}, el("td", { class: "muted", text: posKo(l.pos) }), el("td", {}, champIcon(l.mine), ko(l.mine)),
-      el("td", { class: "num " + tone(l.win), title: t("이 맞대결에서 우리 챔피언이 게임을 이긴 비율 (솔로랭크 기준)", "How often our champion wins the game in this matchup (solo queue)"), text: pct(l.win) }),
+      el("td", { class: "num " + tone(l.win), title: t("이 맞대결에서 우리 챔피언이 게임을 이긴 비율 (솔로랭크 기준)", "How often our champion wins the game in this matchup (solo queue)"), text: pct(l.win) }, el("small", { class: "muted", text: " " + t(`${l.games.toLocaleString()}판`, nG(l.games)) })),
       el("td", {}, champIcon(l.theirs), ko(l.theirs)), el("td", { class: "muted", text: l.notes[0] || "" })))));
 }
 
@@ -1134,7 +1140,7 @@ function recNote(r, ban) {
   return main ? t(`${p.name} 주력 · 대회 ${p.games}판`, `${p.name}'s main · ${p.games} pro games`)
     : good && good.win >= 0.52 ? t(`${ko(good.key)} 상대로 강함`, `Strong into ${ko(good.key)}`)
     : p && p.games ? t(`${p.name} 대회 ${p.games}판`, `${p.name} · ${nG(p.games, "pro game")}`)
-    : r.reply ? t(`받아쳐도 ${pct(r.after_reply)}`, `${pct(r.after_reply)} after their best answer`) : "";
+    : "";
 }
 
 // phase guide
@@ -1159,11 +1165,14 @@ function phaseGuide(d) {
 // end phase guide
 // Analyst-style commentary on one recommendation, only from numbers the ranking and records already hold.
 function talk(r, ban, us) {
+  const m = last.advice.meta || {}, lg = m.league || t("대회", "pro");
   const p = r.player, say = [], main = p && p.games >= META.comfort_min, k = ko(r.key);
   if (ban) {
     if (p && p.games) say.push(main ? t(`상대 ${p.name}의 주력이에요(대회 ${p.games}판).`, `One of ${p.name}'s mains (${nG(p.games, "pro game")}).`) : t(`상대 ${p.name}도 대회에서 ${p.games}판 썼어요.`, `${p.name} has played it in ${nG(p.games, "pro game")}.`));
     if (r.faced && r.faced.rate >= 0.15) say.push(t(`다른 팀들은 ${r.faced.player}${p && p.name === r.faced.player ? "" : " 선수"} 상대로 ${Math.round(r.faced.rate * 100)}%의 경기에서 밴했어요.`, `Teams banned it in ${Math.round(r.faced.rate * 100)}% of games against ${r.faced.player}.`));
-    if (r.presence != null) say.push(t(`최근 대회 경기의 ${Math.round(Math.min(1, r.presence) * 100)}%에서 픽되거나 밴됐어요.`, `Picked or banned in ${Math.round(Math.min(1, r.presence) * 100)}% of recent pro games.`));
+    if (r.presence != null) say.push(m.until
+      ? t(`${m.until}까지 ${m.days}일간 ${lg} 경기의 ${Math.round(Math.min(1, r.presence) * 100)}%에서 픽되거나 밴됐어요.`, `Picked or banned in ${Math.round(Math.min(1, r.presence) * 100)}% of ${lg} games in the ${m.days} days to ${m.until}.`)
+      : t(`최근 대회 경기의 ${Math.round(Math.min(1, r.presence) * 100)}%에서 픽되거나 밴됐어요.`, `Picked or banned in ${Math.round(Math.min(1, r.presence) * 100)}% of recent pro games.`));
     // Under 0.3 points the ban is about the player or the meta, not the win chance: say so.
     say.push(us - (1 - r.opp_win) >= 0.003 ? t(`상대가 가져가면 우리 승률이 ${pct(us)}에서 ${pct(1 - r.opp_win)}로 떨어져요.`, `If they get it, our win chance drops from ${pct(us)} to ${pct(1 - r.opp_win)}.`)
       : t("승률 계산만 보면 내줘도 큰 차이는 없어요. 상대 선수와 요즘 대회 흐름을 보고 지우는 밴이에요.", "The win chance alone barely moves if they get it: this ban is about the player and the current pro meta."));
@@ -1215,7 +1224,8 @@ function renderAdvice(d) {
     on: { click: () => choose(r.key), mouseenter: () => show(r), focus: () => show(r) } },
     el("img", { src: img(r.key), alt: "" }),
     el("span", {}, el("span", { class: "rec-name", text: `${i + 1}. ${ko(r.key)}` }),
-      ban ? el("span", { class: "rec-note", text: recNote(r, ban) }) : el("span", { class: "rec-pct " + step(win(r)).replace("bad", ""), text: pct(win(r)) })),
+      ban ? el("span", { class: "rec-note", text: recNote(r, ban) }) : el("span", { class: "rec-pct " + step(win(r)).replace("bad", ""), text: pct(win(r)) }),
+      !ban && r.reply ? el("span", { class: "rec-note", text: t(`받아치면 ${pct(r.after_reply)}`, `${pct(r.after_reply)} after their best answer`) }) : null),
     ban ? null : el("span", { class: "rec-note", text: recNote(r, ban) })))), note);
   fill($("tile-roles"), ...["", ...META.positions].map((p) => el("button", { type: "button", "aria-pressed": p === allPos, text: p ? posKo(p) : t("전체", "All"),
     on: { click: () => { allPos = p; renderAdvice(last); $("tile-roles").querySelector('[aria-pressed="true"]').focus(); } } })));
@@ -1260,7 +1270,10 @@ let pending = 0;
 async function update() {
   document.querySelectorAll("[data-first]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.first === draft.first));
   document.querySelectorAll("[data-first]").forEach((b) => (b.disabled = draft.actions.length > 0));
-  $("undo").disabled = $("replay").disabled = !draft.actions.length;
+  $("replay").disabled = !draft.actions.length;
+  $("undo").disabled = !draft.actions.length && !canUndoResult();
+  $("undo").textContent = canUndoResult() ? t("세트 결과 취소", "Undo the result") : t("되돌리기", "Undo");
+  renderNextGame();
   $("swap").disabled = draft.actions.length > 0;   // bans and picks belong to a side
   ["blue", "red"].forEach((s) => { const n = draft.teams[s], button = $(`team-${s}-btn`);
     button.setAttribute("aria-label", n ? t(`${sideKo(s)} ${n} 팀 바꾸기`, `Change ${s} team, ${n}`) : t(`${sideKo(s)} 팀 고르기`, `Choose ${s} team`));
@@ -1282,6 +1295,8 @@ async function update() {
     + (next ? ` · ${next.index + 1}/20` + (isAuto(next.side) ? t(" · 컴퓨터 차례", " · computer's turn") : "") : "");
   const b = d.blue_win;
   $("wfill").style.transform = `scaleX(${b})`; $("bw").textContent = pct(b); $("rw").textContent = pct(1 - b);
+  $("win-note").hidden = !(draft.teams.blue && draft.teams.red && !d.strength.used);
+  $("win-note").textContent = t("두 팀의 리그가 달라 팀 실력 차이는 빠진 승률이에요. 밴픽만 비교해요.", "Different leagues: this win chance leaves out team strength and compares the drafts only.");
   if (draft.begun && !$("draft").classList.contains("hidden")) $("draft-announcement").textContent = $("step").textContent + " · " + $("score").textContent + " · "
     + t(`예상 승률: 블루 ${pct(b)}, 레드 ${pct(1 - b)}`, `Win chance: Blue ${pct(b)}, Red ${pct(1 - b)}`);
   renderTicks(next);
@@ -2425,6 +2440,7 @@ document.querySelectorAll("[role=tab]").forEach((t) => { t.addEventListener("cli
   t.addEventListener("keydown", tabKeydown); });
 document.querySelectorAll("[data-first]").forEach((b) => b.addEventListener("click", () => { draft.first = b.dataset.first; update(); }));
 $("undo").addEventListener("click", () => {
+  if (canUndoResult()) return undoResult();
   do {   // with the computer drafting, step back past its moves to the last human turn
     const k = draft.actions.pop();
     delete draft.roles.blue[k]; delete draft.roles.red[k];
@@ -2497,13 +2513,31 @@ function nextGame() {
   draft.locked.push(...done.picks.blue, ...done.picks.red);
   draft.actions = []; draft.roles = { blue: {}, red: {} }; game += 1;
 }
+// A wrong winner button: right after recording (the next draft still empty, or the series just ended) the game can be reopened.
+const canUndoResult = () => { const h = series.history.at(-1); return !!(h && h.board && (h.game === game || !draft.actions.length)); };
+function undoResult() {
+  const h = series.history.pop(), { locked, ...board } = h.board;
+  if (!--series.wins[h.winner]) delete series.wins[h.winner];
+  if (h.game !== game) { Object.assign(draft, board, { locked }); game = h.game; }
+  update();
+}
+// Teams often change sides between games: ask before the first ban, not in a menu.
+function renderNextGame() {
+  const show = game > 1 && !draft.actions.length && !seriesOver();
+  $("next-game").hidden = !show;
+  if (show) fill($("next-game"), el("span", { text: t(`${game}세트 진영을 확인하세요: 블루 ${tag("blue")}, 레드 ${tag("red")}. ${sideKo(draft.first)}가 먼저 밴픽해요.`,
+      `Check game ${game}: ${tag("blue")} on blue, ${tag("red")} on red. ${sideKo(draft.first)} drafts first.`) }),
+    el("button", { type: "button", "data-focus": "next-swap", text: t("진영 바꾸기 ⇄", "Swap sides ⇄"), on: { click: () => $("swap").click() } }),
+    el("button", { type: "button", "data-focus": "next-first", text: t("먼저 밴픽하는 팀 바꾸기", "Change who drafts first"), on: { click: () => { draft.first = draft.first === "blue" ? "red" : "blue"; update(); } } }));
+}
 function recordWin(side) {
   if (draft.actions.length < META.order.length || series.history.some((h) => h.game === game)) return;   // already recorded
   const focused = document.activeElement?.id === `win-${side}`;
   series.wins[tag(side)] = (series.wins[tag(side)] || 0) + 1;
   const st = last.state;
   series.history.push({ game, winner: tag(side), blue: tag("blue"), red: tag("red"),
-                        bans: { blue: st.blue_bans, red: st.red_bans }, picks: { blue: st.blue_picks, red: st.red_picks } });
+                        bans: { blue: st.blue_bans, red: st.red_bans }, picks: { blue: st.blue_picks, red: st.red_picks },
+                        board: structuredClone({ first: draft.first, actions: draft.actions, roles: draft.roles, teams: draft.teams, goals: draft.goals, subs: draft.subs, locked: draft.locked }) });
   nextGame();
   update().then(() => { if (focused && document.activeElement === document.body) (seriesOver() ? $("undo") : $("choose")).focus(); });
 }
@@ -2519,6 +2553,8 @@ $("swap").addEventListener("click", () => {
 $("team-dialog-close").addEventListener("click", () => $("team-dialog").close());
 $("team-dialog").addEventListener("click", (e) => { const r = e.currentTarget.getBoundingClientRect();
   if (e.target === e.currentTarget && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) e.currentTarget.close(); });
+// The board redraws after each choice: the second click of a double click must not take whatever is now under the pointer.
+$("draft").addEventListener("click", (e) => { if (e.detail > 1 && e.target.closest("#advice, #tiles, #predict, #team-blue, #team-red")) { e.stopPropagation(); e.preventDefault(); } }, true);
 $("choose").addEventListener("input", filterTiles);
 // Menus close on a click elsewhere or once a preview starts.
 document.addEventListener("click", (e) => document.querySelectorAll(".menu[open]").forEach((m) => {

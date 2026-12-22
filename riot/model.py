@@ -354,14 +354,14 @@ class Model:
                                            reverse=True)[:replies]] if opp_picks_left else []
         rows = []
         for p, c in now[:top * 2]:
-            row = {"key": c, "win": p, **evidence(c), "after_reply": None, "reply": None, "open_role": fits[c]}
+            row = {"key": c, "win": p, **evidence(c), "after_reply": None, "reply": None, "open_role": fits[c], "nudge": nudge(c)}
             if opp_picks_left:
                 # The reply they would make: their best win chance, nudged toward the roles they still need.
                 opts = [(p_for(side, **add(side, c), **add(opp, r)), r) for r in reply_pool if r != c]
                 if opts:   # none left when almost every champion is gone
                     row["after_reply"], row["reply"] = max(opts, key=lambda pr: (1 - pr[0]) + rnudge(pr[1]))
             rows.append(row)
-        rows.sort(key=lambda r: -((r["after_reply"] if r["after_reply"] is not None else r["win"]) + nudge(r["key"])))
+        rows.sort(key=lambda r: -((r["after_reply"] if r["after_reply"] is not None else r["win"]) + r["nudge"]))
         return state, {"action": "pick", "rows": rows[:top], "all": everyone, "open_roles": mine_open if filled else None}
 
     def _pool(self):
@@ -937,7 +937,7 @@ def meta_phases(games, key_of):
             for r in rows:
                 if key_of(r["champion"]):
                     out[phase_of(int(r["seq"]))][key_of(r["champion"])] += 1
-    return {**{name: dict(c) for name, c in out.items()}, "games": n}
+    return {**{name: dict(c) for name, c in out.items()}, "games": n, "until": games[-1][0]["started_at"][:10]}
 
 
 def league_family(name):
@@ -1174,7 +1174,7 @@ def build(patches=None):
         final.prior_scale = lam
         w_final = fit_terms(final, settled(pro))
         saved["pro"] = {
-            "counts": counts, "stats": stats, "games": pro_games, "unknown_names": sorted(unknown),
+            "counts": counts, "lane_record": count(pro)["lane"], "stats": stats, "games": pro_games, "unknown_names": sorted(unknown),
             "teams": teams, "players": players, "meta": meta, "comfort_w": w_final[0], "elo_w": w_final[1], "prior_scale": lam,
             "comfort_rate": comfort_rate(pro), "roles": pro_roles(players),
             "heldout": heldout(early, w_early[1], tested[:pcut], tested[pcut:]),

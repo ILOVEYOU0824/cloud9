@@ -2,7 +2,6 @@
 
 Usage: python -m riot.server   then open http://127.0.0.1:8765
 """
-import math
 import collections
 import csv
 import functools
@@ -10,7 +9,6 @@ import statistics
 import json
 import re
 import sys
-import pathlib
 import random
 import threading
 import urllib.request
@@ -313,15 +311,17 @@ def early_game(key, pos):
     return out
 
 
+def lane_record(saved):
+    """{champ|pos|opponent: [pro games, wins]}; empty for a model.json built before it was kept."""
+    return ((saved or {}).get("pro") or {}).get("lane_record", {})
+
+
 def pro_lane(key, pos, min_games=3):
     """Pro head-to-heads in this lane: [{key, games, wins}] with min_games+, most played first (GRID games)."""
-    d = State.drafter
-    if not d or not d.prior:
-        return []
     head = f"{key}|{pos}|"
-    # Strength-adjusted wins (won + 0.5 - expected) can fall outside [0, games]: clamp before turning them into rates.
-    rows = [{"key": k[len(head):], "games": g, "wins": min(max(w, 0), g), "ci": M.wilson(min(max(w, 0), g), g)}
-            for k, (g, w) in d.c["lane"].items()
+    # The real record. The model's own counts are adjusted for team strength, so they are not wins to show.
+    rows = [{"key": k[len(head):], "games": g, "wins": w, "ci": M.wilson(w, g)}
+            for k, (g, w) in lane_record(State.saved).items()
             if k.startswith(head) and g >= min_games]
     rows = sorted(rows, key=lambda r: -r["games"])[:8]
     gold = lane_gold(State.saved or {}, key, pos)
@@ -404,7 +404,7 @@ def draft_context(body):
 CONTEXT = ('saved', 'model', 'champs', 'teams', 'keys', 'names', 'actions', 'locked', 'series_bans', 'roles', 'rosters', 'pools', 'strength', 'elo', 'goals')
 
 
-def likely_rows(x, scouts, state, nxt, taken):
+def likely_rows(x, scouts, state, nxt, taken, top=6):
     """The side to act's likely choices at this step [(champion, share, times)]: the predict panel and the simulation."""
     model, roles, rosters = x["model"], x["roles"], x["rosters"]
     available = x["keys"] - taken
@@ -415,7 +415,7 @@ def likely_rows(x, scouts, state, nxt, taken):
         filled = set(model.assignments(state[aim + "_picks"], roles.get(aim))[0][1])
         open_ = [p for p in M.POSITIONS if p not in filled]
         fits = {c: model.role_share(c, open_) for c in available}
-    return M.likely(scouts.get(nxt["side"]), nxt["index"] + 1, available, meta=x["saved"]["pro"].get("meta"),
+    return M.likely(scouts.get(nxt["side"]), nxt["index"] + 1, available, top=top, meta=x["saved"]["pro"].get("meta"),
                     fits=fits, power=1.0 if nxt["action"] == "pick" else 0.5,
                     series_bans=x["series_bans"].get(nxt["side"]),
                     pool=sum((collections.Counter(r.get("pred_" + nxt["action"]) or r["champs"])
@@ -429,7 +429,8 @@ def draft(body):
     meta = saved.get("pro", {}).get("meta") or {}
     # Both teams in one league: that league's recent meta, else every league's.
     league = strength["blue"].get("league") if strength["used"] else None
-    meta = (meta.get("leagues") or {}).get(league) or meta
+    leagues = meta.get("leagues") or {}
+    meta = leagues.get(league) or meta
     # Recommendations lean to what our players played lately (age-weighted pool; an older model.json: last POOL_DAYS or career).
     recent = {side: {p: r.get("pool") or r.get("recent", r["champs"]) for p, r in roster.items() if r["champs"]}
               for side, roster in rosters.items()}
@@ -447,6 +448,7 @@ def draft(body):
     taken = set(actions) | set(locked)
     scouts = {side: teams[names[side]].get("scout") for side in rosters}
     if advice:
+        advice["meta"] = {"until": meta.get("until"), "days": M.META_DAYS, "league": league if league in leagues else None}
         explain(advice, state, model, roles, rosters, teams_now, goal, chosen={s for s in goal if goals.get(s)})
         pro_roles = saved.get("pro", {}).get("roles", {})
         for r in advice["rows"]:
@@ -492,9 +494,8 @@ def draft(body):
         for r in predict["rows"]:
             picks = {s: state[s + "_picks"] + ([r["key"]] if s == nxt["side"] else []) for s in ("blue", "red")}
             r["blue_win"] = model.draft_win(picks["blue"], picks["red"], roles, pools, elo)
-    pro_lane = saved["pro"]["counts"]["lane"] if saved.get("pro") else None
     plans = {side: plan.plan(State.model, State.stats, prof, win[side], assign[side], assign[M.other(side)], State.names(),
-                             pro_lane, State.skills, State.builds)
+                             lane_record(saved), State.skills, State.builds)
              for side in ("blue", "red")}
     for side in plans:   # pro lane-phase gold for this exact matchup (GRID box scores), information only
         for l in plans[side].get("lanes", []):
@@ -540,7 +541,7 @@ def simulate(body):
         acts = list(start)
         while len(acts) < len(M.ORDER):
             state = M.draft_state(first, acts)
-            rows = likely_rows(x, scouts, state, state["next"], set(acts) | locked)
+            rows = likely_rows(x, scouts, state, state["next"], set(acts) | locked, top=None)   # every choice, at its share
             if rows:
                 keys, weights = zip(*((c, sh) for c, sh, _ in rows))
                 acts.append(rng.choices(keys, weights)[0])
@@ -629,7 +630,9 @@ def series_results(mtime=None):
 
 
 def head_to_head(saved, a, b, last=5):
-    """Series between two chosen teams in the GRID data, newest first."""
+    """Series between two chosen teams in the GRID data, newest first; None without the drafts file (only model.json was kept)."""
+    if not M.PRO_DRAFTS.exists():
+        return None
     grid = {new: old for old, new in (saved.get("pro") or {}).get("renamed", {}).items()}
     series, ids = series_results(M.PRO_DRAFTS.stat().st_mtime)
     ia, ib = (ids.get(grid.get(n, n)) for n in (a, b))
@@ -743,8 +746,7 @@ def explain(advice, state, model, roles, rosters, teams_now, goal, chosen=()):
                                 if pl["champs"].get(r["key"], 0) >= M.COMFORT_MIN), key=lambda d: -d["games"])
     if advice["action"] == "pick" and actor in chosen:
         base = lambda r: r["after_reply"] if r["after_reply"] is not None else r["win"]
-        role = lambda r: M.PICK_ROLE_W * math.log(r.get("open_role", 1.0) + M.BAN_ROLE_EPS)   # as model.advise
-        advice["rows"].sort(key=lambda r: -(base(r) + role(r) + GOAL_BONUS * r["fit"]))
+        advice["rows"].sort(key=lambda r: -(base(r) + r["nudge"] + GOAL_BONUS * r["fit"]))   # nudge: as model.advise
     advice["rows"] = advice["rows"][:10]
     advice["goal"] = goal[actor]
 
@@ -848,7 +850,7 @@ def team_page(name):
             "carried": carried(saved, name, t["roster"]),
             "players": [dict(player_view(pos, r, record.get(r.get("pro_name", r["player"]), {}), name),
                              elo_from=elo_elsewhere(saved, record.get(r.get("pro_name", r["player"]), {}), t["league"]),
-                             opponents=opponents_view(saved, record.get(r.get("pro_name", r["player"]), {}), pos, now))
+                             opponents=opponents_view(record.get(r.get("pro_name", r["player"]), {}), pos, now))
                         for pos, r in sorted(t["roster"].items(), key=lambda kv: M.POSITIONS.index(kv[0]))]}
 
 
@@ -896,7 +898,7 @@ def lane_duels(saved, rosters):
     return out
 
 
-def opponents_view(saved, rec, pos, now, n=6):
+def opponents_view(rec, pos, now, n=6):
     """A player's most frequent lane opponents (same position), with each one's team today."""
     rows = [(opp, [g for g in games if g[2] == pos]) for opp, games in rec.get("duels", {}).items()]
     rows = sorted(((o, g) for o, g in rows if g), key=lambda og: (-(og[0] in now), -len(og[1])))[:n]

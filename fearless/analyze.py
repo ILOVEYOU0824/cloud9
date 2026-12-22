@@ -179,7 +179,7 @@ def team_profile(team, rows, picks, season):
     return lines
 
 
-def league_overview(picks, team, season, league="LCS"):
+def league_overview(picks, season, league="LCS"):
     """One line per team in the target team's league: depth and late-series results."""
     lp = [r for r in picks if r["started_at"].startswith(season) and r["event"].startswith(league)]
     by_team = collections.defaultdict(list)
@@ -242,7 +242,7 @@ def main():
     out += [f"## 6. LCS {args.season} at a glance", "",
             "Shallowest regular pool = the player (10+ games) with the fewest distinct champions: "
             "the first one Fearless squeezes in a long series.", "",
-            league_overview(picks, args.team, args.season), ""]
+            league_overview(picks, args.season), ""]
 
     REPORT.parent.mkdir(exist_ok=True)
     REPORT.write_text("\n".join(out), encoding="utf-8")

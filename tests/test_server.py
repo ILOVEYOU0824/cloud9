@@ -1,6 +1,7 @@
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
 
 from riot.server import elo_elsewhere, league_of
 
@@ -57,6 +58,13 @@ class LeagueTest(unittest.TestCase):
                 except Exception:
                     server.Server.handle_error(object.__new__(server.Server), None, ("127.0.0.1", 1))
             self.assertEqual(bool(err.getvalue()), printed)
+
+    def test_head_to_heads_show_the_real_record(self):
+        from riot import server
+        saved = {"pro": {"counts": {"lane": {"A|TOP|B": [4, 2.6]}}, "lane_record": {"A|TOP|B": [4, 1], "A|TOP|C": [2, 2]}}}
+        with mock.patch.object(server.State, "saved", saved):
+            self.assertEqual([(r["key"], r["games"], r["wins"]) for r in server.pro_lane("A", "TOP")], [("B", 4, 1)])
+        self.assertEqual(server.lane_record({"pro": {"counts": {}}}), {})   # an older model.json: nothing rather than adjusted wins
 
     @needs_model
     def test_head_to_head_follows_renames_and_team_ids(self):
@@ -122,7 +130,7 @@ class LeagueTest(unittest.TestCase):
         self.assertEqual(s["box"], {"games": 2, "k": 2.0, "d": 2.0, "a": 4.0, "gold15": -100})   # only games with a box score
         self.assertEqual([g["box"] for g in s["last"]], [None, [0, 3, 2, -700], [4, 1, 6, 500]])
         rec = {"duels": {"Old": games * 3, "Now": games[:1], "Top": [["2026-01-01", "LCS", "TOP", "Gnar", "Jax", 1]]}}
-        rows = opponents_view({}, rec, "MIDDLE", {"Now": "TL"})
+        rows = opponents_view(rec, "MIDDLE", {"Now": "TL"})
         self.assertEqual([r["name"] for r in rows], ["Now", "Old"])     # today's rosters first; other lanes left out
         self.assertEqual(rows[0]["team"], "TL")
 

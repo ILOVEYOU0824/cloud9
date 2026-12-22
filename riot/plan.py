@@ -64,9 +64,10 @@ def stats(db_path=M.DB):
                 key = f"{c}|{pos}"
                 curve[key][b][0] += 1
                 curve[key][b][1] += win
-                for o, *_ in theirs:
-                    vs[f"{c}|{o}"][0] += 1
-                    vs[f"{c}|{o}"][1] += win
+                for o, opos, *_ in theirs:
+                    if opos != pos:   # the same lane has its own table; vs_rate uses this one across lanes only
+                        vs[f"{c}|{o}"][0] += 1
+                        vs[f"{c}|{o}"][1] += win
                 if dmg is not None and tot_dmg and tot_taken:
                     f = fight[key]
                     f[0] += 1
@@ -281,10 +282,10 @@ LANE_EVEN = {
 }
 
 JUNGLE_TEXT = {
-    "유리": ("정글 맞대결이 유리해요: 상대 정글과 마주쳐도 교전을 피하지 마세요.",
-           "You win the jungle matchup: don't back off when you run into their jungler."),
-    "불리": ("정글 맞대결이 불리해요: 상대 정글과 1:1 교전은 피하고, 라인 도움이 있을 때만 싸우세요.",
-           "You lose the jungle matchup: avoid 1v1s with their jungler and fight only with lane help."),
+    "유리": ("이 정글 대진은 우리 쪽 게임 승률이 높아요: 강가와 오브젝트 싸움을 먼저 여세요.",
+           "Games with this jungle matchup go our way more often: open the river and objective fights first."),
+    "불리": ("이 정글 대진은 우리 쪽 게임 승률이 낮아요: 혼자 싸우지 말고 라인 도움이 있을 때 싸우세요.",
+           "Games with this jungle matchup go their way more often: do not fight alone, wait for lane help."),
     "early": ("상대 정글보다 초반이 강해요: 첫 바위게·카정·초반 교전으로 상대 성장을 막으세요.",
               "You are stronger early than their jungler: deny their growth with first Scuttle, invades and early skirmishes."),
     "late": ("상대 정글이 초반에 더 강해요: 상대 동선 반대편 캠프와 오브젝트를 챙기며 성장하세요.",
@@ -294,12 +295,12 @@ JUNGLE_TEXT = {
 }
 
 SUPPORT_TEXT = {
-    "유리": ("서포터 맞대결이 유리해요: 원딜과 함께 레벨 우위 타이밍(2·3·6레벨)에 먼저 거세요.",
-           "You win the support matchup: go in first with your ADC on level spikes (2, 3, 6)."),
+    "유리": ("이 서포터 대진은 우리 쪽 게임 승률이 높아요: 원딜과 함께 레벨 우위 타이밍(2·3·6레벨)에 먼저 거세요.",
+           "Games with this support matchup go our way more often: go in first with your ADC on level spikes (2, 3, 6)."),
     "팽팽": ("바텀 주도권은 정글 위치가 정해요: 강가·삼거리 시야를 먼저 잡으세요.",
            "Jungle positions decide bot priority: get river and tri-brush vision first."),
-    "불리": ("서포터 맞대결이 불리해요: 무리하게 걸기보다 원딜이 CS를 받도록 시야와 갱 대비에 집중하세요.",
-           "You lose the support matchup: don't force engages. Focus on vision and gank cover so your ADC can farm."),
+    "불리": ("이 서포터 대진은 우리 쪽 게임 승률이 낮아요: 무리하게 걸기보다 원딜이 CS를 받도록 시야와 갱 대비에 집중하세요.",
+           "Games with this support matchup go their way more often: don't force engages. Focus on vision and gank cover so your ADC can farm."),
 }
 
 TIME_TEXT = (

@@ -75,6 +75,23 @@ class WebTest(unittest.TestCase):
         self.assertEqual(json.loads(r.stdout), [["choose", 0, 2, 1], ["undo", 1, 0, 1], ["", 0, 2, 1], ["", 0, 2, 1], ["", 1, 0, 1]])
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_wrong_winner_can_be_undone(self):
+        # Both ways it can happen: the series went on to the next game, or it ended with the board still shown.
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = 'function nextGame' + h.split('function nextGame')[1].split('$(\"best-of\").addEventListener')[0];"
+                 "const run = (need) => { const draft = {first: 'blue', actions: ['A'], locked: ['L'], roles: {blue: {}, red: {}}, teams: {blue: 'T', red: 'U'}, goals: {}, subs: {}};"
+                 " const series = {wins: {}, history: []}, last = {state: {blue_picks: ['A'], red_picks: ['B'], blue_bans: [], red_bans: []}};"
+                 " const f = new Function('META','document','$','draft','series','last','update','tag','seriesOver','let game = 1;' + code + '; return {recordWin, undoResult, canUndoResult, game: () => game};')"
+                 "  ({order: ['x']}, {}, () => ({focus() {}}), draft, series, last, () => Promise.resolve(), s => s, () => series.wins.blue >= need);"
+                 " f.recordWin('blue'); const after = [f.game(), draft.locked.length, f.canUndoResult()];"
+                 " f.undoResult(); return [after, [f.game(), draft.actions, draft.locked, series.wins, series.history.length, f.canUndoResult()]]; };"
+                 "console.log(JSON.stringify([run(2), run(1)]));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        back = [1, ["A"], ["L"], {}, 0, False]
+        self.assertEqual(json.loads(r.stdout), [[[2, 3, True], back], [[1, 1, True], back]])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_computer_move_is_dropped_when_the_coach_changes_something(self):
         check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
                  "const code = 'function autoMove' + h.split('function autoMove')[1].split('// What the picks and bans')[0];"

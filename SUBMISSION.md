@@ -132,8 +132,9 @@ moved, ending on the real result. The games it got wrong are in the list too.
 - **PyCharm** (JetBrains IDE): the project is a PyCharm project with shared run configurations (`.idea` is in the
   repository). The full build, the dashboard and the test suite run from it, and its code inspection was run on the
   whole project. It exposed broken run configurations, a data path problem and files left open; all are fixed.
-- **Junie** (JetBrains coding agent): reviewed the code twice (19 findings, 17 fixed) and wrote the keyboard and
+- **Junie** (JetBrains coding agent): reviewed the code three times (33 findings, 28 fixed) and wrote the keyboard and
   screen reader support. It found two leaks in our own accuracy check. Its rules are in `.junie/AGENTS.md`.
+- **Qodana** (JetBrains code analysis): run locally on the whole project; unused imports and parameters were removed.
 - **Claude Code** (AI coding agent): wrote most of the code from the team's design decisions, ran the experiments
   and the browser checks.
 - The full story, with the numbers before and after, is in [AI_SHOWCASE.md](AI_SHOWCASE.md).

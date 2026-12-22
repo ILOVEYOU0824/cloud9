@@ -463,7 +463,7 @@ def preview(flow, names, blue_win, units, identity=None, jungle_start=None, ko=T
                 ways.append({"kind": "tp", "cd": TP_CD, "from": 0, "chance": round(tp[0], 3),
                              "left": max(1, round(tp[1] * length / 1800))})
             joins.append({"name": u.get("name") or u.get("key") or "", "ways": ways})
-    frames, joined = script(events, units, length, winner, identity or {}, jungle_start or {}, scuttle, joins, ko)
+    frames, joined = script(events, winner, identity or {}, jungle_start or {}, scuttle, joins, ko)
     events = sorted(events + joined, key=lambda e: e["t"])
     return {"length": length, "winner": winner, "blue_win": round(blue_win, 3), "frames": frames, "events": events,
             "towers": towers, "nexus": NEXUS, "pits": {k: v for k, v in flow.pits.items() if v},
@@ -505,7 +505,7 @@ def spread(center, i, r=800):
     return (center[0] + r * math.cos(a), center[1] + r * math.sin(a))
 
 
-def script(events, units, length, winner, identity, jungle_start, scuttle, joins=None, ko=True):
+def script(events, winner, identity, jungle_start, scuttle, joins=None, ko=True):
     """Keyframes [{"t", "p": [[x, y] * 10], "dead": [indexes]}] for blue TOP..UTILITY then red TOP..UTILITY, and the
     Teleport / ultimate joins it scripted (events of kind "tp" / "ult")."""
     order = [(s, p) for s in ("blue", "red") for p in POS]

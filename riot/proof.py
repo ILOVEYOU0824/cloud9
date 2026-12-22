@@ -5,7 +5,6 @@ prediction for every newer game in model.json ("heldout"). A replay adds that mo
 from what was known that day: player pools, bans faced and league meta count only games played before this one.
 """
 import collections
-import csv
 
 from riot import model as M
 from riot.i18n import t

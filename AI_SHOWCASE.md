@@ -2,7 +2,7 @@
 
 Fearless Draft Planner was built by one author with two AI agents. The author set the goals and the rules.
 **Claude Code** wrote most of the code and ran the experiments. **Junie**, the JetBrains agent, was the second pair
-of eyes: it reviewed the code twice and wrote the keyboard and screen reader support. **PyCharm** is where the
+of eyes: it reviewed the code three times and wrote the keyboard and screen reader support. **PyCharm** is where the
 project runs, is tested and is inspected.
 
 Most of the app existed before Junie joined on 2026-12-22. On that day the author asked Claude Code to operate
@@ -51,7 +51,19 @@ Bo3 to a Bo5 could record a game twice. Two were left alone:
 - one needs a setting the app never uses
 - one is about choosing the solo queue weight on the validation games. The test games are not involved.
 
-## What PyCharm caught
+**Third review, as a coach on match day: 14 findings, 11 fixed, 1 partly.** This time Junie was asked what would mislead
+or slow down a coach. The best catch: pro head-to-heads showed wins adjusted for team strength as if they were real
+wins, so Varus into Kalista read 11 wins in 25 games when the record is 7. The app now shows the real record. It also led to:
+
+- a wrong winner can be undone, and a different team starts a new series instead of keeping the old score
+- before each next game the board asks about sides and who drafts first
+- each pick card shows our win chance and what is left of it after their best answer
+- "where we win" is labelled as a game win rate, with the number of games
+- the simulation draws from every likely choice, not only the top six
+
+Not changed: a speed concern that measured 2.5 ms per lookup, and sample sizes for two averages, which are still to do.
+
+## What PyCharm and Qodana caught
 
 - **Run configurations.** Opening ours in the editor failed because an option was missing from the shared files. All
   nine are fixed, and "Setup and run (judges)" now builds everything and starts the dashboard with one button.
@@ -61,6 +73,8 @@ Bo3 to a Bo5 could record a game twice. Two were left alone:
   was added after the second review.
 - **Run window.** It filled with red errors when the browser reloaded. A closed tab is no longer an error.
 - **Code inspection.** Two unused leftovers were removed. Most other reports were naming and style.
+- **Qodana**, run locally on a clean copy: 240 reports. Two unused imports and four unused parameters were removed. The
+  45 "unreachable code" reports were wrong: they are lines of the server that run on every visit.
 
 ## What we learned
 
