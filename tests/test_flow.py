@@ -1,4 +1,7 @@
+import pathlib
+import tempfile
 import unittest
+from unittest import mock
 
 from riot import flow as F
 from riot import pro_solo
@@ -107,6 +110,8 @@ class JoinTest(unittest.TestCase):
 
     def test_spell_counts_from_a_match(self):
         from riot import spells
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(spells, "ROOT", pathlib.Path(d)):
+            self.assertGreater(sum(v[1] for v in spells.load().values()), 1000)   # fresh clone: committed counts
         m = {"info": {"participants": [
             {"teamPosition": "TOP", "championId": 1, "summoner1Id": 4, "summoner2Id": 12, "summoner2Casts": 3,
              "challenges": {"teleportTakedowns": 1}},

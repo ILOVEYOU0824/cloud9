@@ -48,7 +48,7 @@ In PyCharm the same steps are the run configurations "1 GRID drafts" to "6 Game 
 Solo queue statistics (about 162,000 Master+ games from KR, NA and EUW, collected through Riot's official API)
 ship as a summary, `riot/solo_snapshot.json.gz`: champion and matchup counts, game-length, laning and teamfight
 stats, and what 135,701 of those games' minute-by-minute timelines show (skill orders, item builds, lane danger
-windows by matchup, jungle gank timing), with no match ids and no player data. The model build uses it whenever `cache/riot.sqlite` is missing.
+windows by matchup, jungle gank timing) and how often each champion takes Teleport, with no match ids and no player data. The model build uses it whenever `cache/riot.sqlite` is missing.
 
 ### Collecting solo queue games yourself (optional, needs a Riot API key)
 

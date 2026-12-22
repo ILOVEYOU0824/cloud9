@@ -1071,10 +1071,11 @@ def read_snapshot():
 
 def cmd_snapshot(_args):
     """Save the solo queue part of the last build, the game-plan stats and damage shares for riot/solo_snapshot.json.gz."""
-    from riot import builds, comp, plan
+    from riot import builds, comp, plan, spells
     saved = json.loads(MODEL.read_text(encoding="utf-8"))
     snap = {k: saved[k] for k in ("patches", "counts", "bans", "evaluation")}
-    snap.update(plan=json.loads(plan.PLAN.read_text(encoding="utf-8")), magic=comp.magic_shares())
+    snap.update(plan=json.loads(plan.PLAN.read_text(encoding="utf-8")), magic=comp.magic_shares(),
+                spells=spells.load())   # Teleport counts per champion and lane
     if builds.OUT.exists():   # timeline summaries (riot.builds): counts and rates only, no match ids
         snap["builds"] = json.loads(builds.OUT.read_text(encoding="utf-8"))
     SNAPSHOT.write_bytes(gzip.compress(json.dumps(snap, ensure_ascii=False).encode("utf-8"), mtime=0))

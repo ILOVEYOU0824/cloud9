@@ -13,7 +13,7 @@ import json
 import sqlite3
 
 from riot.collect import DB, Riot, api_key
-from riot.model import CHAMPS, ROOT
+from riot.model import CHAMPS, ROOT, read_snapshot
 from riot.timeline import PREFIX
 
 TELEPORT = 12
@@ -40,12 +40,12 @@ def add(counts, match, by_id):
 
 
 def load():
-    """{"CHAMP|POS": [games, takers, casts, takedowns]} summed over every region's file."""
+    """{"CHAMP|POS": [games, takers, casts, takedowns]} over every region's file, or the committed summary without them."""
     out = collections.defaultdict(lambda: [0, 0, 0, 0])
     for f in sorted((ROOT / "cache").glob("spells_*.json")):
         for k, v in json.loads(f.read_text(encoding="utf-8"))["counts"].items():
             out[k] = [a + b for a, b in zip(out[k], v)]
-    return dict(out)
+    return dict(out) or (read_snapshot() or {}).get("spells") or {}
 
 
 def main():
