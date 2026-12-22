@@ -1,3 +1,4 @@
+import json
 import pathlib
 import shutil
 import subprocess
@@ -58,6 +59,26 @@ class WebTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), '[3,{"Vi":{"game":1,"team":"C9"},"Azir":{"game":1,"team":"TL"},'
                                            '"Ahri":{"game":2,"team":"TL"},"Rell":{"game":2,"team":"C9"}}]')
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_phase_guide_covers_every_step_and_names_open_lanes(self):
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = h.split('// phase guide')[1].split('// end phase guide')[0];"
+                 "const META = {order: [...'FSFSFSFSSFFSSFSFSFFS'].map((x) => [x]), positions: ['TOP', 'JUNGLE']};"
+                 "const draft = {roles: {blue: {Vi: 'TOP'}, red: {}}};"
+                 "const f = new Function('META', 'draft', 't', 'posKo', code + 'return phaseGuide;')(META, draft, (k, e) => e, (p) => p);"
+                 "const d = (i) => ({state: {next: {index: i, side: 'FSFSFSFSSFFSSFSFSFFS'[i] === 'F' ? 'blue' : 'red'}, blue_picks: ['Vi'], red_picks: ['Azir']},"
+                 " roles: {blue: {Vi: 'JUNGLE'}, red: {Azir: 'TOP'}}, pools: {blue: [{pos: 'JUNGLE', player: 'Blaber'}], red: []}});"
+                 "const all = [...Array(20).keys()].map((i) => f(d(i)));"
+                 "console.log(JSON.stringify([all.map((x) => x[0]), all[12][1].slice(0, 32), all[13][1].slice(0, 23)]));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        labels, them, us = json.loads(r.stdout)
+        self.assertEqual(labels, [f"First bans {i}/6" for i in range(1, 7)] + ["First pick", "Double pick 1/2", "Double pick 2/2",
+                         "Double pick 1/2", "Double pick 2/2", "Last pick before the second bans"] + [f"Second bans {i}/4" for i in range(1, 5)]
+                         + ["Fourth pick", "Double pick 1/2", "Double pick 2/2", "Last pick"])
+        self.assertEqual(them, "They still need JUNGLE (Blaber).")   # a role the coach fixed by hand wins over the detected one
+        self.assertEqual(us, "They still need JUNGLE.")
 
     def test_summary_copy_guards_a_partial_plan(self):
         # Mid-draft the plan holds only the matchup matrix: "Copy summary" used to throw on plan.blue.lanes.

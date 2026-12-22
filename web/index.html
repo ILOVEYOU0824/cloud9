@@ -91,7 +91,7 @@
   .winbar { position: relative; height: 4px; border-radius: 2px; overflow: hidden; background: var(--red); margin: 12px 0 8px; }
   .winbar i { position: absolute; inset: 0; background: var(--blue); transform-origin: left; transition: transform .4s var(--ease); }
   /* One screen like the in-game champion select: both columns and the champion tiles share the height that is left. */
-  .board { display: grid; grid-template-columns: 296px minmax(0, 1fr) 296px; gap: 16px; height: max(480px, calc(100vh - 296px)); }
+  .board { display: grid; grid-template-columns: 296px minmax(0, 1fr) 296px; gap: 16px; height: max(560px, calc(100vh - 296px)); }
   .done .board, .board:has(.fold[open]) { height: auto; min-height: 480px; }
   .board:has(.fold[open]) .tiles { flex: none; height: 304px; }
   .team { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
@@ -119,6 +119,31 @@
   .tiles .tile:has(.num) { min-height: 96px; } .tiles .tile img { width: 52px; height: 52px; }
   .tiles .tile .num { font-size: 11px; color: var(--muted); } .tiles .tile .num.good { color: var(--good); } .tiles .tile .num.bad { color: var(--bad); }
   .tiles .tile:disabled img { filter: grayscale(1) brightness(.5); }
+  .phase { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--text2); } .phase b { color: var(--accent); font-weight: 600; margin-right: 4px; }
+  .rec-talk { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--text2); min-height: 40px; } .rec-talk b { color: var(--text); font-weight: 600; }
+  /* First screen: the matchup, then its briefing. */
+  #draft.lobby > :not(#lobby), #draft:not(.lobby) > #lobby { display: none !important; }
+  .lob-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; } .lob-head h2 { font-size: 20px; font-weight: 600; color: var(--text); margin: 0 auto 0 0; }
+  .lob-vs { display: grid; grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .lob-team { display: flex; align-items: center; gap: 16px; padding: 16px; min-height: 120px; text-align: left; background: var(--bg); border-radius: 16px; border-left: 3px solid var(--blue); }
+  .lob-team.red { flex-direction: row-reverse; text-align: right; border-left: 1px solid var(--line); border-right: 3px solid var(--red); }
+  .lob-team.now, .lob-team.now:hover:not(:disabled) { border-color: var(--accent); }
+  .lob-team .logo { width: 88px; height: 88px; border-radius: 16px; font-size: 24px; } .lob-team > span:last-child { min-width: 0; }
+  .lob-team b { display: block; font-size: 22px; font-weight: 600; line-height: 1.25; } .lob-team .side { font-size: 13px; color: var(--blue-ink); } .lob-team.red .side { color: var(--red-ink); }
+  .lob-mid { display: grid; gap: 8px; text-align: center; } .lob-mid .versus { font-size: 20px; font-weight: 600; color: var(--muted); }
+  button.primary { background: var(--text); color: #111112; border-color: transparent; font-weight: 600; font-size: 16px; min-height: 48px; } button.primary:hover:not(:disabled) { background: #fff; border-color: transparent; }
+  .lob-ask { margin: 24px 0 0; font-size: 16px; font-weight: 600; }
+  .brief { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; }
+  .brief section { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px; } .brief h3 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+  .brief ul { margin: 0; padding-left: 20px; line-height: 1.6; } .brief li + li { margin-top: 8px; }
+  .duel { display: grid; grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr); align-items: center; gap: 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+  .duel > div { display: flex; align-items: center; gap: 12px; min-width: 0; } .duel > .r { flex-direction: row-reverse; } .duel b { font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .duel .imgs { display: flex; gap: 4px; margin-left: auto; } .duel .r .imgs { margin: 0 auto 0 0; } .duel .imgs img { width: 32px; height: 32px; border-radius: 8px; display: block; }
+  .duel > .m { display: block; text-align: center; font-size: 12px; color: var(--muted); } .duel .m b { display: block; color: var(--text); font-variant-numeric: tabular-nums; }
+  .aim { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .aim > div { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; align-items: center; } .aim img { width: 36px; height: 36px; border-radius: 8px; } .aim b { display: block; font-weight: 600; }
+  .lane-sum { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; } .lane-sum caption { text-align: left; font-size: 14px; font-weight: 600; padding-bottom: 8px; }
+  .lane-sum td { text-align: left; white-space: normal; padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: middle; } .lane-sum td:not(:last-child) { white-space: nowrap; } .lane-sum img { width: 28px; height: 28px; border-radius: 6px; vertical-align: middle; margin-right: 6px; }
+  .lane-sum .num { font-size: 15px; font-weight: 600; } .lane-sum .num.good { color: var(--good); } .lane-sum .num.bad { color: var(--bad); }
   .cs-tools { display: flex; align-items: center; gap: 8px; margin: 12px 0; } .cs-tools .spacer { flex: 1; }
   .menu { position: relative; }
   .menu > summary { list-style: none; cursor: pointer; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; line-height: 30px; }
@@ -347,15 +372,18 @@
   .src-head { color: var(--text); font-size: 14px; font-weight: 600; }
   .bad { color: var(--bad); } .good { color: var(--good); }
   footer { color: var(--muted); font-size: 12px; padding: 0 24px 32px; line-height: 1.6; max-width: 1080px; }
-  @media (max-width: 1240px) { .board { grid-template-columns: 232px minmax(0, 1fr) 232px; } .slot .mains button:nth-child(n+3) { display: none; }
+  @media (max-width: 1240px) { .board { grid-template-columns: 232px minmax(0, 1fr) 232px; height: max(640px, calc(100vh - 296px)); } .slot .mains button:nth-child(n+3) { display: none; }
     .rec { grid-template-columns: 40px minmax(0, 1fr); padding: 8px; gap: 4px 8px; } .rec > img { width: 40px; height: 40px; } .rec-pct { font-size: 18px; } .pick-input { flex-wrap: wrap; }
     .cs-team, .cs-team.red { flex-wrap: wrap; gap: 8px 16px; } .cs-team .bans, .cs-team.red .bans { margin: 0; flex-basis: 100%; } .cs-team.red .bans { justify-content: flex-end; } }
+  @media (max-width: 1100px) { .brief { grid-template-columns: 1fr; } }
   @media (max-width: 1100px) { .champ-layout, .gp-grid, .glance { grid-template-columns: 1fr; } .detail { border: none; padding: 0; } }
   /* Tablet: the recommendation first, the two teams side by side under it. */
   @media (max-width: 900px) { .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: auto; }
     .board > :nth-child(2) { order: -1; grid-column: 1 / -1; } .tiles { max-height: 336px; } }
   @media (max-width: 600px) { .cs-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; } .cs-mid { order: -1; grid-column: 1 / -1; }
     .bans .slot-img { width: 28px; height: 28px; } .team-btn { font-size: 15px; } .team-btn .logo { width: 40px; height: 40px; font-size: 13px; }
+    .lob-vs { grid-template-columns: 1fr; } .lob-team .logo { width: 56px; height: 56px; font-size: 16px; } .duel { grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr); } .duel .imgs { display: none; }
+    .lane-sum td:last-child { display: none; }
     .recs, .rec-more, .extras { grid-template-columns: 1fr; } .pick-input { flex-wrap: wrap; } .slot .mains { display: none; }
     .view { padding: 12px !important; } main { padding: 0 8px 24px; }
     header { flex-wrap: wrap; height: auto; gap: 8px 16px; padding: 12px 16px; } nav { order: 3; flex-basis: 100%; } }
@@ -392,6 +420,7 @@
 </header>
 <main>
   <section id="draft" class="view">
+    <div id="lobby"></div>
     <div class="cs-top">
       <div class="cs-team blue">
         <button type="button" class="team-btn" id="team-blue-btn" aria-haspopup="dialog"></button>
@@ -414,6 +443,7 @@
       <div class="team" id="team-blue"></div>
       <div class="cs-center">
         <div class="advice-head"><h2 id="advice-title" data-en="Recommended">추천</h2><span class="muted" id="advice-hint"></span></div>
+        <p class="phase" id="phase"></p>
         <div id="advice"></div>
         <div class="pick-input" id="pick-input">
           <div class="seg" id="tile-roles" role="group" aria-label="라인으로 거르기" data-en-aria="Filter by role"></div>
@@ -427,6 +457,7 @@
       <div class="team" id="team-red"></div>
     </div>
     <div class="cs-tools">
+      <button type="button" id="to-lobby" title="팀 바꾸기, 맞대결 기록, 노릴 밴 (밴픽은 그대로 남아요)" data-en="Matchup & briefing" data-en-title="Change teams, head-to-head, ban targets (the draft stays)">대진 · 브리핑</button>
       <button type="button" id="undo" title="마지막 밴·픽 되돌리기 (Ctrl+Z)" data-en="Undo" data-en-title="Undo the last ban or pick (Ctrl+Z)">되돌리기</button>
       <button type="button" id="replay" title="이번 세트 밴픽만 처음부터 다시 (시리즈 기록은 그대로)" data-en="Redo this game" data-en-title="Start this game's draft again (the series record stays)">이번 세트 다시</button>
       <div class="spacer"></div>
@@ -547,7 +578,7 @@ document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("clic
   location.reload();
 }));
 let META, byKey = {}, byName = {};
-const draft = { first: "blue", actions: [], locked: [], roles: { blue: {}, red: {} }, teams: { blue: "", red: "" }, goals: { blue: "", red: "" }, subs: { blue: {}, red: {} } };
+const draft = { first: "blue", actions: [], locked: [], roles: { blue: {}, red: {} }, teams: { blue: "", red: "" }, goals: { blue: "", red: "" }, subs: { blue: {}, red: {} }, begun: false };   // begun: past the matchup screen
 let game = 1;
 let autoSide = localStorage.getItem("fdp-auto") || "";   // "", "blue", "red" or "both": sides the computer drafts for
 const isAuto = (side) => autoSide === "both" || autoSide === side;
@@ -556,6 +587,7 @@ const series = { wins: {}, history: [] };   // games won so far by team name (or
 const tag = (side) => draft.teams[side] || sideKo(side);
 const need = () => (Number($("best-of").value) + 1) / 2;
 const compOpen = { blue: true, red: true }, foldOpen = {}, poolOpen = { blue: false, red: false };
+let lobbySide = null;   // team being changed on the matchup screen; null = the first side without a team
 let last = null, roleFilter = null, current = null;
 
 const img = (key) => `/img/${key}.png`;   // served from cache/img by the server, so it works offline
@@ -637,10 +669,10 @@ function logo(name) {
 }
 
 // All teams as logo tiles, current rosters first; teams with only an old lineup are folded away.
-function teamTiles(current, pick) {
+function teamTiles(current, pick, taken) {
   const by = {}, old = [];
   (META.teams || []).forEach((tm) => (tm.season ? (by[tm.league] ||= []) : old).push(tm));
-  const row = (ts) => el("div", {}, ts.map((tm) => el("button", { type: "button", "aria-pressed": tm.name === current,
+  const row = (ts) => el("div", {}, ts.map((tm) => el("button", { type: "button", "aria-pressed": tm.name === current, disabled: !!taken && tm.name === taken,
     title: Object.values(tm.roster).join(" · "), on: { click: () => pick(tm.name) } }, logo(tm.name), tm.name)));
   return el("div", { class: "team-tiles" }, Object.entries(by).sort(([a], [b]) => b.startsWith("LCS") - a.startsWith("LCS")).map(([lg, ts]) => [el("h3", { text: lg }), row(ts)]).flat(),
     old.length ? el("details", {}, el("summary", { text: t(`예전 로스터만 있는 팀 (${old.length})`, `Teams with an old roster only (${old.length})`) }),
@@ -662,6 +694,79 @@ function setTeam(side, name) {
 
 // One side of the pick screen: bans on top, then one slot per lane. A pick sits in the lane it is expected to play;
 // an open lane shows that player's main champions still available (click: pick them, or ban them from the other side).
+// First screen: choose both teams by logo, read the briefing, start. Called without d for the parts that need no server.
+async function renderLobby(d) {
+  $("draft").classList.toggle("lobby", !draft.begun);
+  if (draft.begun) return;
+  const both = draft.teams.blue && draft.teams.red, side = lobbySide || ["blue", "red"].find((s) => !draft.teams[s]);
+  if (!d) {
+    const seg = (label, opts, cur, set) => el("div", { class: "seg", role: "group", "aria-label": label }, opts.map(([v, text, cls]) =>
+      el("button", { type: "button", class: cls || "", "aria-pressed": v === cur, disabled: draft.actions.length > 0 && !!cls, text, on: { click: () => { set(v); update(); } } })));
+    const card = (s) => { const n = draft.teams[s], tm = teamOf(n);
+      return el("button", { type: "button", class: `lob-team ${s}` + (s === side ? " now" : ""), "aria-pressed": s === side, on: { click: () => { lobbySide = s; renderLobby(); } } },
+        n ? logo(n) : el("span", { class: "logo", text: "+", "aria-hidden": true }),
+        el("span", {}, el("span", { class: "side", text: sideKo(s) }), el("b", { text: n || t("팀을 골라 주세요", "Choose a team") }),
+          tm ? el("span", { class: "muted", text: Object.values(tm.roster).join(" · ") }) : null)); };
+    fill($("lobby"),
+      el("div", { class: "lob-head" }, el("h2", { text: t("오늘의 대진", "Today's matchup") }),
+        seg(t("시리즈 방식", "Series format"), [["3", t("3판 2선승", "Best of 3")], ["5", t("5판 3선승", "Best of 5")]], $("best-of").value, (v) => ($("best-of").value = v)),
+        seg(t("먼저 밴픽하는 팀", "Team that drafts first"), [["blue", t("블루 선픽", "Blue first"), "blue"], ["red", t("레드 선픽", "Red first"), "red"]], draft.first, (v) => (draft.first = v)),
+        both ? el("button", { type: "button", text: t("진영 바꾸기 ⇄", "Swap sides ⇄"), disabled: draft.actions.length > 0, on: { click: () => $("swap").click() } }) : null),
+      el("div", { class: "lob-vs" }, card("blue"),
+        el("div", { class: "lob-mid" }, el("span", { class: "versus", text: "VS" }),
+          el("button", { type: "button", id: "begin", class: both ? "primary" : "", on: { click: () => { draft.begun = true; lobbySide = null; update(); scrollTo(0, 0); } },
+            text: draft.actions.length ? t("밴픽으로 돌아가기", "Back to the draft") : both ? t("밴픽 시작", "Start the draft") : t("팀 없이 시작", "Start without teams") })),
+        card("red")),
+      side ? el("div", {}, el("p", { class: "lob-ask", text: t(`${sideKo(side)} 팀을 눌러 고르세요`, `Pick the ${side} team`) }),
+        teamTiles(draft.teams[side], (n) => { lobbySide = null; setTeam(side, n); }, draft.teams[side === "blue" ? "red" : "blue"]))
+        : el("div", { class: "brief", id: "brief" }, el("p", { class: "muted", text: t("브리핑을 준비하고 있어요…", "Preparing the briefing…") })));
+    return;
+  }
+  if (!$("brief")) return;
+  // Each side's ban targets are the advice for its own first ban, so the side that drafts second needs its own request.
+  const fresh = { ...draft, actions: [], roles: { blue: {}, red: {} }, series_bans: seriesBans() };
+  let aims;
+  try { aims = await Promise.all(["blue", "red"].map((s) => (!draft.actions.length && s === draft.first ? d : api("/api/draft", { ...fresh, first: s })))); }
+  catch (e) { if ($("brief")) $("brief").textContent = e.message; return; }
+  if (d !== last || !$("brief")) return;   // teams changed or the draft began meanwhile
+  const mains = (s, pos) => ((d.pools[s] || []).find((x) => x.pos === pos) || { open: [] }).open.filter((o) => o.games >= META.comfort_min).slice(0, 3);
+  const half = (s, x) => el("div", { class: s === "red" ? "r" : "" }, el("b", { text: x[s] }), el("span", { class: "imgs" }, mains(s, x.pos).map((o) =>
+    el("img", { src: img(o.key), alt: ko(o.key), title: t(`${ko(o.key)} 대회 ${o.games}판 ${o.wins}승`, `${ko(o.key)} · ${nG(o.games, "pro game")}, ${o.wins} won`) }))),
+    mains(s, x.pos).length ? null : el("span", { class: "imgs muted", text: t("대회 기록 적음", "few pro games") }));
+  fill($("brief"),
+    el("section", {}, el("h3", { text: t("라인별 맞대결 · 선수 주력 챔피언", "Lane by lane · record and main champions") }),
+      (d.duels || []).map((x) => el("div", { class: "duel" }, half("blue", x),
+        el("div", { class: "m", title: t("두 선수가 대회에서 같은 라인으로 만난 경기의 승패와 블루 쪽 15분 평균 골드 차이", "Pro games where the two met in lane: record, and the blue player's average gold lead at 15 minutes") },
+          posKo(x.pos), el("b", { text: x.games ? `${x.wins} : ${x.games - x.wins}` : "-" }),
+          x.box ? t(`15분 골드 ${signed(x.box.gold15)}`, `gold at 15: ${signed(x.box.gold15)}`) : t("만난 적 없음", "never met")),
+        half("red", x)))),
+    el("section", {}, el("h3", { text: t("경기 전 체크", "Before the game") }), el("ul", {}, briefPoints(d).map((x) => el("li", { text: x })))),
+    ...["blue", "red"].map((s, i) => el("section", {}, el("h3", { text: t(`${tag(s)}의 추천 밴`, `Bans for ${tag(s)}`) }),
+      el("div", { class: "aim" }, aims[i].advice.rows.slice(0, 3).map((x) => el("div", {}, champImg(x.key), el("span", {}, el("b", { text: ko(x.key) }), el("span", { class: "muted", text: recNote(x, true) }))))))));
+}
+
+// Sentences for the briefing, records only: the series between the teams, strength and side, lopsided lanes, early habits.
+function briefPoints(d) {
+  const h = d.h2h, b = draft.teams.blue, r = draft.teams.red, out = [];
+  if (h && h.series) { const l = h.last[0];
+    out.push(t(`지난 맞대결: ${h.series}번의 시리즈에서 세트 ${h.games[0]}:${h.games[1]} (${b} 기준). 가장 최근 ${l.date}에는 ${l.score[0]}:${l.score[1]}이었어요.`,
+      `Past meetings: ${h.series} series, ${h.games[0]}-${h.games[1]} in games for ${b}. Latest on ${l.date}: ${l.score[0]}-${l.score[1]}.`)); }
+  const s = d.strength;
+  if (s.used && !draft.actions.length) out.push(t(`밴픽 전 예상 승률: ${b} ${pct(d.blue_win)}, ${r} ${pct(1 - d.blue_win)}. `, `Before the draft: ${b} ${pct(d.blue_win)}, ${r} ${pct(1 - d.blue_win)}. `) + sideChoice(s).replace(/ · $/, ""));
+  else if (!s.used) out.push(t("두 팀의 리그가 달라서 팀 실력 차이는 승률에 넣지 못했어요. 밴픽만으로 계산해요.", "The teams play in different leagues, so the win chance leaves out team strength and uses the draft only."));
+  // The most lopsided lane each way, from 5+ meetings.
+  const met = (d.duels || []).filter((x) => x.games >= 5).map((x) => ({ ...x, share: x.wins / x.games })).sort((x, y) => y.share - x.share);
+  const say = (win, lose, w, l, pos, side) => out.push(t(`${posKo(pos)}: ${win} 선수가 ${lose} 선수를 상대로 ${w}승 ${l}패예요. ${tag(side)}에게 유리한 라인이에요.`,
+    `${posKo(pos)}: ${win} is ${w}-${l} against ${lose}. That lane has gone ${tag(side)}'s way.`));
+  const hi = met[0], lo = met.at(-1);
+  if (hi && hi.share >= 0.6) say(hi.blue, hi.red, hi.wins, hi.games - hi.wins, hi.pos, "blue");
+  if (lo && lo.share <= 0.4) say(lo.red, lo.blue, lo.games - lo.wins, lo.wins, lo.pos, "red");
+  out.push(...$("macro-line").textContent.split("   /   ").filter(Boolean).map((x) => t(`초반 성향 · ${x}`, `Early habits · ${x}`)));
+  const len = ["blue", "red"].map((sd) => { const m = (d.macro || {})[sd]; return m && m.carried !== 0 && m.team && m.team.games >= 10 && m.team.won_length_s ? `${tag(sd)} ${mmss(m.team.won_length_s)}` : null; }).filter(Boolean);
+  if (len.length) out.push(t(`이긴 경기의 보통 길이: ${len.join(", ")}`, `Usual length of their wins: ${len.join(", ")}`));
+  return out;
+}
+
 function renderTeam(side, st, roles) {
   const next = st.next, mine = next && next.side === side, picks = st[side + "_picks"], bans = st[side + "_bans"];
   fill($("bans-" + side), ...[0, 1, 2, 3, 4].map((i) => bans[i]
@@ -884,7 +989,7 @@ function renderPlan(d) {
   right.push(el("details", { class: "gp-box" }, el("summary", { text: t("자세히: 우리 픽 × 상대 픽 승률표", "Details: our picks × their picks win rates") }),
     el("p", { class: "hint", text: t("노란 테두리 = 같은 라인 맞대결. 흐린 숫자 = 경기 수가 적어 평소 승률로 추정.",
       "Highlighted cell = lane matchup. Dimmed number = small sample, estimated from base win rates.") }), matrix));
-  if (done && glance) fill($("advice"), seg(), glance, el("div", { class: "done-row" },
+  if (done && glance) fill($("advice"), seg(), glance, laneSum(p.lanes, d.comp[side], d.comp[opp]), el("div", { class: "done-row" },
     el("button", { type: "button", text: t("경기 흐름 미리보기", "Game preview on the map"), on: { click: () => $("flow-run").click() } }),
     seriesOver() ? null : ["blue", "red"].map((s) => el("button", { type: "button", id: "win-" + s, on: { click: () => recordWin(s) },
       title: t("이번 세트 승리를 기록하고 다음 세트로 가요. 픽 10개는 피어리스로 잠기고 밴은 풀려요.", "Record this game's winner and go to the next game. The 10 picks lock for Fearless; bans are released."),
@@ -922,6 +1027,15 @@ function glanceBox(p, win, names) {
     el("ol", {}, items));
 }
 
+// Finished draft at a glance: every lane's matchup with its first piece of advice.
+function laneSum(lanes, us, them) {
+  const id = (c) => c.identity || t("뚜렷하지 않은 조합", "no clear identity");
+  return el("table", { class: "lane-sum" }, el("caption", { text: t(`라인별 대진 · 우리 ${id(us)} vs 상대 ${id(them)}`, `Lane matchups · us: ${id(us)} vs them: ${id(them)}`) }),
+    el("tbody", {}, lanes.map((l) => el("tr", {}, el("td", { class: "muted", text: posKo(l.pos) }), el("td", {}, champImg(l.mine), ko(l.mine)),
+      el("td", { class: "num " + tone(l.win), title: t("이 맞대결에서 우리 챔피언이 게임을 이긴 비율 (솔로랭크 기준)", "How often our champion wins the game in this matchup (solo queue)"), text: pct(l.win) }),
+      el("td", {}, champImg(l.theirs), ko(l.theirs)), el("td", { class: "muted", text: l.notes[0] || "" })))));
+}
+
 function laneCard(l) {
   // A time slice under 20 games, or a pro head-to-head under 5, says nothing yet: shown as "-" / sample only.
   const rate = (c) => c.every((x) => x.wr == null || x.games < 20) ? t("이 라인 경기 수 부족", "too few games in this role")
@@ -948,7 +1062,7 @@ function laneCard(l) {
 function choose(key) {
   if (!last || !last.state.next) return;
   if (draft.actions.includes(key) || draft.locked.includes(key)) return;
-  draft.actions.push(key);
+  draft.actions.push(key); draft.begun = true;
   $("choose").value = "";
   update();
 }
@@ -968,18 +1082,66 @@ function recNote(r, ban) {
     : r.reply ? t(`받아쳐도 ${pct(r.after_reply)}`, `${pct(r.after_reply)} after their best answer`) : "";
 }
 
+// phase guide
+// What this step is for: standard pro drafting principles (not a result of the model), with the lanes still open.
+function phaseGuide(d) {
+  const i = d.state.next.index, us = d.state.next.side, them = us === "blue" ? "red" : "blue", first = META.order[i][0] === "F";
+  const open = (s) => { const used = d.state[s + "_picks"].map((k) => draft.roles[s][k] || d.roles[s][k]);
+    return META.positions.filter((p) => !used.includes(p)).map((p) => { const x = (d.pools[s] || []).find((y) => y.pos === p); return posKo(p) + (x ? t(`(${x.player})`, ` (${x.player})`) : ""); }).join(", "); };
+  if (i < 6) return [t(`1차 밴 ${i + 1}/6`, `First bans ${i + 1}/6`), first
+    ? t("우리가 첫 픽이에요. 우리가 바로 가져올 강한 챔피언은 남겨 두고, 상대가 2·3픽으로 묶어 가면 까다로운 챔피언을 지우세요.", "We pick first. Leave the strong champion we want to take, and remove what they could pair up on picks 2 and 3.")
+    : t("상대가 첫 픽이에요. 그냥 내주면 안 되는 챔피언부터 지우세요. 강한 챔피언이 둘 남으면 하나를 내주고 하나를 가져올 수 있어요.", "They pick first. Remove what we cannot give away. If two strong champions stay open, we trade one for the other.")];
+  if (i === 6) return [t("첫 픽", "First pick"), t("상대가 보고 맞춰 고를 수 있는 자리예요. 받아치기 어렵거나 여러 라인에 갈 수 있는 챔피언이 좋아요.", "They get to answer this one. Take something hard to counter or playable in more than one lane.")];
+  if (i < 9) return [t(`연속 픽 ${i - 6}/2`, `Double pick ${i - 6}/2`), t("두 챔피언을 연달아 골라요. 상대 첫 픽을 받아치면서 바텀 듀오나 정글·서포터처럼 함께 움직이는 짝을 맞추기 좋아요.", "Two picks in a row: answer their first pick and pair champions that move together, such as the bot duo or jungle and support.")];
+  if (i < 11) return [t(`연속 픽 ${i - 8}/2`, `Double pick ${i - 8}/2`), t("조합의 뼈대를 정할 차례예요. 앞에서 버틸 챔피언과 주 딜러를 갖추고, 상성을 많이 타는 라인은 뒤로 남겨 두세요.", "Set the core of the comp: someone to stand in front and a main carry. Keep counter-sensitive lanes for later.")];
+  if (i === 11) return [t("2차 밴 전 마지막 픽", "Last pick before the second bans"), t("이번에 안 고른 두 라인이 다음 밴의 표적이 돼요. 우리 선수의 챔피언 폭이 좁은 라인을 먼저 채우세요.", "The two lanes we leave open become their next ban targets. Fill the lane where our player has fewer options.")];
+  if (i < 16) return [t(`2차 밴 ${i - 11}/4`, `Second bans ${i - 11}/4`), t(`상대에게 남은 라인: ${open(them)}. 이 선수들의 주력을 지우면 선택지가 크게 줄어요.`, `They still need ${open(them)}. Banning those players' mains cuts their options the most.`)];
+  if (i === 16) return [t("네 번째 픽", "Fourth pick"), t(`우리에게 남은 라인: ${open(us)}. 다음에 상대가 두 번 연달아 고르니, 카운터를 덜 맞는 쪽을 먼저 고르세요.`, `We still need ${open(us)}. They pick twice next, so take the lane that is harder to counter first.`)];
+  if (i < 19) return [t(`연속 픽 ${i - 16}/2`, `Double pick ${i - 16}/2`), t(`우리에게 남은 라인: ${open(us)}. 상대가 마지막 픽으로 받아칠 수 있으니 상성에 덜 흔들리는 챔피언이 안전해요.`, `We still need ${open(us)}. They have the last pick, so steady matchups are safer.`)];
+  return [t("마지막 픽", "Last pick"), t(`남은 라인: ${open(us)}. 상대가 더는 받아칠 수 없으니 상성이 가장 좋은 챔피언을 고르세요.`, `Only ${open(us)} is left. They cannot answer any more, so take the best matchup.`)];
+}
+
+// end phase guide
+// Analyst-style commentary on one recommendation, only from numbers the ranking and records already hold.
+function talk(r, ban, us) {
+  const p = r.player, say = [], main = p && p.games >= META.comfort_min, k = ko(r.key);
+  if (ban) {
+    if (p && p.games) say.push(main ? t(`상대 ${p.name}의 주력이에요(대회 ${p.games}판).`, `One of ${p.name}'s mains (${nG(p.games, "pro game")}).`) : t(`상대 ${p.name}도 대회에서 ${p.games}판 썼어요.`, `${p.name} has played it in ${nG(p.games, "pro game")}.`));
+    if (r.faced && r.faced.rate >= 0.15) say.push(t(`다른 팀들은 ${r.faced.player}${p && p.name === r.faced.player ? "" : " 선수"} 상대로 ${Math.round(r.faced.rate * 100)}%의 경기에서 밴했어요.`, `Teams banned it in ${Math.round(r.faced.rate * 100)}% of games against ${r.faced.player}.`));
+    if (r.presence != null) say.push(t(`최근 대회 경기의 ${Math.round(Math.min(1, r.presence) * 100)}%에서 픽되거나 밴됐어요.`, `Picked or banned in ${Math.round(Math.min(1, r.presence) * 100)}% of recent pro games.`));
+    // Under 0.3 points the ban is about the player or the meta, not the win chance: say so.
+    say.push(us - (1 - r.opp_win) >= 0.003 ? t(`상대가 가져가면 우리 승률이 ${pct(us)}에서 ${pct(1 - r.opp_win)}로 떨어져요.`, `If they get it, our win chance drops from ${pct(us)} to ${pct(1 - r.opp_win)}.`)
+      : t("승률 계산만 보면 내줘도 큰 차이는 없어요. 상대 선수와 요즘 대회 흐름을 보고 지우는 밴이에요.", "The win chance alone barely moves if they get it: this ban is about the player and the current pro meta."));
+  } else {
+    if (p && p.games) say.push(t(`${p.name} 선수가 대회에서 ${p.games}판 쓴 ${main ? "주력 " : ""}챔피언이에요.`, `${p.name} has ${nG(p.games, "pro game")} on it${main ? ", a main" : ""}.`));
+    else if (p) say.push(t(`${p.name} 선수는 대회에서 쓴 적이 없어요.`, `${p.name} has not played it in pro games.`));
+    const pos = p && (last.pools[last.state.next.side].find((x) => x.player === p.name) || {}).pos;
+    const vs = [...(r.vs || [])].filter((v) => v.games >= META.min_show).sort((a, b) => b.win - a.win), lane = vs.find((v) => v.pos === pos);
+    const [hi, lo] = [vs[0], vs.at(-1)].map((v) => (v === lane ? null : v));
+    if (lane) say.push(t(`같은 라인 ${ko(lane.key)} 상대 승률은 솔로랭크 ${pct(lane.win)}예요.`, `Into ${ko(lane.key)} in lane it wins ${pct(lane.win)} in solo queue.`));
+    if (hi && hi.win >= 0.52) say.push(t(`상대 ${ko(hi.key)}에게는 강해요(솔로랭크 ${pct(hi.win)}).`, `Strong into ${ko(hi.key)} (${pct(hi.win)} in solo queue).`));
+    if (lo && lo.win <= 0.48) say.push(t(`${ko(lo.key)}에게는 약해요(${pct(lo.win)}).`, `Weak into ${ko(lo.key)} (${pct(lo.win)}).`));
+    if (r.why && r.why.length) say.push(t(`조합에 주는 것: ${r.why.join(", ")}.`, `Adds to the comp: ${r.why.join(", ")}.`));
+    if (r.reply) say.push(t(`상대의 가장 까다로운 응수는 ${ko(r.reply)}, 그때 우리 승률은 ${pct(r.after_reply)}예요.`, `Their best answer is ${ko(r.reply)}, which leaves us at ${pct(r.after_reply)}.`));
+    if (r.deny && r.deny.length && game < Number($("best-of").value)) say.push(t(`상대 ${r.deny[0].player}의 주력이기도 해서, 가져오면 남은 세트에서 상대도 못 써요.`, `It also takes a main away from ${r.deny[0].player} for the rest of the series.`));
+  }
+  return [el("b", { text: `${k} · ` }), say.join(" ")];
+}
+
 function renderAdvice(d) {
   const next = d.state.next, adv = d.advice;
   $("draft").classList.toggle("done", !next);
   $("choose").disabled = !next;
-  $("pick-input").hidden = $("tiles").hidden = !next;   // nothing left to choose once all 20 steps are in
+  $("pick-input").hidden = $("tiles").hidden = $("phase").hidden = !next;   // nothing left to choose once all 20 steps are in
   if (!next) {
     $("advice-title").textContent = t("밴픽 완료", "Draft complete");
     $("advice-hint").textContent = seriesOver() ? t("시리즈가 끝났어요", "The series is over") : t("이것만 기억하세요", "What to remember");
     fill($("advice"), );   // renderPlan puts the key points here
     return;
   }
-  const ban = adv.action === "ban";
+  const ban = adv.action === "ban", [phase, guide] = phaseGuide(d);
+  $("phase").title = t("프로 대회에서 널리 쓰는 밴픽 원칙이에요. 아래 추천 순위는 데이터로 계산해요.", "A common pro drafting principle. The ranking below comes from data.");
+  fill($("phase"), el("b", { text: phase }), guide);
   $("advice-title").textContent = ban ? t("추천 밴", "Recommended bans") : t("추천 픽", "Recommended picks");
   // A single ban moves the win chance by a point or less, so ban cards lead with the reason; the numbers are in the fold.
   $("advice-hint").textContent = ban ? t("상대에게 넘기면 위험한 순서", "Most dangerous in their hands first") : t("골랐을 때 우리 승률 · 선수 주력 챔피언 먼저", "Our win chance with it · player mains first");
@@ -992,12 +1154,14 @@ function renderAdvice(d) {
   // Coloured against our chance now, not against 50%: an underdog's best pick is still a step up.
   const step = (x) => (x - us >= 0.003 ? "good" : x - us <= -0.003 ? "bad" : "");
   const act = (k) => (ban ? t(`${ko(k)} 밴하기`, `Ban ${ko(k)}`) : t(`${ko(k)} 픽하기`, `Pick ${ko(k)}`));
-  const top = adv.rows.slice(0, 3);
-  fill($("advice"), el("div", { class: "recs" }, top.map((r, i) => el("button", { type: "button", class: "rec" + (i ? "" : " best") + (ban ? " ban" : ""), title: act(r.key), on: { click: () => choose(r.key) } },
+  const top = adv.rows.slice(0, 3), note = el("p", { class: "rec-talk" }), show = (r) => fill(note, ...talk(r, ban, us));   // the hovered card's commentary
+  if (top.length) show(top[0]);
+  fill($("advice"), el("div", { class: "recs" }, top.map((r, i) => el("button", { type: "button", class: "rec" + (i ? "" : " best") + (ban ? " ban" : ""), title: act(r.key),
+    on: { click: () => choose(r.key), mouseenter: () => show(r), focus: () => show(r) } },
     el("img", { src: img(r.key), alt: "" }),
     el("span", {}, el("span", { class: "rec-name", text: `${i + 1}. ${ko(r.key)}` }),
       ban ? el("span", { class: "rec-note", text: recNote(r, ban) }) : el("span", { class: "rec-pct " + step(win(r)).replace("bad", ""), text: pct(win(r)) })),
-    ban ? null : el("span", { class: "rec-note", text: recNote(r, ban) })))));
+    ban ? null : el("span", { class: "rec-note", text: recNote(r, ban) })))), note);
   fill($("tile-roles"), ...["", ...META.positions].map((p) => el("button", { type: "button", "aria-pressed": p === allPos, text: p ? posKo(p) : t("전체", "All"),
     on: { click: () => { allPos = p; renderAdvice(last); } } })));
   // Every champion in recommended order; used and Fearless-locked ones greyed out at the end, as in the game client.
@@ -1044,6 +1208,7 @@ async function update() {
   $("undo").disabled = $("replay").disabled = !draft.actions.length;
   ["blue", "red"].forEach((s) => { const n = draft.teams[s];
     fill($(`team-${s}-btn`), ...(n ? [logo(n), n] : [el("span", { class: "logo", text: "+" }), t(`${sideKo(s)} 팀 고르기`, `Choose ${s} team`)])); });
+  renderLobby();
   chips();
   localStorage.setItem(SAVE, JSON.stringify({ draft, wins: series.wins, history: series.history, game, bestOf: $("best-of").value }));
   renderHistory();
@@ -1075,6 +1240,7 @@ async function update() {
   renderSeries(b, d.strength.even_blue);
   renderTeam("blue", d.state, d.roles.blue);
   renderTeam("red", d.state, d.roles.red);
+  renderLobby(d);
   renderAdvice(d);
   renderPredict(d.predict);
   renderPlan(d);
@@ -1352,7 +1518,7 @@ function renderSim(r) {
 function autoMove(d) {
   const next = d.state.next;
   document.querySelectorAll("[data-auto]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.auto === autoSide));
-  if (!next || !isAuto(next.side)) return;
+  if (!draft.begun || !next || !isAuto(next.side)) return;
   const free = (k) => k && !draft.actions.includes(k) && !draft.locked.includes(k);
   // "Toughest answers": the side's own top recommendation (best win chance after the other side's best reply).
   let pool = $("auto-level").value === "hard" ? [] :
@@ -2035,6 +2201,7 @@ function restore() {
   if (!s || !s.draft) return;
   const known = (k) => byKey[k];
   Object.assign(draft, s.draft, { actions: (s.draft.actions || []).filter(known), locked: (s.draft.locked || []).filter(known) });
+  draft.begun = s.draft.begun ?? (draft.actions.length > 0 || s.game > 1);   // saved before the matchup screen existed
   draft.subs = { blue: {}, red: {}, ...(s.draft.subs || {}) };
   // Saved fixed roles: known champions on picked slots only, one champion per role (the server refuses anything else).
   draft.roles = Object.fromEntries(["blue", "red"].map((sd) => { const seen = new Set();
@@ -2065,6 +2232,7 @@ $("undo").addEventListener("click", () => {
 });
 $("auto-level").value = localStorage.getItem("fdp-auto-level") || "real";
 $("auto-level").addEventListener("change", (e) => { localStorage.setItem("fdp-auto-level", e.target.value); update(); });
+$("to-lobby").addEventListener("click", () => { draft.begun = false; lobbySide = null; update(); scrollTo(0, 0); });
 $("sim-run").addEventListener("click", runSim);
 $("flow-run").addEventListener("click", runFlow);
 $("replay").addEventListener("click", () => { draft.actions = []; draft.roles = { blue: {}, red: {} }; update(); });
@@ -2122,7 +2290,7 @@ $("reset").addEventListener("click", (e) => {
   }
   resetArmed = 0; e.target.textContent = t("새 시리즈", "New series");
   draft.actions = []; draft.roles = { blue: {}, red: {} }; draft.locked = []; draft.goals = { blue: "", red: "" }; draft.subs = { blue: {}, red: {} }; game = 1;
-  series.wins = {}; series.history = []; update();
+  series.wins = {}; series.history = []; draft.begun = false; lobbySide = null; update();
 });
 function recordWin(side) {
   series.wins[tag(side)] = (series.wins[tag(side)] || 0) + 1;

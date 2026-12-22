@@ -136,6 +136,14 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   and, per champion, the usual first item, boots and skill order of their last 30 ranked games.
 - **Champion lists**: role filters follow where pros play a champion (10%+ of its pro games, solo queue 20%+ when it
   has under 10 pro games), and the draft's full list has its own search box.
+- **Matchup screen**: the draft tab opens on team choice by logo, series format and first selection. With both teams
+  set it shows the briefing: each lane's two players with their record against each other, gold at 15 and main
+  champions; past meetings, win chance before the draft on either side, lopsided lanes (5+ meetings), early habits;
+  and three ban targets for each team. "Start the draft" opens the pick screen; "Matchup & briefing" returns to it.
+- **Commentary**: every draft step says what it is for (common pro drafting principles, not a model result) and which
+  lanes and players are still open. The recommendation under the pointer gets a few sentences built only from the numbers
+  the ranking and records hold; a ban that barely moves the win chance says so. After the last pick, a table
+  gives each lane's matchup win rate with its first piece of advice.
 - **Pick screen**: laid out like the in-game champion select: team logos, bans and win chance on top, one slot per
   lane on each side, champion tiles in the middle (role filter, search, recommended order; used and Fearless-locked
   champions greyed out at the end). An open slot shows that player's main champions still available: click one to pick
