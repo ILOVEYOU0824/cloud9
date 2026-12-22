@@ -21,6 +21,7 @@
   body { margin: 0; background: var(--page); color: var(--text); font-size: 14px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
   header { display: flex; align-items: center; gap: 24px; height: 56px; padding: 0 24px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
   header h1 { font-size: 16px; margin: 0; font-weight: 600; white-space: nowrap; }
+  #home { all: unset; cursor: pointer; } #home:focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 4px; border-radius: 4px; }
   #status { color: var(--muted); font-size: 13px; flex: 1; }
   #sources .src { display: inline-block; margin-right: 16px; }
   button { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line);
@@ -132,12 +133,14 @@
   .lob-team b { display: block; font-size: 22px; font-weight: 600; line-height: 1.25; } .lob-team .side { font-size: 13px; color: var(--blue-ink); } .lob-team.red .side { color: var(--red-ink); }
   .lob-mid { display: grid; gap: 8px; text-align: center; } .lob-mid .versus { font-size: 20px; font-weight: 600; color: var(--muted); }
   button.primary { background: var(--text); color: #111112; border-color: transparent; font-weight: 600; font-size: 16px; min-height: 48px; } button.primary:hover:not(:disabled) { background: #fff; border-color: transparent; }
+  .lob-last { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; } .lob-last span { flex: 1; min-width: 200px; }
   .lob-ask { margin: 24px 0 0; font-size: 16px; font-weight: 600; }
   .brief { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; }
   .brief section { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px; } .brief h3 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
   .brief ul { margin: 0; padding-left: 20px; line-height: 1.6; } .brief li + li { margin-top: 8px; }
   .duel { display: grid; grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr); align-items: center; gap: 12px; padding: 4px 0; border-top: 1px solid var(--line); }
   .duel > div { display: flex; align-items: center; gap: 12px; min-width: 0; } .duel > .r { flex-direction: row-reverse; } .duel b { font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .duel .solo { align-items: center; } .duel .solo small { white-space: nowrap; margin-right: 4px; }
   .duel .imgs { display: flex; gap: 4px; margin-left: auto; } .duel .r .imgs { margin: 0 auto 0 0; } .duel .imgs img { width: 32px; height: 32px; border-radius: 8px; display: block; }
   .duel > .m { display: block; text-align: center; font-size: 12px; color: var(--muted); } .duel .m b { display: block; color: var(--text); font-variant-numeric: tabular-nums; }
   .aim { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .aim > div { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; align-items: center; } .aim img { width: 36px; height: 36px; border-radius: 8px; } .aim b { display: block; font-weight: 600; }
@@ -189,7 +192,7 @@
   .pool-row { margin-bottom: 8px; font-size: 12px; }
   .pool-row .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; color: var(--text2); }
   .pool-row select.sub { max-width: 132px; font-size: 13px; padding: 0 4px; min-height: 28px; }
-  .pool-row .icons { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pool-row .icons { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .pool-row .icons span { position: relative; }
   .pool-row .icons img { width: 28px; height: 28px; border-radius: 4px; display: block; }
   .pool-row .icons small { position: absolute; right: 0; bottom: 0; background: rgba(0,0,0,.8); font-size: 10px; padding: 0 2px; border-radius: 2px; }
@@ -406,7 +409,7 @@
 </head>
 <body>
 <header>
-  <h1>Fearless Draft Planner</h1>
+  <h1><button type="button" id="home" title="메인 화면으로" data-en-title="Go to the main screen">Fearless Draft Planner</button></h1>
   <nav role="tablist">
     <button role="tab" aria-selected="true" data-view="draft" data-en="Draft">드래프트</button>
     <button role="tab" aria-selected="false" data-view="teams" data-en="Teams & players">팀·선수</button>
@@ -574,6 +577,7 @@ applyStaticLang();
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
   if (b.dataset.lang === LANG) return;
   localStorage.setItem("fdp-lang", b.dataset.lang);
+  sessionStorage.setItem("fdp-keep", "1");   // the reload is only for the language: stay where we are
   document.documentElement.lang = b.dataset.lang;
   location.reload();
 }));
@@ -707,10 +711,16 @@ async function renderLobby(d) {
         n ? logo(n) : el("span", { class: "logo", text: "+", "aria-hidden": true }),
         el("span", {}, el("span", { class: "side", text: sideKo(s) }), el("b", { text: n || t("팀을 골라 주세요", "Choose a team") }),
           tm ? el("span", { class: "muted", text: Object.values(tm.roster).join(" · ") }) : null)); };
+    const busy = progress({ draft, history: series.history }), old = busy ? null : saved(LAST);
+    const oldTeam = (s) => old.draft.teams[s] || sideKo(s), step = progress(old) && old.draft.actions.length;
     fill($("lobby"),
+      progress(old) ? el("div", { class: "lob-last" }, el("span", {}, el("b", { text: t("지난 밴픽 · ", "Last draft · ") }), `${oldTeam("blue")} vs ${oldTeam("red")} · `
+          + t(`${old.game || 1}세트 `, `game ${old.game || 1}, `) + (step === 20 ? t("밴픽 완료", "draft complete") : t(`${step}/20 진행`, `${step}/20 done`))),
+        el("button", { type: "button", id: "resume", text: t("이어서 하기", "Continue"), on: { click: () => { restore(LAST); localStorage.removeItem(LAST); draft.begun = true; lobbySide = null; update(); } } })) : null,
       el("div", { class: "lob-head" }, el("h2", { text: t("오늘의 대진", "Today's matchup") }),
         seg(t("시리즈 방식", "Series format"), [["3", t("3판 2선승", "Best of 3")], ["5", t("5판 3선승", "Best of 5")]], $("best-of").value, (v) => ($("best-of").value = v)),
         seg(t("먼저 밴픽하는 팀", "Team that drafts first"), [["blue", t("블루 선픽", "Blue first"), "blue"], ["red", t("레드 선픽", "Red first"), "red"]], draft.first, (v) => (draft.first = v)),
+        busy ? el("button", { type: "button", text: t("새로 시작", "Start over"), title: t("지금 시리즈는 '이어서 하기'로 다시 열 수 있어요", "You can reopen this series with Continue"), on: { click: newSeries } }) : null,
         both ? el("button", { type: "button", text: t("진영 바꾸기 ⇄", "Swap sides ⇄"), disabled: draft.actions.length > 0, on: { click: () => $("swap").click() } }) : null),
       el("div", { class: "lob-vs" }, card("blue"),
         el("div", { class: "lob-mid" }, el("span", { class: "versus", text: "VS" }),
@@ -729,10 +739,14 @@ async function renderLobby(d) {
   try { aims = await Promise.all(["blue", "red"].map((s) => (!draft.actions.length && s === draft.first ? d : api("/api/draft", { ...fresh, first: s })))); }
   catch (e) { if ($("brief")) $("brief").textContent = e.message; return; }
   if (d !== last || !$("brief")) return;   // teams changed or the draft began meanwhile
-  const mains = (s, pos) => ((d.pools[s] || []).find((x) => x.pos === pos) || { open: [] }).open.filter((o) => o.games >= META.comfort_min).slice(0, 3);
-  const half = (s, x) => el("div", { class: s === "red" ? "r" : "" }, el("b", { text: x[s] }), el("span", { class: "imgs" }, mains(s, x.pos).map((o) =>
-    el("img", { src: img(o.key), alt: ko(o.key), title: t(`${ko(o.key)} 대회 ${o.games}판 ${o.wins}승`, `${ko(o.key)} · ${nG(o.games, "pro game")}, ${o.wins} won`) }))),
-    mains(s, x.pos).length ? null : el("span", { class: "imgs muted", text: t("대회 기록 적음", "few pro games") }));
+  const row = (s, pos) => (d.pools[s] || []).find((x) => x.pos === pos) || { open: [], solo: [] };
+  const mains = (s, pos) => row(s, pos).open.filter((o) => o.games >= META.comfort_min).slice(0, 3);
+  // No main champion in pro games (a rookie): their solo queue champions, labelled as such.
+  const soloMains = (s, pos) => { const top = row(s, pos).solo.slice(0, 3);
+    return top.length ? el("span", { class: "imgs solo" }, el("small", { class: "muted", text: t("솔로랭크", "Solo queue") }), top.map((o) =>
+      el("img", { src: img(o.key), alt: ko(o.key), title: ko(o.key) + soloTxt([o.games, o.wins]) }))) : el("span", { class: "imgs muted", text: t("대회 기록 적음", "few pro games") }); };
+  const half = (s, x) => el("div", { class: s === "red" ? "r" : "" }, el("b", { text: x[s] }), !mains(s, x.pos).length ? soloMains(s, x.pos) : el("span", { class: "imgs" }, mains(s, x.pos).map((o) =>
+    el("img", { src: img(o.key), alt: ko(o.key), title: t(`${ko(o.key)} 대회 ${o.games}판 ${o.wins}승`, `${ko(o.key)} · ${nG(o.games, "pro game")}, ${o.wins} won`) }))));
   fill($("brief"),
     el("section", {}, el("h3", { text: t("라인별 맞대결 · 선수 주력 챔피언", "Lane by lane · record and main champions") }),
       (d.duels || []).map((x) => el("div", { class: "duel" }, half("blue", x),
@@ -779,10 +793,12 @@ function renderTeam(side, st, roles) {
   const canUse = next && (next.action === "pick" ? mine : !mine);
   fill($("team-" + side), ...META.positions.map((p) => {
     const key = at[p], r = pool[p];
+    // Main champions in pro games; a rookie without any shows their solo queue ones, labelled.
+    const pro = r ? r.open.filter((o) => o.games >= META.comfort_min) : [], solo = r && !pro.length && r.solo.length > 0;
     if (!key) return el("div", { class: "slot empty" + (mine && next.action === "pick" ? " now" : "") },
-      el("div", { class: "slot-txt" }, el("span", { class: "lane", text: posKo(p) }), r ? el("span", { class: "player", text: r.player }) : null),
-      r ? el("div", { class: "mains" }, r.open.filter((o) => o.games >= META.comfort_min).slice(0, 3).map((o) => {
-        const rec = t(`${ko(o.key)} 대회 ${o.games}판 승률 ${Math.round((o.wins / o.games) * 100)}%`, `${ko(o.key)} ${nG(o.games, "pro game")}, ${Math.round((o.wins / o.games) * 100)}% won`);
+      el("div", { class: "slot-txt" }, el("span", { class: "lane", text: posKo(p) + (solo ? t(" · 솔로랭크 기록", " · solo queue") : "") }), r ? el("span", { class: "player", text: r.player }) : null),
+      r ? el("div", { class: "mains" }, (solo ? r.solo : pro).slice(0, 3).map((o) => {
+        const rec = solo ? ko(o.key) + soloTxt([o.games, o.wins]) : t(`${ko(o.key)} 대회 ${o.games}판 승률 ${Math.round((o.wins / o.games) * 100)}%`, `${ko(o.key)} ${nG(o.games, "pro game")}, ${Math.round((o.wins / o.games) * 100)}% won`);
         return el("button", { type: "button", disabled: !canUse, title: rec + (!canUse ? "" : mine ? t(" · 누르면 픽", " · click to pick") : t(" · 누르면 밴", " · click to ban")),
           on: { click: () => choose(o.key) } }, champImg(o.key));
       })) : null);
@@ -854,6 +870,9 @@ function poolPanel(side) {
               + (thin(r) ? t(` · 남은 세트(최대 ${left})보다 적어요`, ` · fewer than the ${left} games that may be left`) : "") })),
       el("div", { class: "icons" },
         r.open.map((o) => el("span", { title: t(`${ko(o.key)} 프로 ${o.games}판 · 최근 6개월 ${o.recent || 0}판`, `${ko(o.key)} ${nG(o.games, "pro game")} · ${o.recent || 0} in the last 6 months`) }, champImg(o.key), el("small", { text: o.games }))),
+        // Fewer than three main champions in pro games: what they play in solo queue, after a label.
+        r.solo.length && r.open.filter((o) => o.games >= META.comfort_min).length < 3 ? [el("span", { class: "muted", text: t("솔로랭크", "Solo queue") }),
+          ...r.solo.map((o) => el("span", { title: ko(o.key) + soloTxt([o.games, o.wins]) }, champImg(o.key), el("small", { text: o.games })))] : null,
         r.comfort_gone.map((o) => { const u = used[o.key];
           return el("span", { class: "gone", title: u ? t(`${ko(o.key)}: ${u.game}세트 ${u.team} 픽으로 잠김 (이 선수 프로 ${o.games}판)`, `${ko(o.key)}: used by ${u.team} in game ${u.game}, locked (${nG(o.games, "pro game")} for this player)`)
               : t(`${ko(o.key)}: 피어리스로 잠김 (프로 ${o.games}판)`, `${ko(o.key)}: locked by Fearless (${nG(o.games, "pro game")})`) },
@@ -2178,6 +2197,8 @@ function showView(name) {
 }
 
 async function init() {
+  const keep = META || sessionStorage.getItem("fdp-keep");   // a rebuild or a language switch, not a fresh visit
+  sessionStorage.removeItem("fdp-keep");
   META = await api("/api/meta");
   byKey = {}; byName = {};
   META.champions.forEach((c) => { byKey[c.key] = c; [c.key, c.ko, c.en].forEach((n) => (byName[norm(n)] = c.key)); });
@@ -2189,15 +2210,20 @@ async function init() {
   fill($("role-filter"), ...[null, ...META.positions].map((p) => el("button", { type: "button", "aria-pressed": p === roleFilter,
     text: p ? posKo(p) : t("전체", "All"), class: "opt", on: { click: (e) => { roleFilter = p;
       e.target.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.target)); renderGrid(); } } })));
-  restore();
+  if (keep) restore();
+  else if (progress(saved(SAVE))) localStorage.setItem(LAST, localStorage.getItem(SAVE));
   renderStatus(); renderGrid(); openTeam(""); update();
 }
 
 // A refresh or a closed tab at the venue must not lose the series: the draft is saved after every change.
-const SAVE = "fdp-series";
-function restore() {
-  let s;
-  try { s = JSON.parse(localStorage.getItem(SAVE)); } catch { return; }
+// Every visit opens on an empty matchup screen; a series with bans or picks waits in LAST behind the "continue" button.
+// series progress
+const SAVE = "fdp-series", LAST = "fdp-last";
+const saved = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const progress = (s) => !!(s && s.draft && ((s.draft.actions || []).length || (s.history || []).length));
+// end series progress
+function restore(key = SAVE) {
+  const s = saved(key);
   if (!s || !s.draft) return;
   const known = (k) => byKey[k];
   Object.assign(draft, s.draft, { actions: (s.draft.actions || []).filter(known), locked: (s.draft.locked || []).filter(known) });
@@ -2232,6 +2258,7 @@ $("undo").addEventListener("click", () => {
 });
 $("auto-level").value = localStorage.getItem("fdp-auto-level") || "real";
 $("auto-level").addEventListener("change", (e) => { localStorage.setItem("fdp-auto-level", e.target.value); update(); });
+$("home").addEventListener("click", () => { showView("draft"); $("to-lobby").click(); });
 $("to-lobby").addEventListener("click", () => { draft.begun = false; lobbySide = null; update(); scrollTo(0, 0); });
 $("sim-run").addEventListener("click", runSim);
 $("flow-run").addEventListener("click", runFlow);
@@ -2281,17 +2308,13 @@ $("copy").addEventListener("click", async (e) => {
   catch { e.target.textContent = t("복사 실패", "Copy failed"); }
   setTimeout(() => (e.target.textContent = t("요약 복사", "Copy summary")), 1500);
 });
-let resetArmed = 0;
-$("reset").addEventListener("click", (e) => {
-  if (Date.now() - resetArmed > 3000) {   // one stray click must not wipe a live series
-    resetArmed = Date.now(); e.target.textContent = t("한 번 더 누르면 초기화", "Click again to reset");
-    setTimeout(() => { if (Date.now() - resetArmed >= 3000) e.target.textContent = t("새 시리즈", "New series"); }, 3000);
-    return;
-  }
-  resetArmed = 0; e.target.textContent = t("새 시리즈", "New series");
-  draft.actions = []; draft.roles = { blue: {}, red: {} }; draft.locked = []; draft.goals = { blue: "", red: "" }; draft.subs = { blue: {}, red: {} }; game = 1;
-  series.wins = {}; series.history = []; draft.begun = false; lobbySide = null; update();
-});
+// A fresh matchup screen. The series so far moves to the "continue" slot, so nothing is lost by one click.
+function newSeries() {
+  if (progress({ draft, history: series.history })) localStorage.setItem(LAST, localStorage.getItem(SAVE));
+  Object.assign(draft, { actions: [], roles: { blue: {}, red: {} }, locked: [], teams: { blue: "", red: "" }, goals: { blue: "", red: "" }, subs: { blue: {}, red: {} }, begun: false });
+  game = 1; series.wins = {}; series.history = []; lobbySide = null; update(); scrollTo(0, 0);
+}
+$("reset").addEventListener("click", newSeries);
 function recordWin(side) {
   series.wins[tag(side)] = (series.wins[tag(side)] || 0) + 1;
   const st = last.state;

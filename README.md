@@ -134,9 +134,12 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   moments, each team's habits in words and an optional layer of where each team got its kills.
 - **Players' solo queue habits**: player cards show champion mastery (all-time points: old mains recent games miss)
   and, per champion, the usual first item, boots and skill order of their last 30 ranked games.
+- **Rookies**: a player with no main champion in the pro data (new to LCS, or from a league GRID does not cover) shows
+  their most played recent solo queue champions instead, labelled as solo queue. They are information for the coach; the
+  win chance still treats the player as unproven.
 - **Champion lists**: role filters follow where pros play a champion (10%+ of its pro games, solo queue 20%+ when it
   has under 10 pro games), and the draft's full list has its own search box.
-- **Matchup screen**: the draft tab opens on team choice by logo, series format and first selection. With both teams
+- **Matchup screen** (main screen; click the title to return): the draft tab opens on team choice by logo, series format and first selection. With both teams
   set it shows the briefing: each lane's two players with their record against each other, gold at 15 and main
   champions; past meetings, win chance before the draft on either side, lopsided lanes (5+ meetings), early habits;
   and three ban targets for each team. "Start the draft" opens the pick screen; "Matchup & briefing" returns to it.
@@ -199,7 +202,8 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   team's record, its record on blue and red side, every player's pro and solo record, champion counters and pro head-to-heads with 95% intervals,
   and each champion's pro positions. On an all-new roster the team's objective habits are hidden (they belonged to
   other players); the jungle start still shows, since it follows the player. Rates from fewer than 3 games show the count only.
-- **At the venue**: the series is saved in the browser and survives a refresh, `/` jumps to the champion box (Korean initials like ㅇㅈㄹ or an unambiguous start like "ori" work),
+- **At the venue**: every visit or refresh opens on the empty matchup screen; the series so far is saved in the browser and
+  comes back with "Continue" (one series is kept). `/` jumps to the champion box (Korean initials like ㅇㅈㄹ or an unambiguous start like "ori" work),
   Ctrl+Z undoes, "요약 복사" copies a plain-text summary for the staff chat, champion icons are served from
   `cache/img` so the board works offline. 한국어 / English follows the browser on the first visit, with a switch in the header (all text, including the game
   plan and skill advice).
@@ -377,6 +381,9 @@ weight gave the best log loss on validation (0.6412) and test (0.6043), so it st
 - Game plan text, run on 300 real pro drafts (Korean and English) and checked for lines that contradict each other:
   an engage comp told to avoid fights, "avoid early fights" next to a favoured early game, head-on advice for a poke
   comp. Each case found was fixed and is now a unit test.
+- North American weight. Counting LCS and LTA North games 0.5, 1.5, 2 or 3 times in the pro champion records and scoring
+  on held-out North American games only (129 validation, 147 test): validation log loss 0.6517, 0.6513, 0.6512 and 0.6514
+  against 0.6514 at equal weight, test 0.5989, 0.6000, 0.6007 and 0.6022 against 0.5994. No gain, so all leagues count alike.
 - Laning line in the game plan (solo queue share of games with a big lead after laning), checked against pro gold
   at 15 minutes in 177 pro matchups with 8+ GRID games: leaning almost fully on each champion's overall laning
   rate agrees best (weighted correlation 0.30 with raw matchup rates, 0.45 at a prior of 1,000 games; the side

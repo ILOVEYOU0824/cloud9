@@ -80,6 +80,18 @@ class WebTest(unittest.TestCase):
         self.assertEqual(them, "They still need JUNGLE (Blaber).")   # a role the coach fixed by hand wins over the detected one
         self.assertEqual(us, "They still need JUNGLE.")
 
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_only_a_series_with_bans_picks_or_games_is_offered_to_continue(self):
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = h.split('// series progress')[1].split('// end series progress')[0];"
+                 "const store = {bad: '{', teams: '{\"draft\":{\"teams\":{\"blue\":\"T1\"},\"actions\":[]}}',"
+                 " mid: '{\"draft\":{\"actions\":[\"Vi\"]}}', next: '{\"draft\":{\"actions\":[]},\"history\":[{}]}'};"
+                 "const f = new Function('localStorage', code + 'return (k) => progress(saved(k));')({getItem: (k) => store[k] ?? null});"
+                 "console.log(JSON.stringify(['none', 'bad', 'teams', 'mid', 'next'].map(f)));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), "[false,false,false,true,true]")
+
     def test_summary_copy_guards_a_partial_plan(self):
         # Mid-draft the plan holds only the matchup matrix: "Copy summary" used to throw on plan.blue.lanes.
         page = PAGE.read_text(encoding="utf-8")

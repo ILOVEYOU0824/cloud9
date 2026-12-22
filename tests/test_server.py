@@ -402,7 +402,8 @@ class LeagueTest(unittest.TestCase):
         self.assertFalse(PLACEHOLDER.fullmatch("Tester"))
 
     def test_pool_view_lists_recent_champions_first(self):
-        from riot.server import pool_view
+        from unittest import mock
+        from riot.server import State, pool_view
         roster = {"MIDDLE": {"player": "M", "champs": {"Old": 20, "New": 3, "Gone": 9}, "recent": {"New": 3, "Gone": 2}}}
         row = pool_view(roster, taken={"Gone"}, locked={"Gone"})[0]
         self.assertEqual([o["key"] for o in row["open"]], ["New", "Old"])
@@ -410,6 +411,9 @@ class LeagueTest(unittest.TestCase):
         self.assertEqual([o["key"] for o in row["comfort_gone"]], ["Gone"])
         won = pool_view(roster, set(), set(), {"M": {"teams": {"A": {"New": [2, 1]}, "B": {"New": [1, 1]}}}})[0]["open"][0]
         self.assertEqual((won["key"], won["wins"]), ("New", 2))   # wins on every team they played for
+        # solo queue champions for a thin pro record: most played first, one-offs and taken champions left out
+        with mock.patch.object(State, "solo", {"M": {"champs": {"A": [3, 1, 0, 0, 0], "B": [9, 5, 0, 0, 0], "C": [2, 2, 0, 0, 0], "Gone": [9, 9, 0, 0, 0]}}}):
+            self.assertEqual(pool_view(roster, {"Gone"}, set())[0]["solo"], [{"key": "B", "games": 9, "wins": 5}, {"key": "A", "games": 3, "wins": 1}])
         # with the age-weighted pool: a champion played lately ranks above one played more often months ago
         roster["MIDDLE"].update(champs={"Old": 20, "New": 3, "Lately": 2}, recent={"New": 3, "Lately": 2}, pool={"New": 0.4, "Lately": 1.5})
         self.assertEqual([o["key"] for o in pool_view(roster, set(), set())[0]["open"]], ["Lately", "New", "Old"])

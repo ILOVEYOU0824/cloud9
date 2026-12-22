@@ -780,6 +780,9 @@ def comp_view(mine, theirs, goal, chosen):
             "warnings": comp.warnings(mine, theirs)}
 
 
+SOLO_MIN = 3   # recent solo queue games on a champion before it is listed for a player
+
+
 def pool_view(roster, taken, locked, record=None):
     """Per player: champions still open to them (with pro wins from record), and comfort picks Fearless has already taken away."""
     out = []
@@ -796,6 +799,10 @@ def pool_view(roster, taken, locked, record=None):
         now_first = sorted(ranked, key=lambda kv: (-lean.get(kv[0], 0), -recent.get(kv[0], 0), -kv[1]))
         out.append({"pos": pos, "player": r["player"], "no_record": not r["champs"],   # e.g. from LPL: not in GRID
                     "open": [{"key": c, "games": g, "wins": wins(c), "recent": recent.get(c, 0)} for c, g in now_first if c not in taken][:6],
+                    # Shown where the pro record is thin (rookies); the win model does not use it.
+                    "solo": [{"key": c, "games": g[0], "wins": g[1]}
+                             for c, g in sorted(State.solo.get(r["player"], {}).get("champs", {}).items(), key=lambda kv: -kv[1][0])
+                             if g[0] >= SOLO_MIN and c not in taken][:4],
                     "comfort_left": sum(1 for c, g in ranked if g >= M.COMFORT_MIN and c not in taken),
                     "comfort_gone": [{"key": c, "games": g} for c, g in ranked if g >= M.COMFORT_MIN and c in locked]})
     return out
