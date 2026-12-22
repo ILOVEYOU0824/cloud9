@@ -32,10 +32,9 @@
   button:disabled { opacity: .4; cursor: default; }
   button:focus-visible, input:focus-visible, select:focus-visible, tr:focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 2px; }
   nav { display: flex; gap: 24px; align-self: stretch; }
-  nav button { background: none; border: none; border-radius: 0; padding: 0; min-height: 44px; color: var(--muted);
-               box-shadow: inset 0 -2px 0 transparent; }
-  nav button:hover:not(:disabled) { background: none; color: var(--text2); }
-  nav button[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
+  nav button { background: none; border: solid transparent; border-width: 2px 0; border-radius: 0; padding: 0; min-height: 44px; color: var(--muted); }
+  nav button:hover:not(:disabled) { background: none; border-color: transparent; color: var(--text2); }
+  nav button[aria-selected="true"]:not(:disabled) { color: var(--text); border-bottom-color: var(--text); }
   main { padding: 0 24px 32px; max-width: 1600px; }
   .view { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
   #draft { padding: 16px; }
@@ -1074,7 +1073,8 @@ function glanceBox(p, win, names) {
 // Finished draft at a glance: every lane's matchup with its first piece of advice.
 function laneSum(lanes, us, them) {
   const id = (c) => c.identity || t("뚜렷하지 않은 조합", "no clear identity");
-  return el("table", { class: "lane-sum" }, el("caption", { text: t(`라인별 대진 · 우리 ${id(us)} vs 상대 ${id(them)}`, `Lane matchups · us: ${id(us)} vs them: ${id(them)}`) }),
+  return el("table", { class: "lane-sum" }, el("caption", { text: t(`라인별 대진 · 우리 ${id(us)} vs 상대 ${id(them)} · 숫자는 게임 승률, 라인 설명은 라인전 기준`,
+    `Lane matchups · us: ${id(us)} vs them: ${id(them)} · number: game win rate, lane notes: laning`) }),
     el("tbody", {}, lanes.map((l) => el("tr", {}, el("td", { class: "muted", text: posKo(l.pos) }), el("td", {}, champImg(l.mine), ko(l.mine)),
       el("td", { class: "num " + tone(l.win), title: t("이 맞대결에서 우리 챔피언이 게임을 이긴 비율 (솔로랭크 기준)", "How often our champion wins the game in this matchup (solo queue)"), text: pct(l.win) }),
       el("td", {}, champImg(l.theirs), ko(l.theirs)), el("td", { class: "muted", text: l.notes[0] || "" })))));

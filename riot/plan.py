@@ -261,8 +261,8 @@ LANE_TEXT = {
                      "Just avoid falling behind early. Let the wave come to you and ward ahead of jungle ganks."),
     ("팽팽", "even"): ("실력 싸움이에요. 양 팀 정글 위치에 맞춰 웨이브를 밀지 당길지 정하세요.",
                      "A skill matchup. Push or freeze based on where both junglers are."),
-    ("불리", "early"): ("불리한 매치업이지만 우리가 초반에 상대적으로 강해요. 정글 지원으로 초반에 흐름을 바꾸거나, 어려우면 라인 스왑을 고려하세요.",
-                      "A losing matchup, but we are relatively stronger early. Use early jungle help to flip it, "
+    ("불리", "early"): ("라인전은 밀리기 쉽지만 게임이 빨리 끝날수록 우리에게 유리해요. 정글 지원으로 초반에 흐름을 바꾸거나, 어려우면 라인 스왑을 고려하세요.",
+                      "This lane tends to go against us, but shorter games favor us. Use early jungle help to flip it, "
                       "or consider a lane swap."),
     ("불리", "late"): ("라인전은 버티는 게 목표예요. 포탑 가까이서 CS를 받고 상대가 로밍하면 바로 핑을 찍으세요. 후반에 역전할 수 있어요.",
                      "Survive the lane. Farm near your tower and ping as soon as they roam. You outscale them later."),
