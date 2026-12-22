@@ -137,6 +137,12 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
 - **Rookies**: a player with no main champion in the pro data (new to LCS, or from a league GRID does not cover) shows
   their most played recent solo queue champions instead, labelled as solo queue. They are information for the coach; the
   win chance still treats the player as unproven.
+- **Check on real games** (`/api/proof`, `riot/proof.py`): the 255 held-out pro games with the model's call for each, how
+  often its favourites really won, and a step-by-step replay: the real ban or pick, our top five at that moment and the
+  win chance after it. The model behind it is the one the published test score comes from (built only from the older 85%
+  of pro games), and each replay counts only what was known before that game: player pools, bans faced, league meta,
+  the series so far. The last step equals the published prediction for that game (tested). Two games have incomplete draft
+  records and show the final call only.
 - **Champion lists**: role filters follow where pros play a champion (10%+ of its pro games, solo queue 20%+ when it
   has under 10 pro games), and the draft's full list has its own search box.
 - **Matchup screen** (main screen; click the title to return): the draft tab opens on team choice by logo, series format and first selection. With both teams
@@ -212,6 +218,10 @@ Held-out pro games (last 15%, never used for fitting): 69.4% of winners called, 
 History on the same games: 68.2-68.6% / 0.604 with the comfort term, 70.6% / 0.604 without it, then 69.0% / 0.602
 after bigger Elo steps for new players (decided on validation log loss; it cost about 4 correct calls), then
 69.4% / 0.601 once pro games take their lanes from the players' usual positions (see the roles bullet below).
+How sure it was against what happened (same 255 games, the favourite's side): given 50-60% won 57% (93 games), 60-70% won
+75% (85), 70-80% won 77% (60), 80-90% won 82% (17). In the replays 1,528 of 2,530 real bans (60.4%) and 942 of 2,530
+real picks (37.2%) were in our top five at that step. The ranking weights were tuned on earlier validation games, but the
+test games were looked at while comparing ideas, so read these as a fair check, not a blind trial.
 The test games run from 2026-04-05 to 2026-10-13: 147 LCS games (70.1%, log loss 0.599) and 108 LEC games (68.5%,
 0.603). GRID's LCK data ends in 2025, so no LCK game is in the test set.
 Most of that is team strength, not the draft: side and team strength alone, before any pick, called 70.6% of the

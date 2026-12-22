@@ -19,8 +19,17 @@ draft (first selection, two ban phases, Fearless locks across a Bo3/Bo5), and at
 picks or bans for Cloud9 with a live win chance, the opponent's likely next choice, and the evidence behind each
 number. After the draft it writes a game plan: lane-by-lane skill matchups, teamfight focus and timing.
 
+**What sets it apart: you can check it.** A win chance on a screen is easy to show and hard to trust. This app has a
+page where a coach (or a judge) picks any of 255 real 2026 games kept out of training and replays the draft ban by
+ban: the real choice, what the app would have advised knowing only what was known that day, and how the win chance
+moved, ending on the real result. The games it got wrong are in the list too.
+
 ## What a coach gets
 
+- **Check on real games**: 255 held-out pro games (2026-04-05 to 2026-10-13) with the model's call for each, filters
+  for team and for right or wrong calls, and a step-by-step replay of 253 of them (two have incomplete draft records).
+  When the model gave a side 60-70%, it won 75% of those games (85 games); 70-80%: 77% (60); 80-90%: 82% (17).
+  Over all replays 60% of the real bans and 37% of the real picks were in the app's top five at that step.
 - **Live draft win chance** that moves with every pick and ban, plus the series win chance for Bo3/Bo5. Beside it,
   the chance before the draft (side and team strength only), so the coach sees how much the draft itself has moved
   it; every recommended pick or ban shows its own change against the current chance.
@@ -90,7 +99,7 @@ number. After the draft it writes a game plan: lane-by-lane skill matchups, team
    games were never used for fitting. Held-out accuracy: 69.4% of winners called (LCS games alone: 70.1% of 147; log loss 0.601; 70.6% / 0.604 before the new-player Elo step, which
    validation preferred; side-only
    baseline 0.690). The percentages mean what they say: when the model made one side a 60–70% favourite, that side
-   won 71% of those games (58 games); 70–80%: 74% (39 games); 80–90%: 89% (9 games). The series win chance
+   won 75% of those games (85 games); 70–80%: 77% (60 games); 80–90%: 82% (17 games). The series win chance
    called the winner of 77% of 92 held-out Bo3/Bo5 series before game 1. Calibration table and the
    ideas that failed are in the README. Honest limit: most of the accuracy comes from team strength. Side and
    strength alone, before any pick, called 70.6% of the test games (log loss 0.606); the full draft only lowers log
@@ -140,18 +149,19 @@ No Riot API key and no account needed. With Python 3.11+:
 Solo queue statistics ship as an aggregate summary (`riot/solo_snapshot.json.gz`), so the build does not need
 the Riot API. The GRID data is not hosted anywhere by this project, as its license requires.
 
-## Demo video script (about 3 minutes)
+## Demo video script (under 3 minutes)
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00–0:15 | Header, then the empty draft board | "Fearless Draft Planner: a draft room for Cloud9's League coaches, built on GRID pro data and Riot solo queue data." |
-| 0:15–0:40 | Choose Cloud9 Kia and Team Liquid by logo; stay on the briefing, then "Start the draft" | "Pick the teams and the series format. The win chance already includes both teams' strength from player Elo. The briefing shows how each of our players has done against their opponent: Loki 3-10 against Quid, with K/D/A and gold at 15." |
-| 0:40–1:20 | Go through the first ban phase; open "Why these three" and "likely choices" | "Each step ranks bans by the opponent's win chance with the champion, how often pros play it lately and whether it fits a lane they still need. Below, the five champions Liquid most likely takes next, and which of our players each of their bans would hit. From game 2 on, bans lean to what each team banned earlier in the series." |
-| 1:20–1:55 | Pick phase: point at the top card's reply line and the Fearless line | "Picks are ranked by the win chance left after their best counter-pick, with how far each one moves our chance from now. The card also says when a champion is our player's comfort pick, gone for later games once used, or theirs, which we would take away." |
-| 1:55–2:15 | Finish the draft; point at the key points, then open the full game plan | "When the draft ends: lane matchups with the skills that decide them, how far ahead pros in this exact matchup are at 15 minutes, the ultimate to wait for, and when this composition is strongest." |
-| 2:15–2:35 | Record a blue win, game 2 opens with ten champions locked | "Recording a winner locks that game's picks for the rest of the series and updates the series win chance." |
-| 2:35–2:55 | Teams tab: Liquid, "How to beat them", the game 1 vs games 3–5 table, the macro card | "The team page opens with the few things that stand out, then how their draft shifts in games 3 to 5, where their jungler starts on blue side, how often they take first tower and how long their wins take." |
-| 2:55–3:00 | README validation table | "Every number is checked on held-out pro games: 69% of winners called, and tested ideas that didn't help are listed too." |
+| 0:00–0:15 | "Check on real games": Cloud9's latest game, before the draft | "Any tool can show a win chance. The question is whether a coach can trust it. This is Fearless Draft Planner, and it lets you check." |
+| 0:15–0:45 | Press Play; stop on a pick that was in the top five and on one that was not; "Show result" | "This is a real Cloud9 game the model was not trained on. At each step you see the real choice, what we would have advised with only what was known that day, and how the win chance moved. Then the real result." |
+| 0:45–1:00 | Scroll up to the bars; then filter "Wrong" | "Across 255 games, sides we gave 70 to 80 percent won 77 percent. The misses are listed too. Most of the result is team strength, so we use the draft numbers to choose between options, not to call winners." |
+| 1:00–1:20 | Draft tab: choose Cloud9 Kia and Team Liquid by logo; stay on the briefing, then "Start the draft" | "Now today's match. The briefing shows how each player has done against their opponent, their main champions and the bans to consider." |
+| 1:20–1:45 | First ban phase; open "Why these three" and "likely choices" | "Bans follow what this opponent's players play and get banned against them. Below, the five champions they most likely take next." |
+| 1:45–2:10 | Pick phase: the top card's reply line and the Fearless line | "Picks are ranked by the win chance left after their best counter-pick. The card says when a pick uses up our player's comfort champion for the rest of the series, or takes theirs." |
+| 2:10–2:30 | Finish the draft with the auto opponent, open the game plan, then the map preview | "The computer can draft like the opponent, so a coach can practise. After the draft: lane matchups, the ultimate to wait for, and the usual flow of the game." |
+| 2:30–2:50 | Record a win; game 2 opens with ten champions locked and each player's remaining champions | "Fearless is about the whole series: used champions lock, and you see what each player has left." |
+| 2:50–2:58 | README: the list of rejected ideas | "Ideas that did not hold up are listed with their numbers. Built in PyCharm on official GRID data." |
 
 ## AI workflow case study (draft for the optional bonus)
 

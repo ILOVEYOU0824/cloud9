@@ -16,7 +16,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from riot import builds, comp, ddragon, flow, i18n, plan, pro_solo, skills, spells
+from riot import builds, comp, ddragon, flow, i18n, plan, pro_solo, proof, skills, spells
 from riot import model as M
 from riot.i18n import t
 
@@ -815,6 +815,12 @@ def carried(saved, name, roster):
                for r in roster.values())
 
 
+def proof_page(game):
+    """The held-out games with the model's prediction for each, or one of them replayed step by step."""
+    model, saved, _ = State.need_model()
+    return proof.replay(model, saved, game) if game else proof.summary(saved)
+
+
 def team_page(name):
     _, saved, _ = State.need_model()
     teams = saved.get("pro", {}).get("teams", {})
@@ -1021,6 +1027,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, (WEB / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/meta":
             self.handle_api(meta)
+        elif url.path == "/api/proof":
+            self.handle_api(lambda: proof_page(q.get("game")))
         elif url.path == "/api/team":
             self.handle_api(lambda: team_page(q.get("name", "")))
         elif url.path == "/api/champ":

@@ -122,6 +122,27 @@
   .tiles .tile:disabled img { filter: grayscale(1) brightness(.5); }
   .phase { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--text2); } .phase b { color: var(--accent); font-weight: 600; margin-right: 4px; }
   .rec-talk { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--text2); min-height: 40px; } .rec-talk b { color: var(--text); font-weight: 600; }
+  /* Check on real games. */
+  .pf-head h2 { font-size: 20px; font-weight: 600; color: var(--text); margin: 0 0 4px; } .pf-head p { margin: 0 0 16px; color: var(--text2); max-width: 72ch; line-height: 1.6; }
+  .pf-sum { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-bottom: 16px; } .pf-sum section, .pf-list, #pf-game { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+  .pf-sum h3 { font-size: 15px; font-weight: 600; margin: 0 0 12px; } .pf-sum p { margin: 12px 0 0; line-height: 1.6; }
+  .pf-bar { display: grid; grid-template-columns: 64px minmax(0, 1fr) 40px 64px; gap: 12px; align-items: center; min-height: 28px; } .pf-bar b { font-weight: 600; text-align: right; }
+  .pf-bar .track { position: relative; height: 12px; background: var(--raised); border-radius: 4px; } .pf-bar i { display: block; height: 100%; background: var(--blue-ink); border-radius: 0 4px 4px 0; } .pf-bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--bg); }
+  .pf-nums { display: flex; gap: 32px; } .pf-nums .stat b { font-size: 28px; }
+  .pf-main { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; } .pf-list .filters { flex-wrap: wrap; } .pf-list select { flex: 1 1 100%; }
+  #pf-games { display: grid; gap: 4px; max-height: 600px; overflow: auto; } #pf-games button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; text-align: left; padding: 8px 12px; background: none; font-size: 12px; } #pf-games b { grid-column: 1 / -1; font-size: 14px; font-weight: 600; }
+  #pf-games button > :first-child { grid-column: 1 / -1; } #pf-games button[aria-pressed="true"] { background: var(--raised); border-color: var(--line2); }
+  .pf-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: center; text-align: center; } .pf-team { display: flex; align-items: center; gap: 12px; text-align: left; } .pf-team.red { flex-direction: row-reverse; text-align: right; } .pf-team b { display: block; font-size: 18px; font-weight: 600; }
+  .pf-team .side { font-size: 12px; color: var(--blue-ink); } .pf-team.red .side { color: var(--red-ink); } .pf-team .logo { width: 48px; height: 48px; flex-shrink: 0; }
+  .pf-win { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 12px 0; } .pf-win b { font-size: 20px; font-weight: 600; }
+  .pf-board { display: flex; justify-content: space-between; gap: 16px; } .pf-board > div { display: grid; gap: 8px; } .pf-board .red .pf-row { justify-content: flex-end; }
+  .pf-row { display: flex; gap: 4px; flex-wrap: wrap; } .pf-row > * { border-radius: 8px; background: var(--raised); display: block; } .pf-row .ban { width: 28px; height: 28px; } .pf-row img.ban { filter: grayscale(.7); } .pf-row .pick { width: 48px; height: 48px; } .pf-row .top { width: 40px; height: 40px; } .pf-row .now { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .pf-step { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) auto; gap: 16px; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); min-height: 112px; } .pf-step p { margin: 8px 0 0; font-size: 13px; } .pf-step > p { grid-column: 1 / -1; font-size: 14px; line-height: 1.6; }
+  .pf-step .real { display: flex; gap: 12px; align-items: center; } .pf-step .real img { width: 64px; height: 64px; border-radius: 12px; } .pf-step .real b { display: block; font-size: 18px; font-weight: 600; } .pf-step .stat { text-align: right; }
+  .pf-chart { display: block; width: 100%; margin: 8px 0 0; } .pf-chart text { font-size: 11px; fill: var(--muted); } .pf-chart .grid { stroke: var(--line); } .pf-chart .mid { stroke: var(--line2); } .pf-chart .line { fill: none; stroke: var(--blue-ink); stroke-width: 2; stroke-linejoin: round; } .pf-chart .dot { fill: var(--blue-ink); stroke: var(--bg); stroke-width: 2; } .pf-chart .hit { fill: transparent; cursor: pointer; } .pf-chart .hit:hover { fill: var(--line); }
+  .pf-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; } .pf-ctl span { margin-left: auto; }
+  .pf-result { display: flex; gap: 8px 16px; align-items: baseline; flex-wrap: wrap; margin-top: 16px; padding: 12px 16px; border: 1px solid var(--line2); border-radius: 12px; } .pf-result b { font-size: 18px; font-weight: 600; } .pf-result.ok b { color: var(--good); } .pf-result.no b { color: var(--bad); }
+  .lob-proof { margin: 16px 0 0; } .lob-proof button { background: none; border: 0; padding: 0; min-height: 0; color: var(--text2); text-decoration: underline; text-underline-offset: 4px; }
   /* First screen: the matchup, then its briefing. */
   #draft.lobby > :not(#lobby), #draft:not(.lobby) > #lobby { display: none !important; }
   .lob-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; } .lob-head h2 { font-size: 20px; font-weight: 600; color: var(--text); margin: 0 auto 0 0; }
@@ -378,7 +399,7 @@
   @media (max-width: 1240px) { .board { grid-template-columns: 232px minmax(0, 1fr) 232px; height: max(640px, calc(100vh - 296px)); } .slot .mains button:nth-child(n+3) { display: none; }
     .rec { grid-template-columns: 40px minmax(0, 1fr); padding: 8px; gap: 4px 8px; } .rec > img { width: 40px; height: 40px; } .rec-pct { font-size: 18px; } .pick-input { flex-wrap: wrap; }
     .cs-team, .cs-team.red { flex-wrap: wrap; gap: 8px 16px; } .cs-team .bans, .cs-team.red .bans { margin: 0; flex-basis: 100%; } .cs-team.red .bans { justify-content: flex-end; } }
-  @media (max-width: 1100px) { .brief { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .brief, .pf-sum, .pf-main { grid-template-columns: 1fr; } #pf-games { max-height: 280px; } }
   @media (max-width: 1100px) { .champ-layout, .gp-grid, .glance { grid-template-columns: 1fr; } .detail { border: none; padding: 0; } }
   /* Tablet: the recommendation first, the two teams side by side under it. */
   @media (max-width: 900px) { .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: auto; }
@@ -386,7 +407,7 @@
   @media (max-width: 600px) { .cs-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; } .cs-mid { order: -1; grid-column: 1 / -1; }
     .bans .slot-img { width: 28px; height: 28px; } .team-btn { font-size: 15px; } .team-btn .logo { width: 40px; height: 40px; font-size: 13px; }
     .lob-vs { grid-template-columns: 1fr; } .lob-team .logo { width: 56px; height: 56px; font-size: 16px; } .duel { grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr); } .duel .imgs { display: none; }
-    .lane-sum td:last-child { display: none; }
+    .lane-sum td:last-child { display: none; } .pf-teams, .pf-step { grid-template-columns: minmax(0, 1fr); } .pf-board { flex-direction: column; } .pf-board .red .pf-row { justify-content: flex-start; } .pf-row .pick { width: 40px; height: 40px; } .pf-step .stat { text-align: left; }
     .recs, .rec-more, .extras { grid-template-columns: 1fr; } .pick-input { flex-wrap: wrap; } .slot .mains { display: none; }
     .view { padding: 12px !important; } main { padding: 0 8px 24px; }
     header { flex-wrap: wrap; height: auto; gap: 8px 16px; padding: 12px 16px; } nav { order: 3; flex-basis: 100%; } }
@@ -414,6 +435,7 @@
     <button role="tab" aria-selected="true" data-view="draft" data-en="Draft">드래프트</button>
     <button role="tab" aria-selected="false" data-view="teams" data-en="Teams & players">팀·선수</button>
     <button role="tab" aria-selected="false" data-view="champs" data-en="Champions">챔피언</button>
+    <button role="tab" aria-selected="false" data-view="proof" data-en="Check on real games">실제 경기로 확인</button>
   </nav>
   <div id="status" role="status" data-en="Loading…">불러오는 중…</div>
   <div class="seg" id="lang" role="group" aria-label="언어" data-en-aria="Language">
@@ -536,6 +558,7 @@
     <div class="filters" id="scout-bar" hidden><button type="button" id="scout-team" aria-haspopup="dialog" data-en="Choose another team">다른 팀 고르기</button></div>
     <div id="scout"><p class="hint" data-en="Select a team to see its draft tendencies over the last year and each player's pro and solo queue record.">팀을 고르면 최근 1년 밴픽 성향과 선수별 대회·솔로랭크 성적이 나와요.</p></div>
   </section>
+  <section id="proof" class="view hidden"></section>
 </main>
 <dialog id="team-dialog" aria-labelledby="team-dialog-title">
   <div class="advice-head"><h2 id="team-dialog-title"></h2><button type="button" id="team-dialog-close" data-en="Close">닫기</button></div>
@@ -729,7 +752,9 @@ async function renderLobby(d) {
         card("red")),
       side ? el("div", {}, el("p", { class: "lob-ask", text: t(`${sideKo(side)} 팀을 눌러 고르세요`, `Pick the ${side} team`) }),
         teamTiles(draft.teams[side], (n) => { lobbySide = null; setTeam(side, n); }, draft.teams[side === "blue" ? "red" : "blue"]))
-        : el("div", { class: "brief", id: "brief" }, el("p", { class: "muted", text: t("브리핑을 준비하고 있어요…", "Preparing the briefing…") })));
+        : el("div", { class: "brief", id: "brief" }, el("p", { class: "muted", text: t("브리핑을 준비하고 있어요…", "Preparing the briefing…") })),
+      META.pro ? el("p", { class: "lob-proof" }, el("button", { type: "button", on: { click: () => { openProof(); scrollTo(0, 0); } },
+        text: t(`이 승률을 믿어도 될까요? 미리 배우지 않은 실제 ${META.pro.evaluation.test_games}경기로 확인하기`, `Can you trust these win chances? Check them on ${META.pro.evaluation.test_games} real games kept out of training`) })) : null);
     return;
   }
   if (!$("brief")) return;
@@ -1264,6 +1289,122 @@ async function update() {
   renderPredict(d.predict);
   renderPlan(d);
   autoMove(d);
+}
+
+// ---------- check on real games (server: /api/proof) ----------
+// Held-out pro games: predictions from the model that had not seen them, replayed ban by ban next to the real result.
+const proof = { games: null, team: "", show: "all", id: null, game: null, step: 0, timer: 0, cache: {} };
+// proof stats
+const proofN = (n) => t(`${n}경기`, nG(n));
+const callOf = (g, key = "blue_win") => ({ side: g[key] > 0.5 ? "blue" : "red", p: Math.max(g[key], 1 - g[key]) });
+const rightCall = (g, key) => (callOf(g, key).side === "blue") === g.blue_won;
+// Games by how sure the model was: [{lo, n, said, won}], said = its average chance for the favourite.
+function sureness(games) {
+  return [0.5, 0.6, 0.7, 0.8, 0.9].map((lo) => {
+    const gs = games.filter((g) => Math.min(Math.floor(callOf(g).p * 10 + 1e-9), 9) === Math.round(lo * 10));
+    return { lo, n: gs.length, said: gs.reduce((a, g) => a + callOf(g).p, 0) / gs.length, won: gs.filter((g) => rightCall(g)).length / gs.length };
+  }).filter((b) => b.n);
+}
+// end proof stats
+async function openProof() {
+  showView("proof");
+  if (proof.games || !META) return;   // init() opens it again once the champion data is in
+  fill($("proof"), el("p", { class: "muted", text: t("불러오는 중…", "Loading…") }));
+  try { proof.games = (await api("/api/proof")).games.slice().reverse(); }
+  catch (e) { fill($("proof"), el("p", { class: "bad", text: e.message })); return; }
+  const gs = proof.games, share = (key) => pct(gs.filter((g) => rightCall(g, key)).length / gs.length), end = gs[0].date, start = gs.at(-1).date;
+  fill($("proof"),
+    el("div", { class: "pf-head" }, el("h2", { text: t("승률을 믿어도 되는지 실제 경기로 확인하세요", "See how the win chance held up in real games") }),
+      el("p", { text: t(`${start}부터 ${end}까지의 대회 ${gs.length}경기예요. 드래프트 화면과 같은 방법으로 만들되, 그 전 경기만 배운 모델이 예측했어요. 틀린 경기도 모두 있어요.`,
+        `${gs.length} pro games from ${start} to ${end}. The predictions come from a model built the same way as the draft screen's, but only from the games before them. The misses are here too.`) })),
+    el("div", { class: "pf-sum" },
+      el("section", {}, el("h3", { text: t("모델이 말한 승률만큼 실제로 이겼나요?", "Did favourites win as often as the model said?") }),
+        el("div", { class: "pf-cal" }, sureness(gs).map((b) => el("div", { class: "pf-bar", title: t(`평균 ${pct(b.said)}라고 했고 실제로 ${pct(b.won)} 이겼어요 (${b.n}경기)`, `Said ${pct(b.said)} on average, won ${pct(b.won)} (${b.n} games)`) },
+          el("span", { class: "num", text: `${Math.round(b.lo * 100)}~${Math.round(b.lo * 100) + 10}%` }),
+          el("div", { class: "track" }, el("i", { style: `width:${b.won * 100}%` }), el("u", { style: `left:${b.said * 100}%` })),
+          el("b", { class: "num", text: Math.round(b.won * 100) + "%" }), el("span", { class: "muted num", text: proofN(b.n) })))),
+        el("p", { class: "muted", text: t("왼쪽: 모델이 말한 승률 · 막대: 실제로 이긴 비율 · 세로선: 모델이 말한 평균", "Left: the chance the model gave · bar: how often they won · line: the average chance given") })),
+      el("section", {}, el("h3", { text: t("승자를 맞힌 비율", "Winners called correctly") }),
+        el("div", { class: "pf-nums" }, el("div", { class: "stat" }, el("b", { text: share("before") }), el("span", { text: t("밴픽 전 (팀 실력만)", "Before the draft (team strength)") })),
+          el("div", { class: "stat" }, el("b", { text: share("blue_win") }), el("span", { text: t("밴픽 후", "After the draft") }))),
+        el("p", { class: "muted", text: t("승패는 대부분 팀 실력에서 갈려요. 밴픽은 승률을 몇 %p 움직이는 정도라서, 승자 맞히기보다 더 나은 선택을 고르는 데 쓰세요.",
+          "Most of the result comes from team strength. A draft moves the chance by a few points, so use it to choose between options, not to call winners.") }))),
+    el("div", { class: "pf-main" }, el("div", { class: "pf-list" }, el("div", { class: "filters", id: "pf-filters" }), el("div", { id: "pf-games" })), el("div", { id: "pf-game" })));
+  // Opens on Cloud9's latest game, right or wrong.
+  const c9 = gs.find((g) => /Cloud9/.test(g.blue + g.red)) || gs[0];
+  proof.team = [c9.blue, c9.red].find((n) => /Cloud9/.test(n)) || "";
+  proof.id = c9.id; renderProofList(); loadProof(c9.id);
+}
+function renderProofList() {
+  const teams = [...new Set(proof.games.flatMap((g) => [g.blue, g.red]))].sort();
+  const list = proof.games.filter((g) => (!proof.team || g.blue === proof.team || g.red === proof.team) && (proof.show === "all" || rightCall(g) === (proof.show === "right")));
+  fill($("pf-filters"),
+    el("select", { "aria-label": t("팀", "Team"), on: { change: (e) => { proof.team = e.target.value; renderProofList(); } } }, el("option", { value: "", text: t("모든 팀", "All teams") }),
+      teams.map((n) => el("option", { value: n, text: n, selected: n === proof.team }))),
+    el("div", { class: "seg", role: "group", "aria-label": t("예측 결과", "Prediction result") }, [["all", t("전체", "All")], ["right", t("맞힘", "Right")], ["wrong", t("틀림", "Wrong")]].map(([v, text]) =>
+      el("button", { type: "button", text, "aria-pressed": v === proof.show, on: { click: () => { proof.show = v; renderProofList(); } } }))),
+    el("span", { class: "muted num", text: proofN(list.length) }));
+  fill($("pf-games"), ...list.map((g) => { const c = callOf(g), ok = rightCall(g);
+    return el("button", { type: "button", "data-id": g.id, "aria-pressed": g.id === proof.id, on: { click: () => loadProof(g.id) } },
+      el("span", { class: "muted num", text: `${g.date} · ${t(`${g.number}세트`, `game ${g.number}`)}` }), el("b", { text: `${g.blue} vs ${g.red}` }),
+      el("span", { class: "num", text: t(`예측 ${g[c.side]} ${pct(c.p)}`, `Called ${g[c.side]} ${pct(c.p)}`) }), el("span", { class: ok ? "good" : "bad", text: ok ? t("✓ 맞힘", "✓ Right") : t("✗ 틀림", "✗ Wrong") })); }));
+}
+async function loadProof(id) {
+  stopProof(); proof.id = id; proof.game = null; proof.step = 0;
+  document.querySelectorAll("#pf-games button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === id));
+  fill($("pf-game"), el("p", { class: "muted", text: t("그날까지의 기록으로 추천을 다시 계산하고 있어요…", "Working out the advice from what was known that day…") }));
+  try { proof.cache[id] ||= await api("/api/proof?game=" + encodeURIComponent(id)); }
+  catch (e) { if (proof.id === id) fill($("pf-game"), el("p", { class: "bad", text: e.message })); return; }
+  if (proof.id !== id) return;   // another game was chosen meanwhile
+  proof.game = proof.cache[id]; renderProof();
+}
+function stopProof() { clearInterval(proof.timer); proof.timer = 0; }
+function goProof(n) { proof.step = Math.max(0, Math.min(20, n)); if (proof.step === 20) stopProof(); renderProof(); }
+function playProof() {
+  if (proof.timer) stopProof();
+  else { if (proof.step === 20) proof.step = 0; proof.timer = setInterval(() => ($("proof").classList.contains("hidden") ? stopProof() : goProof(proof.step + 1)), 1400); }
+  renderProof();
+}
+function renderProof() {
+  const g = proof.game, n = proof.step, steps = g.steps, focus = document.activeElement && document.activeElement.id;
+  const teamBox = (s) => el("div", { class: "pf-team " + s }, logo(g[s]), el("span", {}, el("span", { class: "side", text: sideKo(s) }), el("b", { text: g[s] })));
+  const head = el("div", { class: "pf-teams" }, teamBox("blue"), el("span", { class: "muted", text: `${g.date} · ${g.event} · ${t(`${g.number}세트`, `game ${g.number}`)}` }), teamBox("red"));
+  const c = callOf(g), ok = rightCall(g), winner = g.blue_won ? "blue" : "red";
+  const result = el("div", { class: "pf-result " + (ok ? "ok" : "no") }, el("b", { text: ok ? t("✓ 맞혔어요", "✓ Right") : t("✗ 틀렸어요", "✗ Wrong") }),
+    el("span", { text: t(`모델의 예측: ${g[c.side]} ${pct(c.p)} · 실제 승리: ${g[winner]}`, `The model said ${g[c.side]} ${pct(c.p)} · ${g[winner]} won`) }));
+  if (!steps) { fill($("pf-game"), head, result, el("p", { class: "muted", text: t("이 경기는 밴픽 기록이 정규 순서와 달라서 한 수씩 볼 수 없어요. 마지막 예측만 보여 드려요.", "This game's draft record does not follow the standard order, so only the final prediction is shown.") })); return; }
+  const now = n ? steps[n - 1] : null, at = (i) => (i ? steps[i - 1].blue_win : g.before), hits = steps.slice(0, n).filter((s) => s.hit).length;
+  const row = (s, act, size) => el("div", { class: "pf-row" }, Array.from({ length: 5 }, (_, i) => { const x = steps.slice(0, n).filter((q) => q.side === s && q.action === act)[i];
+    return x ? champImg(x.key, size + (x === now ? " now" : "")) : el("span", { class: size }); }));
+  // Blue's win chance after every step so far; click a column to jump to that step.
+  const W = innerWidth < 600 ? 360 : 860, H = 148, L = 44, R = 12, T = 8, B = 24, X = (i) => L + ((W - L - R) * i) / 20, Y = (p) => T + (H - T - B) * (1 - p);
+  const chart = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "pf-chart", role: "img", "aria-label": t(`블루 승률 변화, 지금 ${pct(at(n))}`, `Blue win chance over the draft, now ${pct(at(n))}`) },
+    [0.25, 0.5, 0.75].map((p) => [svg("line", { x1: L, x2: W - R, y1: Y(p), y2: Y(p), class: p === 0.5 ? "mid" : "grid" }), svg("text", { x: L - 8, y: Y(p) + 4, "text-anchor": "end" }, p * 100 + "%")]).flat(),
+    [[0, 6, t("1차 밴", "Bans 1")], [6, 12, t("1차 픽", "Picks 1")], [12, 16, t("2차 밴", "Bans 2")], [16, 20, t("2차 픽", "Picks 2")]].map(([a, b, s]) => [a ? svg("line", { x1: X(a), x2: X(a), y1: T, y2: H - B, class: "grid" }) : null,
+      svg("text", { x: X((a + b) / 2), y: H - 6, "text-anchor": "middle" }, s)]).flat(),
+    svg("polyline", { points: Array.from({ length: n + 1 }, (_, i) => `${X(i)},${Y(at(i))}`).join(" "), class: "line" }),
+    svg("circle", { cx: X(n), cy: Y(at(n)), r: 5, class: "dot" }),
+    Array.from({ length: 21 }, (_, i) => { const r = svg("rect", { x: X(i - 0.5), y: 0, width: X(1) - X(0), height: H - B, class: "hit" }, svg("title", {}, i ? `${i}/20 · ${sideKo(steps[i - 1].side)} ${steps[i - 1].action === "ban" ? t("밴", "ban") : t("픽", "pick")} · ${ko(steps[i - 1].key)}` : t("밴픽 전", "Before the draft")));
+      r.addEventListener("click", () => { stopProof(); goProof(i); }); return r; }));
+  const btn = (id, text, fn, off) => el("button", { type: "button", id, text, disabled: off, on: { click: fn } });
+  const rank = now ? now.top.indexOf(now.key) + 1 : 0, move = now ? Math.round((at(n) - at(n - 1)) * (now.side === "blue" ? 1000 : -1000)) / 10 : 0;   // for the side that acted
+  fill($("pf-game"), head,
+    el("div", { class: "pf-win" }, el("b", { class: "num", text: pct(at(n)) }), el("div", { class: "winbar" }, el("i", { style: `transform:scaleX(${at(n)})` })), el("b", { class: "num", text: pct(1 - at(n)) })),
+    el("div", { class: "pf-board" }, el("div", { class: "blue" }, row("blue", "ban", "ban"), row("blue", "pick", "pick")), el("div", { class: "red" }, row("red", "ban", "ban"), row("red", "pick", "pick"))),
+    el("div", { class: "pf-ctl" }, btn("pf-play", proof.timer ? t("일시정지", "Pause") : n === 20 ? t("다시 보기", "Replay") : t("재생", "Play"), playProof),
+      btn("pf-prev", t("이전", "Back"), () => { stopProof(); goProof(n - 1); }, n === 0), btn("pf-next", t("다음", "Next"), () => { stopProof(); goProof(n + 1); }, n === 20),
+      btn("pf-end", t("결과 보기", "Show result"), () => { stopProof(); goProof(20); }, n === 20),
+      n ? el("span", { class: "muted num", text: t(`실제 선택 ${n}개 중 ${hits}개가 우리 추천 5개 안에 있었어요`, `${hits} of ${n} real choices were in our top five`) }) : null),
+    n === 20 ? result : null,
+    el("div", { class: "pf-step" }, now
+      ? [el("div", { class: "real" }, champImg(now.key), el("span", {}, el("span", { class: "muted", text: `${n}/20 · ${g[now.side]} ${now.action === "ban" ? t("밴", "ban") : t("픽", "pick")}` }), el("b", { text: ko(now.key) }), now.player ? el("span", { class: "muted", text: now.player }) : null)),
+        el("div", {}, el("span", { class: "muted", text: t("이때 우리 추천 5개", "Our top five at this point") }), el("div", { class: "pf-row" }, now.top.map((k) => champImg(k, "top" + (k === now.key ? " now" : "")))),
+          el("p", { class: rank ? "good" : "", text: rank ? t(`✓ 실제 선택이 우리 추천 ${rank}위였어요`, `✓ The real choice was our number ${rank}`) : t("실제 선택은 우리 추천 5개에 없었어요", "The real choice was not in our top five") })),
+        el("div", { class: "stat" }, el("b", { text: `${move >= 0 ? "+" : ""}${move.toFixed(1)}%p` }), el("span", { text: t(`${g[now.side]} 승률`, `${g[now.side]} win chance`) }))]
+      : el("p", { text: t(`밴픽 전에는 팀 실력과 진영만 보고 ${g[callOf(g, "before").side]}의 승률을 ${pct(callOf(g, "before").p)}로 봤어요. 재생을 누르면 실제 밴픽이 한 수씩 나와요.`,
+        `Before the draft, from team strength and sides alone, the model had ${g[callOf(g, "before").side]} at ${pct(callOf(g, "before").p)}. Press play to see the real draft step by step.`) })),
+    chart);
+  if (focus && focus.startsWith("pf-") && $(focus)) $(focus).focus();   // the redraw replaced the pressed button
 }
 
 // ---------- game-flow preview on the map (server: /api/preview) ----------
@@ -2210,8 +2351,10 @@ async function init() {
   fill($("role-filter"), ...[null, ...META.positions].map((p) => el("button", { type: "button", "aria-pressed": p === roleFilter,
     text: p ? posKo(p) : t("전체", "All"), class: "opt", on: { click: (e) => { roleFilter = p;
       e.target.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.target)); renderGrid(); } } })));
+  proof.games = null; proof.cache = {};   // after a rebuild the predictions are new
   if (keep) restore();
   else if (progress(saved(SAVE))) localStorage.setItem(LAST, localStorage.getItem(SAVE));
+  if (!$("proof").classList.contains("hidden")) openProof();
   renderStatus(); renderGrid(); openTeam(""); update();
 }
 
@@ -2247,7 +2390,7 @@ function restore(key = SAVE) {
   });
 }
 
-document.querySelectorAll("[role=tab]").forEach((t) => t.addEventListener("click", () => showView(t.dataset.view)));
+document.querySelectorAll("[role=tab]").forEach((t) => t.addEventListener("click", () => (t.dataset.view === "proof" ? openProof() : showView(t.dataset.view))));
 document.querySelectorAll("[data-first]").forEach((b) => b.addEventListener("click", () => { draft.first = b.dataset.first; update(); }));
 $("undo").addEventListener("click", () => {
   do {   // with the computer drafting, step back past its moves to the last human turn

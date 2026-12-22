@@ -461,6 +461,23 @@ def exit_unknown(name):
 
 # ---------- pro games (GRID) ----------
 
+def pro_key_of():
+    """GRID champion name -> champion key, or None for a name Data Dragon does not have."""
+    data = json.loads(CHAMPS.read_text(encoding="utf-8"))["champions"]
+    norm = lambda s: "".join(ch for ch in s.lower() if ch.isalnum())
+    by_name = {norm(n): c["key"] for c in data.values() for n in (c["key"], c["en"])}
+    return lambda name: by_name.get(norm(name))
+
+
+def pro_draft_rows():
+    """The GRID draft rows, one list per game."""
+    games = collections.defaultdict(list)
+    with open(PRO_DRAFTS, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            games[r["game_id"]].append(r)
+    return list(games.values())
+
+
 def load_pro(solo, player_roles=None):
     """GRID pro games as matches with roles (players' usual positions, else solo queue guesses), plus pro pick/ban counts.
 
@@ -473,12 +490,8 @@ def load_pro(solo, player_roles=None):
     """
     if not PRO_DRAFTS.exists():
         return [], {}, 0, set(), {}, {}, {}
-    data = json.loads(CHAMPS.read_text(encoding="utf-8"))["champions"]
-    norm = lambda s: "".join(ch for ch in s.lower() if ch.isalnum())
-    by_name = {norm(n): c["key"] for c in data.values() for n in (c["key"], c["en"])}
-    games = collections.defaultdict(list)
-    for r in csv.DictReader(open(PRO_DRAFTS, encoding="utf-8")):
-        games[r["game_id"]].append(r)
+    key_of = pro_key_of()
+    games = {rows[0]["game_id"]: rows for rows in pro_draft_rows()}
     latest = {}
     for r in (r for gs in games.values() for r in gs):
         if r["started_at"] >= latest.get(r["team_id"], ("", ""))[0]:
@@ -518,7 +531,7 @@ def load_pro(solo, player_roles=None):
         player_of = {}
         winner = None
         for r in rows:
-            key = by_name.get(norm(r["champion"]))
+            key = key_of(r["champion"])
             if key is None:
                 unknown.add(r["champion"])
                 continue
@@ -546,7 +559,9 @@ def load_pro(solo, player_roles=None):
             for c in picks["blue"] + picks["red"]:
                 new_split(player_of[c][0], player_of[c][2])
             elo = {side: sum(rating_of(player_of[c][0], rows[0]["started_at"]) for c in picks[side]) / 5 for side in picks}
-            matches.append({"created": rows[0]["started_at"], "winner": winner,
+            matches.append({"created": rows[0]["started_at"], "winner": winner, "id": rows[0]["game_id"],
+                            "event": rows[0]["event"], "number": int(rows[0]["game_number"] or 0),
+                            "teams": {side: player_of[picks[side][0]][1] for side in picks},
                             100: assign["blue"], 200: assign["red"],
                             "comfort": comfort(assign["blue"], pools["blue"]) - comfort(assign["red"], pools["red"]),
                             "comfort_n": comfort(assign["blue"], pools["blue"]) + comfort(assign["red"], pools["red"]),
@@ -597,14 +612,14 @@ def load_pro(solo, player_roles=None):
                              "faced": faced_rates(faced[pl]), **pred_pools(pl)} for pl, pos in usual.items()}
     in_order = sorted(games.values(), key=lambda g: g[0]["started_at"])
     macro = load_macro()
-    tendencies = scout(in_order, lambda n: by_name.get(norm(n)), macro)
-    meta = meta_phases(in_order, lambda n: by_name.get(norm(n)))
+    tendencies = scout(in_order, key_of, macro)
+    meta = meta_phases(in_order, key_of)
     # Each league's own recent meta: bans weighted by it matched pro bans better than all leagues pooled
     # (held-out LCS/LEC bans in our top 5, 2026-12-20: val 44.7% → 48.1%, test 39.1% → 41.0%).
     by_league = collections.defaultdict(list)
     for rows in in_order:
         by_league[league_family(rows[0]["event"])].append(rows)
-    meta["leagues"] = {lg: meta_phases(gs, lambda n: by_name.get(norm(n))) for lg, gs in by_league.items()}
+    meta["leagues"] = {lg: meta_phases(gs, key_of) for lg, gs in by_league.items()}
     for name, t in teams.items():
         t["scout"] = tendencies.get(name)
     duels = lane_duels(lineups, {pl: ln.most_common(1)[0][0] for pl, ln in lane.items() if ln}, load_box())
@@ -1153,6 +1168,7 @@ def build(patches=None):
             "counts": counts, "stats": stats, "games": pro_games, "unknown_names": sorted(unknown),
             "teams": teams, "players": players, "meta": meta, "comfort_w": w_final[0], "elo_w": w_final[1], "prior_scale": lam,
             "comfort_rate": comfort_rate(pro), "roles": pro_roles(players),
+            "heldout": heldout(early, w_early[1], pro[:pcut], pro[pcut:]),
             # Same held-out pro games, scored by solo queue alone, by solo + earlier pro games, and with the
             # Fearless comfort term and team strength (player Elo) fitted on earlier games only.
             "evaluation": {"solo_only": score(solo, pro[pcut:]),
@@ -1160,6 +1176,24 @@ def build(patches=None):
                            "with_strength": score(early, pro[pcut:], *w_early)}}
     write_atomic(MODEL, json.dumps(saved, ensure_ascii=False))
     return saved
+
+
+def heldout(early, w_elo, train, test):
+    """The model behind the held-out test and its prediction for every test game, for riot.proof."""
+    roles = collections.defaultdict(collections.Counter)
+    for m in train:
+        for team in (100, 200):
+            for p, c in m[team].items():
+                roles[c][p] += 1
+    side = logit(early.blue_win({}, {}))
+    return {"counts": early.c, "elo_w": w_elo, "prior_scale": early.prior_scale, "roles": {c: dict(r) for c, r in roles.items()},
+            "trained_on": len(train), "trained_until": train[-1]["created"][:10],
+            "games": [{"id": m["id"], "date": m["created"][:10], "event": m["event"], "number": m["number"],
+                       "blue": m["teams"]["blue"], "red": m["teams"]["red"], "blue_won": m["winner"] == 100, "elo": m["elo"],
+                       "before": sigmoid(side + w_elo * m["elo"]),   # sides and team strength only
+                       "blue_win": sigmoid(logit(early.blue_win(m[100], m[200])) + w_elo * m["elo"]),
+                       "lanes": {s: {c: p for p, c in m[n].items()} for s, n in (("blue", 100), ("red", 200))}}
+                      for m in test]}
 
 
 def write_atomic(path, text):

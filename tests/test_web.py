@@ -92,6 +92,17 @@ class WebTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), "[false,false,false,true,true]")
 
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_real_game_check_counts_the_favourite_on_either_side(self):
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = h.split('// proof stats')[1].split('// end proof stats')[0];"
+                 "const f = new Function('t', 'nG', code + 'return sureness;')((k) => k, String);"
+                 "const g = (blue_win, blue_won) => ({blue_win, blue_won});"
+                 "console.log(JSON.stringify(f([g(.65, true), g(.35, false), g(.32, true), g(.7, true)]).map((b) => [b.lo, b.n, b.won.toFixed(2)])));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), '[[0.6,3,"0.67"],[0.7,1,"1.00"]]')
+
     def test_summary_copy_guards_a_partial_plan(self):
         # Mid-draft the plan holds only the matchup matrix: "Copy summary" used to throw on plan.blue.lanes.
         page = PAGE.read_text(encoding="utf-8")
