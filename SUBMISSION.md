@@ -75,6 +75,8 @@ moved, ending on the real result. The games it got wrong are in the list too.
   ultimate to wait for, and when the composition is strongest. The text was run on 300 real pro drafts in both
   languages to catch lines that contradict each other (an engage comp told to avoid fights, for example); each
   case found is fixed and covered by a test.
+- **Game review**: any finished game of the series, one ban or pick at a time: our top three at that moment, where the real
+  choice ranked, the win chance before and after, and the three choices that moved it most
 - **Champion pages**: solo queue counters and pro head-to-heads in the same lane, each with a 95% interval
   (coloured only when the interval clears 50%), ban share and the positions pros play it in; the pros who play it
   most (with today's team) and the teammates it pairs best with (solo queue synergy net of both champions' strength).
@@ -133,7 +135,8 @@ moved, ending on the real result. The games it got wrong are in the list too.
   repository). The full build, the dashboard and the test suite run from it, and its code inspection was run on the
   whole project. It exposed broken run configurations, a data path problem and files left open; all are fixed.
 - **Junie** (JetBrains coding agent): reviewed the code three times (33 findings, 28 fixed) and wrote the keyboard and
-  screen reader support. It found two leaks in our own accuracy check. Its rules are in `.junie/AGENTS.md`.
+  screen reader support. It found two leaks in our own accuracy check, and it built the step-by-step game review from a
+  written task (`.junie/tasks/game-review.md`). Its rules are in `.junie/AGENTS.md`.
 - **Qodana** (JetBrains code analysis): run locally on the whole project; unused imports and parameters were removed.
 - **Claude Code** (AI coding agent): wrote most of the code from the team's design decisions, ran the experiments
   and the browser checks.

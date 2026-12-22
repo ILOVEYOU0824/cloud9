@@ -139,6 +139,10 @@
   .pf-row { display: flex; gap: 4px; flex-wrap: wrap; } .pf-row > * { border-radius: 8px; background: var(--raised); display: block; } .pf-row .ban { width: 28px; height: 28px; } .pf-row img.ban { filter: grayscale(.7); } .pf-row .pick { width: 48px; height: 48px; } .pf-row .top { width: 40px; height: 40px; } .pf-row .now { outline: 2px solid var(--accent); outline-offset: 1px; }
   .pf-step { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) auto; gap: 16px; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); min-height: 112px; } .pf-step p { margin: 8px 0 0; font-size: 13px; } .pf-step > p { grid-column: 1 / -1; font-size: 14px; line-height: 1.6; }
   .pf-step .real { display: flex; gap: 12px; align-items: center; } .pf-step .real img { width: 64px; height: 64px; border-radius: 12px; } .pf-step .real b { display: block; font-size: 18px; font-weight: 600; } .pf-step .stat { text-align: right; }
+  #review { min-width: 0; } #review .pf-ctl { flex-wrap: wrap; } #review-range { flex: 1 1 160px; min-width: 0; }
+  #review button[aria-disabled="true"] { opacity: .4; cursor: default; }
+  #review-summary { margin-top: 24px; } #review .pf-team { margin-bottom: 12px; }
+  #review-summary button { display: block; margin: 8px 0; max-width: 100%; text-align: left; white-space: normal; }
   .pf-chart { display: block; width: 100%; margin: 8px 0 0; } .pf-chart text { font-size: 11px; fill: var(--muted); } .pf-chart .grid { stroke: var(--line); } .pf-chart .mid { stroke: var(--line2); } .pf-chart .line { fill: none; stroke: var(--blue-ink); stroke-width: 2; stroke-linejoin: round; } .pf-chart .dot { fill: var(--blue-ink); stroke: var(--bg); stroke-width: 2; } .pf-chart .hit { fill: transparent; cursor: pointer; } .pf-chart .hit:hover { fill: var(--line); }
   .pf-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; } .pf-ctl span { margin-left: auto; }
   .pf-result { display: flex; gap: 8px 16px; align-items: baseline; flex-wrap: wrap; margin-top: 16px; padding: 12px 16px; border: 1px solid var(--line2); border-radius: 12px; } .pf-result b { font-size: 18px; font-weight: 600; } .pf-result.ok b { color: var(--good); } .pf-result.no b { color: var(--bad); }
@@ -410,7 +414,7 @@
   @media (max-width: 600px) { .cs-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; } .cs-mid { order: -1; grid-column: 1 / -1; }
     .bans .slot-img { width: 28px; height: 28px; } .team-btn { font-size: 15px; } .team-btn .logo { width: 40px; height: 40px; font-size: 13px; }
     .lob-vs { grid-template-columns: 1fr; } .lob-team .logo { width: 56px; height: 56px; font-size: 16px; } .duel { grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr); } .duel .imgs { display: none; }
-    .lane-sum td:last-child { display: none; } .pf-teams, .pf-step { grid-template-columns: minmax(0, 1fr); } .pf-board { flex-direction: column; } .pf-board .red .pf-row { justify-content: flex-start; } .pf-row .pick { width: 40px; height: 40px; } .pf-step .stat { text-align: left; }
+    .lane-sum td:last-child { display: none; } .pf-teams, .pf-step { grid-template-columns: minmax(0, 1fr); } .pf-board { flex-direction: column; } .pf-board .red .pf-row { justify-content: flex-start; } #review .pf-team.red { flex-direction: row; text-align: left; } .pf-row .pick { width: 40px; height: 40px; } .pf-step .stat { text-align: left; }
     .recs, .rec-more, .extras { grid-template-columns: 1fr; } .pick-input { flex-wrap: wrap; } .slot .mains { display: none; }
     .view { padding: 12px !important; } main { padding: 0 8px 24px; }
     header { flex-wrap: wrap; height: auto; gap: 8px 16px; padding: 12px 16px; } nav { order: 3; flex-basis: 100%; gap: 16px; } }
@@ -564,6 +568,7 @@
     <div id="scout"><p class="hint" data-en="Select a team to see its draft tendencies over the last year and each player's pro and solo queue record.">팀을 고르면 최근 1년 밴픽 성향과 선수별 대회·솔로랭크 성적이 나와요.</p></div>
   </section>
   <section id="proof" class="view hidden" role="tabpanel" aria-labelledby="tab-proof" tabindex="0"></section>
+  <section id="review" class="view hidden" role="tabpanel" aria-labelledby="tab-draft" tabindex="-1"></section>
 </main>
 <div id="draft-announcement" class="sr-only" role="status" aria-atomic="true"></div>
 <div id="draft-error" class="sr-only" role="alert" aria-atomic="true"></div>
@@ -623,7 +628,7 @@ const tag = (side) => draft.teams[side] || sideKo(side);
 const need = () => (Number($("best-of").value) + 1) / 2;
 const compOpen = { blue: true, red: true }, foldOpen = {}, poolOpen = { blue: false, red: false };
 let lobbySide = null;   // team being changed on the matchup screen; null = the first side without a team
-let last = null, roleFilter = null, current = null;
+let last = null, roleFilter = null, current = null, review = null;
 
 const img = (key) => `/img/${key}.png`;   // served from cache/img by the server, so it works offline
 // champion name search
@@ -1048,7 +1053,7 @@ function renderPlan(d) {
       "Highlighted cell = lane matchup. Dimmed number = small sample, estimated from base win rates.") }), matrix));
   if (done && glance) fill($("advice"), seg(), glance, laneSum(p.lanes, d.comp[side], d.comp[opp]), el("div", { class: "done-row" },
     el("button", { type: "button", text: t("경기 흐름 미리보기", "Game preview on the map"), on: { click: () => $("flow-run").click() } }),
-    seriesOver() ? null : ["blue", "red"].map((s) => el("button", { type: "button", id: "win-" + s, on: { click: () => recordWin(s) },
+    seriesOver() ? reviewLast() : ["blue", "red"].map((s) => el("button", { type: "button", id: "win-" + s, on: { click: () => recordWin(s) },
       title: t("이번 세트 승리를 기록하고 다음 세트로 가요. 픽 10개는 피어리스로 잠기고 밴은 풀려요.", "Record this game's winner and go to the next game. The 10 picks lock for Fearless; bans are released."),
       text: t(`${short(s)} 승리 → 다음 세트`, `${short(s)} won → next game`) }))));
   fill(box, el("details", { open: foldOpen.plan, on: { toggle: (e) => (foldOpen.plan = e.target.open) } },
@@ -1710,7 +1715,7 @@ function renderSim(r) {
 function autoMove(d) {
   const next = d.state.next;
   document.querySelectorAll("[data-auto]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.auto === autoSide));
-  if (!draft.begun || !next || !isAuto(next.side)) return;
+  if (review || !draft.begun || !next || !isAuto(next.side)) return;
   const free = (k) => k && !draft.actions.includes(k) && !draft.locked.includes(k);
   // "Toughest answers": the side's own top recommendation (best win chance after the other side's best reply).
   let pool = $("auto-level").value === "hard" ? [] :
@@ -1721,7 +1726,7 @@ function autoMove(d) {
   let x = Math.random() * pool.reduce((a, [, w]) => a + w, 0), key = pool[pool.length - 1][0];
   for (const [k, w] of pool) if ((x -= w) <= 0) { key = k; break; }
   const before = draft.actions.length, team = draft.teams[next.side];
-  setTimeout(() => { if (last === d && draft.begun && isAuto(next.side) && draft.teams[next.side] === team && draft.actions.length === before) choose(key); }, 600);   // a beat to see it happen
+  setTimeout(() => { if (!review && last === d && draft.begun && isAuto(next.side) && draft.teams[next.side] === team && draft.actions.length === before) choose(key); }, 600);   // a beat to see it happen
 }
 
 // What the picks and bans have moved, apart from side and team strength. On held-out games side + strength alone
@@ -2161,6 +2166,32 @@ function keyPoints(sc, jn, carried, players) {
 const seriesBans = () => Object.fromEntries(["blue", "red"].map((sd) => [sd, series.history.flatMap((g) =>
   ["blue", "red"].filter((s) => g[s] === tag(sd)).map((s) => (g.bans[s] || []).filter(Boolean)))]));
 
+// review helpers
+function reviewBody(history, index, n, order) {
+  const game = history[index], board = structuredClone(game.board), picks = { blue: new Set(), red: new Set() };
+  board.actions = board.actions.slice(0, n);
+  board.actions.forEach((key, i) => { const [who, act] = order[i], side = who === "F" ? board.first : (board.first === "blue" ? "red" : "blue");
+    if (act === "pick") picks[side].add(key); });
+  board.roles = Object.fromEntries(["blue", "red"].map((side) => [side,
+    Object.fromEntries(Object.entries((board.roles || {})[side] || {}).filter(([key]) => picks[side].has(key)))]));
+  board.series_bans = Object.fromEntries(["blue", "red"].map((side) => [side, history.slice(0, index).flatMap((g) =>
+    ["blue", "red"].filter((s) => g[s] === game[side]).map((s) => (g.bans[s] || []).filter(Boolean)))]));
+  return board;
+}
+// The recommendations are ranked after the opponent's reply, the full list before it: the recommended ones keep their shown place.
+function reviewRank(advice, key) {
+  const at = (list) => (list || []).findIndex((r) => r.key === key), i = at(advice?.rows), j = at(advice?.all);
+  return i >= 0 ? i + 1 : j < 0 ? null : Math.max(j, (advice.rows || []).length) + 1;
+}
+const reviewMove = (before, after, side) => (after - before) * (side === "blue" ? 1 : -1);
+const reviewSignificant = (move) => Math.abs(move) >= 0.003 - 1e-12;
+function reviewBiggest(states, actions) {
+  return actions.map((key, i) => ({ step: i + 1, key, side: states[i].state.next.side,
+    move: reviewMove(states[i].blue_win, states[i + 1].blue_win, states[i].state.next.side) }))
+    .filter((x) => reviewSignificant(x.move)).sort((a, b) => Math.abs(b.move) - Math.abs(a.move)).slice(0, 3);
+}
+// end review helpers
+
 // Earlier games of this series (recorded with the win buttons): bans, picks and the winner, for the coach to look back on.
 function renderHistory() {
   const h = series.history;
@@ -2168,11 +2199,98 @@ function renderHistory() {
   if (!h.length) return fill($("series-history"));
   const names = (ks) => (ks || []).filter(Boolean).map(ko).join(", ") || "-";
   fill($("series-history"), el("summary", { text: t(`이번 시리즈 지난 세트 (${h.length})`, `Earlier games this series (${h.length})`) }),
-    el("ul", { class: "opp" }, h.map((g) => el("li", {},
+    el("ul", { class: "opp" }, h.map((g, i) => el("li", {},
       el("div", { text: t(`${g.game}세트 · ${g.winner} 승`, `Game ${g.game} · ${g.winner} won`) }),
       ...["blue", "red"].map((sd) => el("div", {}, el("b", { text: `${g[sd]} (${sideKo(sd)})` }),
-        t(` 밴 ${names(g.bans[sd])} · 픽 ${names(g.picks[sd])}`, ` bans ${names(g.bans[sd])} · picks ${names(g.picks[sd])}`)))))));
+        t(` 밴 ${names(g.bans[sd])} · 픽 ${names(g.picks[sd])}`, ` bans ${names(g.bans[sd])} · picks ${names(g.picks[sd])}`))),
+      g.board ? el("button", { type: "button", id: `review-game-${i}`, text: t("복기", "Review"),
+        "aria-label": t(`${g.game}세트 복기`, `Review game ${g.game}`), on: { click: () => openReview(i) } }) : null))));
 }
+
+function reviewState(r, n) {
+  if (r.cache[n]) return Promise.resolve(r.cache[n]);
+  if (!r.requests[n]) r.requests[n] = api("/api/draft", reviewBody(r.history, r.index, n, META.order))
+    .then((d) => { r.cache[n] = d; delete r.requests[n]; return d; }, (e) => { delete r.requests[n]; throw e; });
+  return r.requests[n];
+}
+function openReview(index) {
+  const r = review = { history: structuredClone(series.history), index, step: 1, ticket: 0, cache: [], requests: [] }, opener = document.activeElement;
+  const g = r.history[index], total = g.board.actions.length;
+  showView("review");
+  fill($("review"), el("div", { class: "advice-head" }, el("h2", { id: "review-title", text: t(`${g.game}세트 복기`, `Review game ${g.game}`) }),
+      el("button", { type: "button", id: "review-back", text: t("드래프트로 돌아가기", "Back to live draft"), on: { click: () => { showView("draft"); opener.focus(); } } })),
+    el("div", { id: "review-board" }),
+    el("div", { class: "pf-ctl" },
+      el("button", { type: "button", id: "review-prev", text: t("이전", "Previous"), on: { click: () => goReview(r.step - 1) } }),
+      el("input", { id: "review-range", type: "range", min: 1, max: total, step: 1, value: 1,
+        "aria-label": t("복기 단계", "Review step"), on: { input: (e) => goReview(Number(e.target.value)) } }),
+      el("button", { type: "button", id: "review-next", text: t("다음", "Next"), on: { click: () => goReview(r.step + 1) } })),
+    el("div", { id: "review-step", role: "status", "aria-live": "polite", "aria-atomic": "true" }),
+    el("section", { id: "review-summary" }, el("h2", { text: t("승률이 가장 크게 움직인 선택", "Choices that moved the win chance most") }),
+      el("button", { type: "button", id: "review-summary-button", hidden: true, text: t("다시 시도", "Retry"), on: { click: () => reviewSummary(r) } }),
+      el("div", { id: "review-summary-result", "aria-live": "polite" })));
+  $("review").focus(); goReview(1).then(() => reviewSummary(r));
+}
+async function goReview(n) {
+  const r = review;
+  if (!r) return;
+  const g = r.history[r.index], total = g.board.actions.length;
+  r.step = Math.max(1, Math.min(total, n));
+  const step = r.step, ticket = ++r.ticket, slider = $("review-range");
+  slider.value = step; slider.setAttribute("aria-valuetext", t(`${total}단계 중 ${step}단계`, `Step ${step} of ${total}`));
+  $("review-prev").setAttribute("aria-disabled", String(step === 1)); $("review-next").setAttribute("aria-disabled", String(step === total));
+  fill($("review-step"), el("p", { class: "muted", text: t(`${step}/${total}단계 불러오는 중…`, `Loading step ${step}/${total}…`) }));
+  let before, after;
+  try { [before, after] = await Promise.all([reviewState(r, step - 1), reviewState(r, step)]); }
+  catch (e) {
+    if (review === r && r.ticket === ticket) fill($("review-step"), el("p", { class: "bad", text: t("단계를 불러오지 못했어요: ", "Could not load this step: ") + e.message }),
+      el("button", { type: "button", text: t("다시 시도", "Retry"), on: { click: () => goReview(step) } }));
+    return;
+  }
+  if (review !== r || r.ticket !== ticket) return;
+  const next = before.state.next, side = next.side, key = g.board.actions[step - 1], change = reviewMove(before.blue_win, after.blue_win, side);
+  const win = (p) => side === "blue" ? p : 1 - p, rank = reviewRank(before.advice, key);
+  const row = (s, act, size) => el("div", { class: "pf-row" }, ...Array.from({ length: 5 }, (_, i) => {
+    const x = g.board.actions.slice(0, step).filter((k, j) => { const [who, a] = META.order[j]; return a === act && (who === "F") === (s === g.board.first); })[i];
+    return x ? champImg(x, size + (x === key ? " now" : "")) : el("span", { class: size }); }));
+  fill($("review-board"), el("div", { class: "pf-board" }, ...["blue", "red"].map((s) => el("div", { class: s },
+    el("div", { class: "pf-team " + s }, logo(g[s]), el("span", {}, el("span", { class: "side", text: sideKo(s) + (g.winner === g[s] ? t(" · 승리", " · won") : "") }), el("b", { text: g[s] }))),
+    row(s, "ban", "ban"), row(s, "pick", "pick")))));
+  fill($("review-step"), el("div", { class: "pf-step" },
+    el("div", { class: "real" }, champImg(key), el("span", {}, el("span", { class: "muted", text: `${step}/${total} · ${g[side]} (${sideKo(side)}) · ${next.action === "ban" ? t("밴", "ban") : t("픽", "pick")}` }), el("b", { text: ko(key) }))),
+    el("div", {}, el("b", { text: t("이때 추천 세 가지", "Top three recommendations at this point") }),
+      el("div", { class: "pf-row" }, ...(before.advice?.rows || []).slice(0, 3).map((x) => champImg(x.key, "top" + (x.key === key ? " now" : "")))),
+      el("p", { text: rank == null ? t("선택한 챔피언은 전체 순위에 없어요.", "The chosen champion is not in the full ranking.")
+        : t(`실제 선택은 우리 추천 순위로 ${rank}위였어요.`, `The choice was number ${rank} in our ranking`) }),
+      rank && rank <= 3 && reviewSignificant(change) && change < 0 ? el("p", { class: "muted", text: t("추천 안에서 골랐는데도 승률이 내려갔어요. 남은 챔피언 중에서는 나은 편이었다는 뜻이에요.", "A recommended choice that still lowered the win chance: it was among the better ones left.") }) : null),
+    el("div", { class: "stat" }, el("b", { text: `${pct(win(before.blue_win))} → ${pct(win(after.blue_win))}` }),
+      el("span", { text: t(`${g[side]} 예상 승률 · `, `${g[side]} win chance · `) + (!reviewSignificant(change)
+        ? t("실질적인 변화 없음", "no real change") : `${change > 0 ? "+" : ""}${(change * 100).toFixed(1)}${t("%p", " pts")}`) }))));
+}
+async function reviewSummary(r) {
+  if (review !== r || r.summaryLoading) return;
+  r.summaryLoading = true;
+  const box = $("review-summary-result"), button = $("review-summary-button"), g = r.history[r.index], total = g.board.actions.length, states = [];
+  button.hidden = true;
+  fill(box, el("p", { text: t("요약 계산 중…", "Calculating summary…") }));
+  try {
+    for (let i = 0; i <= total; i++) { states.push(await reviewState(r, i)); if (review !== r) return; }
+  } catch (e) {
+    if (review === r) { r.summaryLoading = false; button.hidden = false;
+      fill(box, el("p", { class: "bad", text: t("요약을 불러오지 못했어요: ", "Could not calculate the summary: ") + e.message })); }
+    return;
+  }
+  const moves = reviewBiggest(states, g.board.actions);
+  fill(box, el("p", { class: "hint", text: t("지금 모델로 다시 계산한 추정치라 그때 화면의 숫자와 다를 수 있고, 실수했다는 증거는 아니에요.", "Estimates recalculated with the current model: they can differ from what the screen showed then, and they do not prove a mistake.")
+      + (META.pro ? t(` 근거: 대회 ${META.pro.games.toLocaleString()}경기, 솔로랭크 ${META.matches.toLocaleString()}판.`, ` Based on ${META.pro.games.toLocaleString()} pro and ${META.matches.toLocaleString()} solo queue games.`) : "") }),
+    ...(moves.length ? moves.map((m) => el("button", { type: "button", text: t(`${m.step}단계 · ${g[m.side]} · ${ko(m.key)} · ${m.move > 0 ? "+" : ""}${(m.move * 100).toFixed(1)}%p`,
+      `Step ${m.step} · ${g[m.side]} · ${ko(m.key)} · ${m.move > 0 ? "+" : ""}${(m.move * 100).toFixed(1)} pts`), on: { click: () => goReview(m.step) } }))
+      : [el("p", { text: t("실질적인 승률 변화가 없어요.", "No real change in win chance.") })]));
+}
+$("review").addEventListener("keydown", (e) => {
+  if (!review || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest("input, select, textarea")) return;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); goReview(review.step + (e.key === "ArrowLeft" ? -1 : 1)); }
+});
 
 // Coach's own notes per team, kept in this browser only (localStorage), shown again in the draft tab for the chosen teams.
 const MEMO = "fdp-notes";
@@ -2367,9 +2485,14 @@ function wilsonCi(w, n) {
 }
 
 function showView(name) {
-  document.querySelectorAll("[role=tab]").forEach((t) => { const selected = t.dataset.view === name;
+  const back = review && name !== "review";
+  if (back) review = null;
+  $("tab-draft").setAttribute("aria-controls", name === "review" ? "review" : "draft");
+  document.querySelectorAll("[role=tab]").forEach((t) => { const selected = t.dataset.view === (name === "review" ? "draft" : name);
     t.setAttribute("aria-selected", selected); t.tabIndex = selected ? 0 : -1; });
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("hidden", v.id !== name));
+  // The computer held its move while the review was open.
+  if (back && last && last.state.next && last.state.next.index === draft.actions.length) autoMove(last);
 }
 
 function tabKeydown(e) {
@@ -2528,8 +2651,10 @@ function renderNextGame() {
   if (show) fill($("next-game"), el("span", { text: t(`${game}세트 진영을 확인하세요: 블루 ${tag("blue")}, 레드 ${tag("red")}. ${sideKo(draft.first)}가 먼저 밴픽해요.`,
       `Check game ${game}: ${tag("blue")} on blue, ${tag("red")} on red. ${sideKo(draft.first)} drafts first.`) }),
     el("button", { type: "button", "data-focus": "next-swap", text: t("진영 바꾸기 ⇄", "Swap sides ⇄"), on: { click: () => $("swap").click() } }),
-    el("button", { type: "button", "data-focus": "next-first", text: t("먼저 밴픽하는 팀 바꾸기", "Change who drafts first"), on: { click: () => { draft.first = draft.first === "blue" ? "red" : "blue"; update(); } } }));
+    el("button", { type: "button", "data-focus": "next-first", text: t("먼저 밴픽하는 팀 바꾸기", "Change who drafts first"), on: { click: () => { draft.first = draft.first === "blue" ? "red" : "blue"; update(); } } }), reviewLast());
 }
+// The game just played, one step at a time; nothing for a game recorded before boards were kept.
+const reviewLast = () => { const h = series.history.at(-1); return h && h.board ? el("button", { type: "button", "data-focus": "review-last", text: t(`${h.game}세트 복기`, `Review game ${h.game}`), on: { click: () => openReview(series.history.length - 1) } }) : null; };
 function recordWin(side) {
   if (draft.actions.length < META.order.length || series.history.some((h) => h.game === game)) return;   // already recorded
   const focused = document.activeElement?.id === `win-${side}`;
@@ -2570,6 +2695,7 @@ onEnter("choose", choose);
 // Venue shortcuts: "/" jumps to the champion box, Ctrl+Z undoes the last ban or pick.
 document.addEventListener("keydown", (e) => {
   if ($("team-dialog").open) return;
+  if (review) return;
   if (e.target.closest("input, select, textarea")) return;
   if (e.key === "/" && !$("draft").classList.contains("hidden")) { e.preventDefault(); $("choose").focus(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !$("undo").disabled) { e.preventDefault(); $("undo").click(); }

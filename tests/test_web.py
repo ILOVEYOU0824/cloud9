@@ -97,14 +97,15 @@ class WebTest(unittest.TestCase):
                  "const code = 'function autoMove' + h.split('function autoMove')[1].split('// What the picks and bans')[0];"
                  "const run = (change) => { let timer, got = null; const auto = {side: 'blue'}, draft = {begun: true, actions: [], locked: [], teams: {blue: 'A', red: 'B'}};"
                  " const d = {state: {next: {side: 'blue'}}, advice: {rows: [{key: 'K'}]}};"
-                 " new Function('document','draft','isAuto','$','last','autoSide','choose','setTimeout', code + '; return autoMove;')"
-                 "  ({querySelectorAll: () => []}, draft, s => s === auto.side, () => ({value: 'hard'}), d, 'blue', k => got = k, f => timer = f)(d);"
-                 " change(draft, auto); timer(); return got; };"
+                 " const [move, setReview] = new Function('document','draft','isAuto','$','last','autoSide','choose','setTimeout',"
+                 "  'let review = null;' + code + '; return [autoMove, () => { review = {}; }];')"
+                 "  ({querySelectorAll: () => []}, draft, s => s === auto.side, () => ({value: 'hard'}), d, 'blue', k => got = k, f => timer = f);"
+                 " move(d); change(draft, auto, setReview); timer(); return got; };"
                  "console.log(JSON.stringify([run(() => 0), run((d, a) => a.side = ''), run((d) => d.teams = {blue: 'B', red: 'A'}),"
-                 " run((d) => d.begun = false), run((d) => d.actions.push('X'))]));")
+                 " run((d) => d.begun = false), run((d) => d.actions.push('X')), run((d,a,review) => review())]));")
         r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(json.loads(r.stdout), ["K", None, None, None, None])
+        self.assertEqual(json.loads(r.stdout), ["K", None, None, None, None, None])
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_page_script_parses(self):
@@ -142,6 +143,137 @@ class WebTest(unittest.TestCase):
         r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), '{"blue":[["Azir"]],"red":[["Vi"]]}')
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_review_step_helpers(self):
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = h.split('// review helpers')[1].split('// end review helpers')[0];"
+                 "const [body, rank, move, biggest, significant] = new Function(code + 'return [reviewBody, reviewRank, reviewMove, reviewBiggest, reviewSignificant];')();"
+                 "const order = [['F','ban'],['S','pick'],['F','pick'],['S','ban'],['S','pick']];"
+                 "const board = {first:'red', actions:['ban','bluePick','redPick','ban2','later'], locked:['old'],"
+                 " roles:{blue:{bluePick:'TOP',later:'JUNGLE',ban:'MIDDLE'},red:{redPick:'TOP'}},"
+                 " teams:{blue:'B',red:'A'},goals:{blue:'x'},subs:{blue:{TOP:'player'}}};"
+                 "const history = [{game:1,blue:'A',red:'B',bans:{blue:['a',null],red:['b']}},"
+                 " {game:2,blue:'B',red:'A',bans:{blue:['current'],red:[]},board},"
+                 " {game:3,blue:'A',red:'B',bans:{blue:['future'],red:['future2']}}];"
+                 "const original = JSON.stringify(history), early = body(history,1,2,order), late = body(history,1,3,order);"
+                 "early.locked.push('changed'); early.teams.blue='changed'; early.series_bans.blue[0].push('changed');"
+                 "const state = (blue_win,side) => ({blue_win,state:{next:{side}}});"
+                 "const states = [state(.5,'blue'),state(.51,'red'),state(.49,'blue'),state(.491,'red'),state(.46,'blue'),state(.464,'blue')];"
+                 "console.log(JSON.stringify({earlyRoles:early.roles,lateRoles:late.roles,bans:late.series_bans,"
+                 " actions:late.actions,locked:late.locked,unchanged:original===JSON.stringify(history),"
+                 " ranks:[rank({rows:[{key:'b'},{key:'c'}],all:[{key:'a'},{key:'b'},{key:'c'},{key:'d'}]},'b'),rank({rows:[{key:'b'},{key:'c'}],all:[{key:'a'},{key:'b'}]},'a'),rank({all:[{key:'a'}]},'z')],"
+                 " moves:[move(.5,.52,'blue'),move(.5,.52,'red')],biggest:biggest(states,board.actions),"
+                 " boundary:[significant(.503-.5),significant(.00299)]}));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        self.assertEqual(got["earlyRoles"], {"blue": {"bluePick": "TOP"}, "red": {}})
+        self.assertEqual(got["lateRoles"], {"blue": {"bluePick": "TOP"}, "red": {"redPick": "TOP"}})
+        self.assertEqual(got["bans"], {"blue": [["b"]], "red": [["a"]]})
+        self.assertEqual(got["actions"], ["ban", "bluePick", "redPick"])
+        self.assertEqual(got["locked"], ["old"])
+        self.assertTrue(got["unchanged"])
+        self.assertEqual(got["ranks"], [1, 3, None])   # as recommended; below the recommended ones; not in the list
+        self.assertAlmostEqual(got["moves"][0], .02)
+        self.assertAlmostEqual(got["moves"][1], -.02)
+        self.assertEqual([x["step"] for x in got["biggest"]], [4, 2, 1])
+        self.assertAlmostEqual(got["biggest"][0]["move"], .031)
+        self.assertEqual(got["boundary"], [True, False])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_only_saved_boards_offer_review(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const code = 'function renderHistory' + h.split('function renderHistory')[1].split('function reviewState')[0];
+const entry = (game, board) => ({game, board, winner:'<winner>',blue:'<blue>',red:'red',bans:{blue:[],red:[]},picks:{blue:[],red:[]}});
+const series = {history:[entry(1,null),entry(2,{actions:['X']})]}, box = {}; let opened = null;
+const el = (tag,attrs,...children) => ({tag,attrs,children:children.flat().filter(x=>x!=null)});
+const fill = (node,...children) => { node.children = children; };
+new Function('series','$','fill','el','t','ko','sideKo','openReview',code + ';renderHistory();')
+  (series,()=>box,fill,el,(k,e)=>e,x=>x,x=>x,i=>opened=i);
+const games = box.children[1].children, buttons = games.map(g=>g.children.filter(x=>x.tag==='button'));
+buttons[1][0].attrs.on.click();
+console.log(JSON.stringify([buttons.map(b=>b.length),opened,games[0].children[0].attrs.text]));
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [[0, 1], 1, "Game 1 · <winner> won"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_review_requests_ignore_stale_results_and_retry_failures(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const helpers = h.split('// review helpers')[1].split('// end review helpers')[0];
+const code = 'function reviewState' + h.split('function reviewState')[1].split('$("review").addEventListener')[0];
+const pending = [], nodes = {};
+const $ = id => nodes[id] ||= {setAttribute() {}};
+const fill = (node, ...children) => { if (children.some(Array.isArray)) throw Error('fill received an array'); node.children = children; };
+const el = (tag, attrs = {}, ...children) => ({tag, attrs, children});
+const api = (path, body) => new Promise((resolve, reject) => pending.push({n: body.actions.length, resolve, reject}));
+const META = {order: [['F','ban'],['S','ban'],['F','ban']]};
+const make = () => ({history:[{blue:'A',red:'B',board:{first:'blue',actions:['A','B','C'],roles:{},locked:[]}}], index:0, step:1, ticket:0, cache:[], requests:[]});
+const f = new Function('$','fill','el','api','META','t','ko','sideKo','champImg','pct','logo',
+  'let review = null;' + helpers + code + ';return {set: r => review = r, go: goReview, summary: reviewSummary};')
+  ($,fill,el,api,META,(k,e)=>e,x=>x,x=>x,x=>x,x=>String(x),x=>x);
+const state = (n) => ({blue_win:.5+n*.01, state:{next:{side:n%2?'red':'blue',action:'ban'}}, advice:{rows:[],all:[]}});
+const flush = () => new Promise(resolve => setImmediate(resolve));
+const text = () => JSON.stringify($('review-step').children);
+(async () => {
+  const r = make(); f.set(r);
+  const first = f.go(1), second = f.go(2);
+  pending.find(x=>x.n===2).resolve(state(2)); pending.find(x=>x.n===1).resolve(state(1));
+  await second; const shown = text();
+  pending.find(x=>x.n===0).reject(new Error('old error')); await first;
+  const staleFailure = text() === shown && shown.includes('2/3') && !shown.includes('old error');
+  const third = f.go(3); pending.find(x=>x.n===3).reject(new Error('network')); await third;
+  const errorShown = text().includes('network') && text().includes('Retry');
+  const retry = f.go(3); pending.filter(x=>x.n===3).at(-1).resolve(state(3)); await retry;
+  const retryShown = text().includes('3/3') && pending.filter(x=>x.n===3).length === 2;
+  const sum = f.summary(r); pending.filter(x=>x.n===0).at(-1).reject(new Error('summary error')); await sum;
+  const sumError = JSON.stringify($('review-summary-result').children).includes('summary error') && $('review-summary-button').hidden === false;
+  const sumRetry = f.summary(r); pending.filter(x=>x.n===0).at(-1).resolve(state(0)); await sumRetry;
+  const buttons = $('review-summary-result').children.filter(x=>x.tag==='button');
+  const sumOK = buttons.length === 3 && $('review-summary-button').hidden === true;
+  buttons[0].attrs.on.click(); await flush(); const jumpOK = r.step === 1 && text().includes('1/3');
+  const other = make(); f.set(other); const old = f.go(1); f.set(make());
+  const unchanged = text(); pending.filter(x=>x.n===0).at(-1).resolve(state(0)); pending.filter(x=>x.n===1).at(-1).resolve(state(1));
+  await old; await flush();
+  console.log(JSON.stringify([staleFailure,errorShown,retryShown,sumError,sumOK,jumpOK,text()===unchanged]));
+})().catch(e => { console.error(e); process.exitCode = 1; });
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [True, True, True, True, True, True, True])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_computer_resumes_after_the_review(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const code = 'function showView' + h.split('function showView')[1].split('\n}')[0] + '\n}';
+const run = (index, name, review) => { let moved = 0; const last = {state: {next: {index}}};
+  new Function('$','document','last','draft','autoMove','name','let review = ' + review + ';' + code + ';showView(name);')
+    (() => ({setAttribute() {}}), {querySelectorAll: () => []}, last, {actions: ['A','B']}, () => moved++, name); return moved; };
+console.log(JSON.stringify([run(2,'draft','{}'), run(1,'draft','{}'), run(2,'review','{}'), run(2,'draft','null')]));
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [1, 0, 0, 0])   # not on an outdated answer, not while reviewing
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_review_arrow_keys_are_scoped(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const source = '$("review").addEventListener("keydown"' + h.split('$("review").addEventListener("keydown"')[1].split('// Coach\'s own notes')[0];
+let handler, prevented = 0, steps = []; const review = {step: 4};
+new Function('$','review','goReview',source)(()=>({addEventListener:(name,fn)=>handler=fn}),review,n=>steps.push(n));
+const run = (key, input=false, ctrlKey=false) => handler({key,ctrlKey,target:{closest:()=>input},preventDefault:()=>prevented++});
+run('ArrowLeft'); run('ArrowRight'); run('ArrowLeft',true); run('ArrowRight',false,true); run('Enter');
+console.log(JSON.stringify([steps,prevented]));
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [[3, 5], 2])
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_series_pool_helpers(self):

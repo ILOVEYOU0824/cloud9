@@ -2,7 +2,7 @@
 
 Fearless Draft Planner was built by one author with two AI agents. The author set the goals and the rules.
 **Claude Code** wrote most of the code and ran the experiments. **Junie**, the JetBrains agent, was the second pair
-of eyes: it reviewed the code three times and wrote the keyboard and screen reader support. **PyCharm** is where the
+of eyes: it reviewed the code three times, wrote the keyboard and screen reader support and built the game review. **PyCharm** is where the
 project runs, is tested and is inspected.
 
 Most of the app existed before Junie joined on 2026-12-22. On that day the author asked Claude Code to operate
@@ -62,6 +62,22 @@ wins, so Varus into Kalista read 11 wins in 25 games when the record is 7. The a
 - the simulation draws from every likely choice, not only the top six
 
 Not changed: a speed concern that measured 2.5 ms per lookup, and sample sizes for two averages, which are still to do.
+
+## A whole feature built by Junie
+
+The coach-view review asked for a way to look back at a game. Junie got that as a task: what the coach needs and what
+must never happen, not how to build it ([the full text](.junie/tasks/game-review.md)). It designed and wrote the
+**game review**: every ban and pick of a finished game, one step at a time, with our recommendations at that moment, the
+win chance before and after, and the choices that moved it most. It also wrote five tests for it, including late answers from
+the server and failed requests.
+
+Then the roles were swapped: Claude Code reviewed Junie's work with the real data, which Junie never sees.
+
+- **One defect.** Opening the review during the computer's turn stopped the computer for good. The waiting code behind
+  it was removed, and a test now covers it.
+- **One misleading number.** The ranking could disagree with the three recommendations beside it. It now matches them.
+- **Presentation.** Champion pictures replaced a text list, the summary appears without a button, and a line explains
+  why a recommended pick can still lower the win chance.
 
 ## What PyCharm and Qodana caught
 
