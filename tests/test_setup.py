@@ -19,6 +19,17 @@ class SetupTest(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
+    def test_setting_comes_from_the_environment_then_the_env_file(self):
+        import fearless
+        with tempfile.TemporaryDirectory() as d:
+            env = pathlib.Path(d) / ".env"
+            env.write_text("OTHER=1\nFDP_X=C:/a=b\n", encoding="utf-8")
+            with mock.patch.object(fearless, "ENV", env), mock.patch.dict("os.environ", {}):
+                self.assertEqual(fearless.setting("FDP_X"), "C:/a=b")
+                self.assertIsNone(fearless.setting("FDP_Y"))
+                fearless.os.environ["FDP_X"] = "env"
+                self.assertEqual(fearless.setting("FDP_X"), "env")
+
     def test_runs_every_step_in_order(self):
         calls = []
         setup.build(lambda cmd: calls.append(cmd[2:]) or subprocess.CompletedProcess(cmd, 0))

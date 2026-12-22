@@ -245,7 +245,7 @@ class Model:
         fixed = fixed or {}
         if len(champs) > len(POSITIONS):
             raise ValueError("a team can have at most five picks")
-        key = (tuple(champs), tuple(sorted(fixed.items())))
+        key = (tuple(champs), tuple(sorted(fixed.items())), top)
         cache = self.__dict__.setdefault("_assign", {})
         if key not in cache:
             if not champs:
@@ -358,7 +358,8 @@ class Model:
             if opp_picks_left:
                 # The reply they would make: their best win chance, nudged toward the roles they still need.
                 opts = [(p_for(side, **add(side, c), **add(opp, r)), r) for r in reply_pool if r != c]
-                row["after_reply"], row["reply"] = max(opts, key=lambda pr: (1 - pr[0]) + rnudge(pr[1]))
+                if opts:   # none left when almost every champion is gone
+                    row["after_reply"], row["reply"] = max(opts, key=lambda pr: (1 - pr[0]) + rnudge(pr[1]))
             rows.append(row)
         rows.sort(key=lambda r: -((r["after_reply"] if r["after_reply"] is not None else r["win"]) + nudge(r["key"])))
         return state, {"action": "pick", "rows": rows[:top], "all": everyone, "open_roles": mine_open if filled else None}
@@ -478,7 +479,12 @@ def pro_draft_rows():
     return list(games.values())
 
 
-def load_pro(solo, player_roles=None):
+def usual_roles(solo, before=None):
+    """{player: usual position} from a first pass over the pro games (only those before the ISO time `before`)."""
+    return {n: p["role"] for n, p in load_pro(solo, before=before)[5].items() if p.get("role")}
+
+
+def load_pro(solo, player_roles=None, before=None):
     """GRID pro games as matches with roles (players' usual positions, else solo queue guesses), plus pro pick/ban counts.
 
     Returns (matches sorted by time, {champion: [picks, wins, bans, first_phase]}, games, unknown names,
@@ -491,7 +497,9 @@ def load_pro(solo, player_roles=None):
     if not PRO_DRAFTS.exists():
         return [], {}, 0, set(), {}, {}, {}
     key_of = pro_key_of()
-    games = {rows[0]["game_id"]: rows for rows in pro_draft_rows()}
+    games = {rows[0]["game_id"]: rows for rows in pro_draft_rows() if not before or rows[0]["started_at"] < before}
+    if not games:
+        return [], {}, 0, set(), {}, {}, {}
     latest = {}
     for r in (r for gs in games.values() for r in gs):
         if r["started_at"] >= latest.get(r["team_id"], ("", ""))[0]:
@@ -1141,11 +1149,11 @@ def build(patches=None):
     solo = Model(solo_counts)
     # Two passes: players' usual positions from solo-queue role guesses, then each pro game's lanes from those
     # positions (whole team right 84% → 95%; win model validation unchanged, 0.6431 vs 0.6432; README).
-    first_players = load_pro(solo)[5]
-    pro, stats, pro_games, unknown, teams, players, meta = load_pro(
-        solo, {n: p["role"] for n, p in first_players.items() if p.get("role")})
+    pro, stats, pro_games, unknown, teams, players, meta = load_pro(solo, usual_roles(solo))
     if len(pro) >= 50:
         pcut, vcut = int(len(pro) * 0.85), int(len(pro) * 0.7)
+        # The held-out check must not know a player's position from the games it is tested on.
+        shipped, pro = pro, load_pro(solo, usual_roles(solo, before=pro[pcut]["created"]))[0]
         # Pick the solo queue share on a validation slice, so the held-out test below stays untouched.
         lam = fit_prior_scale(solo, pro[:vcut], pro[vcut:pcut])
         early = Model(count(pro[:pcut]), prior=solo)
@@ -1157,6 +1165,7 @@ def build(patches=None):
         early = Model(count(pro[:pcut], w_early[1]), prior=solo)
         early.prior_scale = lam
         w_early = fit_terms(early, settled(pro[:pcut]))
+        tested, pro = pro, shipped
         final = Model(count(pro), prior=solo)
         final.prior_scale = lam
         w_final = fit_terms(final, settled(pro))
@@ -1168,12 +1177,12 @@ def build(patches=None):
             "counts": counts, "stats": stats, "games": pro_games, "unknown_names": sorted(unknown),
             "teams": teams, "players": players, "meta": meta, "comfort_w": w_final[0], "elo_w": w_final[1], "prior_scale": lam,
             "comfort_rate": comfort_rate(pro), "roles": pro_roles(players),
-            "heldout": heldout(early, w_early[1], pro[:pcut], pro[pcut:]),
+            "heldout": heldout(early, w_early[1], tested[:pcut], tested[pcut:]),
             # Same held-out pro games, scored by solo queue alone, by solo + earlier pro games, and with the
             # Fearless comfort term and team strength (player Elo) fitted on earlier games only.
-            "evaluation": {"solo_only": score(solo, pro[pcut:]),
-                           "with_pro": score(early, pro[pcut:]),
-                           "with_strength": score(early, pro[pcut:], *w_early)}}
+            "evaluation": {"solo_only": score(solo, tested[pcut:]),
+                           "with_pro": score(early, tested[pcut:]),
+                           "with_strength": score(early, tested[pcut:], *w_early)}}
     write_atomic(MODEL, json.dumps(saved, ensure_ascii=False))
     return saved
 

@@ -368,8 +368,8 @@ FIGHT_TEXT = {
 }
 
 
-def names(keys, ko):
-    return ", ".join(ko(k) for k in dict.fromkeys(keys)) or t("없음", "none")
+def names(keys, ko, nobody=None):
+    return ", ".join(ko(k) for k in dict.fromkeys(keys)) or nobody or t("없음", "none")
 
 
 def threat(prof, champ):
@@ -477,11 +477,11 @@ def fight_plan(P, mine, theirs, prof, ko):
     r_us, r_them = roles_of(P, mine), roles_of(P, theirs)
     ident = identity(us)
     splitters = sorted(with_tag(mine, "split", prof), key=lambda c: -r_us["bld"].get(c, 0))
-    fill = {"engagers": names(leaders(mine, ("engage", "dive"), prof), ko),
+    fill = {"engagers": names(leaders(mine, ("engage", "dive"), prof), ko, t("앞라인", "our front line")),
             "their_carry": ko(r_them["carry"]) if r_them["carry"] else t("원딜", "their ADC"),   # Korean templates already say "상대"
-            "their_engage": names(leaders(theirs, ("engage",), prof), ko),
+            "their_engage": names(leaders(theirs, ("engage",), prof), ko, t("들어오는 챔피언", "whoever goes in")),
             "our_carry": ko(r_us["carry"]) if r_us["carry"] else t("원딜", "our ADC"),
-            "their_divers": names(leaders(theirs, ("dive", "engage"), prof), ko),
+            "their_divers": names(leaders(theirs, ("dive", "engage"), prof), ko, t("들어오는 챔피언", "whoever goes in")),
             "splitter": ko(splitters[0]) if splitters else t("탑", "Our top laner")}
     fill.update({k + "_ga": skills.josa(fill[k], "이/가") for k in ("engagers", "splitter")})
     fill.update({k + "_eul": skills.josa(fill[k], "을/를") for k in ("their_carry", "our_carry")})
@@ -496,7 +496,7 @@ def fight_plan(P, mine, theirs, prof, ko):
     if r_us["tank"]:
         out.append(t(f"우리 앞라인: {ko(r_us['tank'])} (팀이 받는 피해의 평균 {r_us['tank_share']:.0%}를 받아요).",
                      f"Our front line: {ko(r_us['tank'])} (takes {r_us['tank_share']:.0%} of the team's damage on average)."))
-    if r_us["known"] and r_them["known"]:
+    if len(mine) == r_us["known"] == r_them["known"] == len(theirs):   # totals compare only when no pick is missing
         diff = r_us["cc"] - r_them["cc"]
         if abs(diff) >= 5:
             out.append(t(f"CC 총량은 {'우리가' if diff > 0 else '상대가'} 분당 {abs(diff):.0f}초 더 많아요: "

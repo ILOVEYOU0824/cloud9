@@ -46,6 +46,12 @@ class ProofTest(unittest.TestCase):
         r = proof.replay(solo, saved, h["games"][-1]["id"])
         self.assertEqual(len(r["steps"]), 20)
         self.assertAlmostEqual(r["steps"][-1]["blue_win"], r["blue_win"])
+        # The lanes a team ends up with must not reach the steps before the draft is over.
+        g = h["games"][-1]
+        ks = list(g["lanes"]["blue"])
+        g["lanes"]["blue"] = dict(zip(ks, [g["lanes"]["blue"][k] for k in ks[1:] + ks[:1]]))
+        moved = proof.replay(solo, saved, g["id"])
+        self.assertEqual([(s["blue_win"], s["top"]) for s in moved["steps"][:-1]], [(s["blue_win"], s["top"]) for s in r["steps"][:-1]])
         self.assertRaises(ValueError, proof.replay, solo, saved, "nope")
 
 

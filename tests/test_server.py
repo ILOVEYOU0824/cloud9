@@ -22,6 +22,42 @@ class LeagueTest(unittest.TestCase):
         self.assertIsNone(elo_elsewhere(saved, {"teams": {"Old": {}}}, "LCS 2027"))               # LTA North = LCS
         self.assertIsNone(elo_elsewhere(saved, {}, "LCS 2027"))                                    # no record
 
+    def test_no_pro_games_means_no_duels(self):
+        from riot import server
+        self.assertEqual(server.lane_duels({}, {"blue": {}, "red": {}}), [])
+        self.assertEqual(server.current_teams({}), {})
+
+    def test_bad_content_length_gets_an_answer(self):
+        import http.client
+        import threading
+        from riot import server
+        httpd = server.Server(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            for size, status in (("abc", 400), ("-1", 400), ("9" * 5000, 413)):
+                c = http.client.HTTPConnection(*httpd.server_address, timeout=5)
+                c.putrequest("POST", "/api/draft")
+                c.putheader("Content-Length", size)
+                c.endheaders()
+                self.assertEqual(c.getresponse().status, status)
+                c.close()
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+    def test_a_closed_tab_is_not_an_error(self):
+        import contextlib
+        import io
+        from riot import server
+        for error, printed in ((ConnectionAbortedError(), False), (KeyError("x"), True)):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                try:
+                    raise error
+                except Exception:
+                    server.Server.handle_error(object.__new__(server.Server), None, ("127.0.0.1", 1))
+            self.assertEqual(bool(err.getvalue()), printed)
+
     @needs_model
     def test_head_to_head_follows_renames_and_team_ids(self):
         from unittest import mock

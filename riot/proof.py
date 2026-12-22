@@ -71,12 +71,16 @@ def replay(solo, saved, game_id, rows=None):
     model.prior_scale, model.elo_w, model.role_pro = h["prior_scale"], h["elo_w"], h["roles"]
     past = known_before(rows, game, key_of)
     lane = info["lanes"]
-    who = {s: {lane[s][k]: r["player"] for k, r in zip(keys, game) if r["action"] == "pick" and r["side"] == s} for s in lane}
+    # Who plays where is public before the draft: the player's usual position, never the lane this game's picks ended in.
+    usual = lambda n: (saved["pro"]["players"].get(n) or {}).get("role")
+    who = {s: {usual(r["player"]): r["player"] for r in game if r["action"] == "pick" and r["side"] == s and usual(r["player"])}
+           for s in lane}
     pools = {s: {p: M.pool_weights(past["dated"][n]) for p, n in ps.items()} for s, ps in who.items()}
     faced = {s: {p: M.faced_rates(past["faced"][n]) for p, n in ps.items()} for s, ps in who.items()}
     steps = []
     for i, (k, r) in enumerate(zip(keys, game)):
-        roles = lambda n: {s: {c: p for c, p in lane[s].items() if c in keys[:n]} for s in lane}   # lanes of picks already made
+        # Lanes are known only once the draft is over; until then the model infers them from the picks, as in a live draft.
+        roles = lambda n: lane if n == len(keys) else {"blue": {}, "red": {}}
         _, advice = model.advise(first, keys[:i], past["locked"], roles(i), top=TOP, pools=pools, elo=info["elo"],
                                  presence=M.presence(past["meta"]), series_bans=past["series_bans"], faced=faced)
         top = [x["key"] for x in advice["rows"]]

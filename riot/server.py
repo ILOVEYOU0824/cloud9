@@ -9,6 +9,7 @@ import functools
 import statistics
 import json
 import re
+import sys
 import pathlib
 import random
 import threading
@@ -613,9 +614,10 @@ def series_results(mtime=None):
     """Every GRID series, oldest first, by team id (a team keeps its id when it renames: Team Liquid Honda →
     Alienware): (date, event, {team id: games won}), plus {team name: team id}."""
     games, ids = collections.defaultdict(dict), {}
-    for r in csv.DictReader(open(M.PRO_DRAFTS, encoding="utf-8")):
-        games[(r["series_id"], r["game_id"])][r["team_id"]] = (r["won"] == "1", r["started_at"][:10], r["event"])
-        ids[r["team_name"]] = r["team_id"]
+    with open(M.PRO_DRAFTS, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            games[(r["series_id"], r["game_id"])][r["team_id"]] = (r["won"] == "1", r["started_at"][:10], r["event"])
+            ids[r["team_name"]] = r["team_id"]
     series = {}
     for (sid, _), teams in games.items():
         date, event = next(iter(teams.values()))[1:]
@@ -650,8 +652,9 @@ def grid_keys():
 def grid_series(path, mtime=None):
     """{series id: {game id: [draft rows]}} of the GRID drafts file (read again when its mtime changes)."""
     series = collections.defaultdict(lambda: collections.defaultdict(list))
-    for r in csv.DictReader(open(path, encoding="utf-8")):
-        series[r["series_id"]][r["game_id"]].append(r)
+    with open(path, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            series[r["series_id"]][r["game_id"]].append(r)
     return series
 
 
@@ -875,13 +878,13 @@ def duel_summary(games, last=5):
 
 def current_teams(saved):
     """{GRID player name: team on today's roster}."""
-    return {r.get("pro_name", r["player"]): name for name, t in saved["pro"]["teams"].items()
+    return {r.get("pro_name", r["player"]): name for name, t in saved.get("pro", {}).get("teams", {}).items()
             for r in (t.get("roster") or {}).values()}
 
 
 def lane_duels(saved, rosters):
     """For each lane where both chosen teams have a player: their pro games against each other."""
-    record = saved["pro"].get("players", {})
+    record = saved.get("pro", {}).get("players", {})
     out = []
     for pos in M.POSITIONS:
         b, r = (rosters.get(side, {}).get(pos) for side in ("blue", "red"))
@@ -1046,7 +1049,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(404, {"error": "not found"})
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length", 0))
+        size = self.headers.get("Content-Length", "0").strip()
+        if not size.isdecimal():
+            return self.send(400, {"error": "bad Content-Length"})
+        length = int(size) if len(size) < 20 else MAX_BODY + 1   # int() refuses thousands of digits
         if length > MAX_BODY:
             return self.send(413, {"error": "body too large"})
         raw = self.rfile.read(length) or b"{}"
@@ -1072,10 +1078,19 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):   # the browser reloaded or left: not an error
+            super().handle_error(request, client_address)
+
+
 def main():
-    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    server = Server(("127.0.0.1", PORT), Handler)
     print(f"Dashboard: http://127.0.0.1:{PORT}", flush=True)
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Stopped.")
 
 
 if __name__ == "__main__":

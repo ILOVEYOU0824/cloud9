@@ -1,6 +1,7 @@
 import unittest
 
 from riot import plan
+from riot.i18n import using
 from riot.model import POSITIONS, Model, count
 
 FILL_B = {"JUNGLE": "J1", "MIDDLE": "M1", "BOTTOM": "B1", "UTILITY": "S1"}
@@ -63,6 +64,11 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(r["carry"], "Early")
         self.assertIsNone(r["tank"])                     # 21% taken is no real frontline
         self.assertEqual(plan.roles_of(self.P, {"TOP": "Late", "JUNGLE": "J1", "MIDDLE": "M1"})["tank"], "Late")
+
+    def test_fight_plan_never_names_nobody(self):
+        for lang, word in (("en", "none"), ("ko", "없음")):
+            with using(lang):
+                self.assertNotIn(word, " ".join(plan.fight_plan({"fight": {}}, {"TOP": "A"}, {"TOP": "B"}, {}, str)))
 
     def test_engage_comp_is_not_told_to_avoid_fights(self):
         # Four engage tags beat three poke tags: the teamfight section says "start the fights", so no poke-siege line.

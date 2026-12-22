@@ -1,4 +1,5 @@
 import json
+from html.parser import HTMLParser
 import pathlib
 import shutil
 import subprocess
@@ -8,6 +9,86 @@ PAGE = pathlib.Path(__file__).resolve().parents[1] / "web" / "index.html"
 
 
 class WebTest(unittest.TestCase):
+    def test_accessible_draft_markup(self):
+        class Elements(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.elements = []
+
+            def handle_starttag(self, tag, attrs):
+                self.elements.append((tag, dict(attrs)))
+
+        page = Elements()
+        page.feed(PAGE.read_text(encoding="utf-8"))
+        tabs = [a for _, a in page.elements if a.get("role") == "tab"]
+        panels = {a.get("id"): a for _, a in page.elements if a.get("role") == "tabpanel"}
+        self.assertEqual(len(tabs), 4)
+        for tab in tabs:
+            self.assertEqual(panels[tab["aria-controls"]]["aria-labelledby"], tab["id"])
+            self.assertEqual(tab.get("tabindex", "0"), "0" if tab["aria-selected"] == "true" else "-1")
+        regions = {a.get("id"): a for _, a in page.elements}
+        self.assertEqual(regions["draft-announcement"].get("role"), "status")
+        self.assertEqual(regions["draft-error"].get("role"), "alert")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_keyboard_navigation_and_draft_focus(self):
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = 'function tabKeydown' + h.split('function tabKeydown')[1].split('async function init')[0];"
+                 "let active = -1, focused = -1, prevented = 0;"
+                 "const tabs = [0,1,2,3].map(i => ({click: () => active = i, focus: () => focused = i}));"
+                 "const document = {querySelectorAll: () => tabs};"
+                 "const f = new Function('document', code + '; return tabKeydown;')(document);"
+                 "const run = (i,key) => { f({target:tabs[i], key, preventDefault:()=>prevented++}); return [active,focused,prevented]; };"
+                 "const tabResults = [run(3,'ArrowRight'),run(0,'ArrowLeft'),run(2,'Home'),run(0,'End'),run(1,'Tab')];"
+                 "const chooseCode = 'function choose' + h.split('function choose')[1].split('// The one reason')[0];"
+                 "const choice = (actions, source, key) => { let focus = '';"
+                 " const input = {value: 'text', matches: () => true, closest: () => true, focus: () => focus = 'choose'}, undo = {focus: () => focus = 'undo'};"
+                 " const doc = {activeElement: source === 'input' ? input : {matches: () => true, closest: () => source === 'card'}};"
+                 " const draft = {actions: [...actions], locked: ['locked']};"
+                 " const f = new Function('document','$','draft','last','META','update',chooseCode + '; return choose;')"
+                 "  (doc, id => id === 'choose' ? input : undo, draft, {state: {next: {}}}, {order: [0,1]}, () => {});"
+                 " f(key); return [focus,draft.actions.length,input.value]; };"
+                 "console.log(JSON.stringify([tabResults, [choice([],'card','A'),choice(['A'],'input','B'),"
+                 " choice([],'other','A'),choice([],'card','locked')]]));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [
+            [[0, 0, 1], [3, 3, 2], [0, 0, 3], [3, 3, 4], [3, 3, 4]],
+            [["choose", 1, ""], ["undo", 2, ""], ["", 1, ""], ["", 0, "text"]],
+        ])
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = 'function nextGame' + h.split('function nextGame')[1].split('$(\"best-of\").addEventListener')[0];"
+                 "async function run(need, focused, moved, needAfter) { let target = ''; const body = {};"
+                 " const document = {body, activeElement: {id: focused ? 'win-blue' : 'other'}};"
+                 " const draft = {actions: ['A'], locked: [], roles: {}}; const series = {wins: {}, history: []};"
+                 " const last = {state: {blue_picks: ['A'], red_picks: ['B'], blue_bans: [], red_bans: []}};"
+                 " const update = () => { document.activeElement = moved ? {} : body; return Promise.resolve(); };"
+                 " const f = new Function('META','document','$','draft','series','last','update','tag','seriesOver',"
+                 " 'let game = 1;' + code + '; return recordWin;')"
+                 " ({order: ['x']}, document, id => ({focus: () => target = id}), draft, series, last, update, s => s, () => series.wins.blue >= need);"
+                 " f('blue'); f('blue'); need = needAfter || need; f('blue'); await Promise.resolve(); return [target,draft.actions.length,draft.locked.length,series.history.length]; }"
+                 "Promise.all([run(2,true,false),run(1,true,false),run(2,false,false),run(2,true,true),run(1,false,false,3)])"
+                 ".then(x => console.log(JSON.stringify(x))); ")
+        # The last run: Bo3 over, then switched to Bo5 with the final board still shown: the game stays recorded once.
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [["choose", 0, 2, 1], ["undo", 1, 0, 1], ["", 0, 2, 1], ["", 0, 2, 1], ["", 1, 0, 1]])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_computer_move_is_dropped_when_the_coach_changes_something(self):
+        check = ("const h = require('fs').readFileSync(process.argv[1], 'utf8');"
+                 "const code = 'function autoMove' + h.split('function autoMove')[1].split('// What the picks and bans')[0];"
+                 "const run = (change) => { let timer, got = null; const auto = {side: 'blue'}, draft = {begun: true, actions: [], locked: [], teams: {blue: 'A', red: 'B'}};"
+                 " const d = {state: {next: {side: 'blue'}}, advice: {rows: [{key: 'K'}]}};"
+                 " new Function('document','draft','isAuto','$','last','autoSide','choose','setTimeout', code + '; return autoMove;')"
+                 "  ({querySelectorAll: () => []}, draft, s => s === auto.side, () => ({value: 'hard'}), d, 'blue', k => got = k, f => timer = f)(d);"
+                 " change(draft, auto); timer(); return got; };"
+                 "console.log(JSON.stringify([run(() => 0), run((d, a) => a.side = ''), run((d) => d.teams = {blue: 'B', red: 'A'}),"
+                 " run((d) => d.begun = false), run((d) => d.actions.push('X'))]));")
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), ["K", None, None, None, None])
+
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_page_script_parses(self):
         # A stray bracket in the page breaks the whole dashboard with no Python test noticing.

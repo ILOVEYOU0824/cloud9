@@ -3,8 +3,8 @@
 A draft room for Cloud9's League of Legends coaches under Fearless Draft: the real 20-step tournament draft with
 first selection and Fearless locks across a Bo3/Bo5, a live win chance, pick and ban recommendations, the
 opponent's likely next choice, and the evidence behind every number.
-Cloud9 x JetBrains: Sky's The Limit Hackathon 2026, Category 2 (LoL). Built in PyCharm (shared run
-configurations are in `.idea/runConfigurations`).
+Cloud9 x JetBrains: Sky's The Limit Hackathon 2026, Category 2 (LoL). It is a PyCharm project (shared
+run configurations are in `.idea/runConfigurations`); how JetBrains tools were used is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Quick start (no Riot API key needed)
 
@@ -28,7 +28,8 @@ python -m riot.setup                # all build steps below, then the dashboard 
 
 In PyCharm this is the run configuration "Setup and run (judges)". If the data is somewhere else, set
 `STL_DATA_DIR` to it (PowerShell: `$env:STL_DATA_DIR = "..\stl-hackathon-2026-grid-starter"`; macOS/Linux:
-`export STL_DATA_DIR=../stl-hackathon-2026-grid-starter`).
+`export STL_DATA_DIR=../stl-hackathon-2026-grid-starter`), or put the line `STL_DATA_DIR=<path>` in a file named `.env` here,
+which every PyCharm run configuration picks up.
 
 On macOS and Linux, make a virtual environment first (`python3 -m venv .venv && source .venv/bin/activate`): Homebrew
 and Debian refuse `pip install` without one, and inside it `python` is the right name. If step 4 stops with
@@ -49,7 +50,7 @@ python -m unittest discover         # tests
 ```
 
 In PyCharm the same steps are the run configurations "1 GRID drafts" to "6 Game plan stats", then "Dashboard"
-(set `STL_DATA_DIR` in the run configuration or your environment).
+(`STL_DATA_DIR` in `.env` or your environment if the data is not next to this repository).
 
 Solo queue statistics (about 162,000 Master+ games from KR, NA and EUW, collected through Riot's official API)
 ship as a summary, `riot/solo_snapshot.json.gz`: champion and matchup counts, game-length, laning and teamfight
@@ -219,8 +220,12 @@ History on the same games: 68.2-68.6% / 0.604 with the comfort term, 70.6% / 0.6
 after bigger Elo steps for new players (decided on validation log loss; it cost about 4 correct calls), then
 69.4% / 0.601 once pro games take their lanes from the players' usual positions (see the roles bullet below).
 How sure it was against what happened (same 255 games, the favourite's side): given 50-60% won 57% (93 games), 60-70% won
-75% (85), 70-80% won 77% (60), 80-90% won 82% (17). In the replays 1,528 of 2,530 real bans (60.4%) and 942 of 2,530
-real picks (37.2%) were in our top five at that step. The ranking weights were tuned on earlier validation games, but the
+75% (85), 70-80% won 77% (60), 80-90% won 82% (17). In the replays 1,522 of 2,530 real bans (60.2%) and 918 of 2,530
+real picks (36.3%) were in our top five at that step.
+A code review by Junie (2026-12-22) found two small leaks in this check, both fixed: a player's usual position was read
+from all games, test games included (log loss 0.6006 → 0.6012, accuracy unchanged), and the replay knew the final lanes
+while the draft was still open (picks 37.2% → 36.3%, bans 60.4% → 60.2%). The numbers here are the ones after the fix.
+The ranking weights were tuned on earlier validation games, but the
 test games were looked at while comparing ideas, so read these as a fair check, not a blind trial.
 The test games run from 2026-04-05 to 2026-10-13: 147 LCS games (70.1%, log loss 0.599) and 108 LEC games (68.5%,
 0.603). GRID's LCK data ends in 2025, so no LCK game is in the test set.

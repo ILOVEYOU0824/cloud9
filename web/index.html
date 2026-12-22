@@ -31,8 +31,10 @@
   button:active:not(:disabled) { transform: scale(.98); }
   button:disabled { opacity: .4; cursor: default; }
   button:focus-visible, input:focus-visible, select:focus-visible, tr:focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 2px; }
+  summary:focus-visible, [role=tabpanel]:focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   nav { display: flex; gap: 24px; align-self: stretch; }
-  nav button { background: none; border: solid transparent; border-width: 2px 0; border-radius: 0; padding: 0; min-height: 44px; color: var(--muted); }
+  nav button { overflow-wrap: normal; background: none; border: solid transparent; border-width: 2px 0; border-radius: 0; padding: 0; min-height: 44px; color: var(--muted); }
   nav button:hover:not(:disabled) { background: none; border-color: transparent; color: var(--text2); }
   nav button[aria-selected="true"]:not(:disabled) { color: var(--text); border-bottom-color: var(--text); }
   main { padding: 0 24px 32px; max-width: 1600px; }
@@ -84,7 +86,6 @@
   .step.blue { color: var(--blue-ink); } .step.red { color: var(--red-ink); }
   .ticks { display: flex; align-items: flex-end; gap: 4px; list-style: none; margin: 0 0 12px; padding: 0; height: 16px; }
   .ticks li { flex: 1; height: 8px; border-radius: 2px; background: var(--raised); transition: background-color .3s var(--ease); }
-  .ticks li.t-pick { height: 16px; }
   .ticks li.t-gap { margin-left: 12px; }
   .ticks li.done.blue { background: var(--blue); } .ticks li.done.red { background: var(--red); }
   .ticks li.t-now { background: var(--accent); }
@@ -267,9 +268,9 @@
   .flow-clock { font-variant-numeric: tabular-nums; font-size: 15px; min-width: 104px; }
   .flow-phase { font-size: 13px; color: var(--text2); margin: 8px 0 0; min-height: 20px; }
   .flow-events { position: relative; list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; font-size: 13px; }
-  .flow-events li { display: grid; grid-template-columns: 44px 10px 1fr auto; align-items: center; gap: 8px; padding: 6px 4px;
+  .flow-events li button { width: 100%; text-align: left; background: none; border: 0; display: grid; grid-template-columns: 44px 10px 1fr auto; align-items: center; gap: 8px; padding: 6px 4px;
                     border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 6px; transition: background-color .15s var(--ease), opacity .15s var(--ease); }
-  .flow-events li:hover { background: var(--raised); }
+  .flow-events li button:hover { background: var(--raised); }
   .flow-events li.past { opacity: .55; }
   .flow-events li.now { background: var(--raised); opacity: 1; }
   .flow-events .tm { font-variant-numeric: tabular-nums; color: var(--muted); }
@@ -308,6 +309,7 @@
   tr.choose { cursor: pointer; transition: background-color .15s var(--ease); }
   tr.choose:hover { background: var(--raised); }
   .champ { display: inline-flex; align-items: center; gap: 8px; }
+  button.champ { padding: 0; min-height: 0; border: 0; background: none; text-align: left; }
   .champ img { width: 28px; height: 28px; border-radius: 6px; }
   .reply img { width: 20px; height: 20px; border-radius: 4px; vertical-align: middle; margin-right: 4px; }
   .pick-input { display: flex; gap: 8px; margin: 12px 0 8px; }
@@ -409,7 +411,7 @@
     .lane-sum td:last-child { display: none; } .pf-teams, .pf-step { grid-template-columns: minmax(0, 1fr); } .pf-board { flex-direction: column; } .pf-board .red .pf-row { justify-content: flex-start; } .pf-row .pick { width: 40px; height: 40px; } .pf-step .stat { text-align: left; }
     .recs, .rec-more, .extras { grid-template-columns: 1fr; } .pick-input { flex-wrap: wrap; } .slot .mains { display: none; }
     .view { padding: 12px !important; } main { padding: 0 8px 24px; }
-    header { flex-wrap: wrap; height: auto; gap: 8px 16px; padding: 12px 16px; } nav { order: 3; flex-basis: 100%; } }
+    header { flex-wrap: wrap; height: auto; gap: 8px 16px; padding: 12px 16px; } nav { order: 3; flex-basis: 100%; gap: 16px; } }
   @media (prefers-reduced-motion: reduce) { *, .winbar i { transition: none !important; } }
   /* Print (Ctrl+P): the finished draft and its game plan on white paper for the players' room. */
   @media print {
@@ -430,11 +432,11 @@
 <body>
 <header>
   <h1><button type="button" id="home" title="메인 화면으로" data-en-title="Go to the main screen">Fearless Draft Planner</button></h1>
-  <nav role="tablist">
-    <button role="tab" aria-selected="true" data-view="draft" data-en="Draft">드래프트</button>
-    <button role="tab" aria-selected="false" data-view="teams" data-en="Teams & players">팀·선수</button>
-    <button role="tab" aria-selected="false" data-view="champs" data-en="Champions">챔피언</button>
-    <button role="tab" aria-selected="false" data-view="proof" data-en="Check on real games">실제 경기로 확인</button>
+  <nav id="views" role="tablist">
+    <button id="tab-draft" role="tab" aria-controls="draft" aria-selected="true" data-view="draft" data-en="Draft">드래프트</button>
+    <button id="tab-teams" role="tab" aria-controls="teams" aria-selected="false" tabindex="-1" data-view="teams" data-en="Teams & players">팀·선수</button>
+    <button id="tab-champs" role="tab" aria-controls="champs" aria-selected="false" tabindex="-1" data-view="champs" data-en="Champions">챔피언</button>
+    <button id="tab-proof" role="tab" aria-controls="proof" aria-selected="false" tabindex="-1" data-view="proof" data-en="Check on real games">실제 경기로 확인</button>
   </nav>
   <div id="status" role="status" data-en="Loading…">불러오는 중…</div>
   <div class="seg" id="lang" role="group" aria-label="언어" data-en-aria="Language">
@@ -443,7 +445,7 @@
   </div>
 </header>
 <main>
-  <section id="draft" class="view">
+  <section id="draft" class="view" role="tabpanel" aria-labelledby="tab-draft" tabindex="0">
     <div id="lobby"></div>
     <div class="cs-top">
       <div class="cs-team blue">
@@ -452,7 +454,7 @@
         <div class="bans" id="bans-blue" role="group" aria-label="블루 밴" data-en-aria="Blue bans"></div>
       </div>
       <div class="cs-mid">
-        <div class="step" id="step" aria-live="polite"></div>
+        <div class="step" id="step"></div>
         <div class="muted num" id="score"></div>
       </div>
       <div class="cs-team red">
@@ -541,7 +543,7 @@
     </details>
   </section>
 
-  <section id="champs" class="view hidden">
+  <section id="champs" class="view hidden" role="tabpanel" aria-labelledby="tab-champs" tabindex="0">
     <div class="champ-layout">
       <div>
         <div class="filters">
@@ -553,12 +555,14 @@
       <div class="detail" id="detail"><p class="hint" data-en="Select a champion to see its counters and favorable matchups.">챔피언을 누르면 카운터와 상대하기 쉬운 챔피언이 나와요.</p></div>
     </div>
   </section>
-  <section id="teams" class="view hidden">
-    <div class="filters" id="scout-bar" hidden><button type="button" id="scout-team" aria-haspopup="dialog" data-en="Choose another team">다른 팀 고르기</button></div>
+  <section id="teams" class="view hidden" role="tabpanel" aria-labelledby="tab-teams" tabindex="0">
+    <div class="filters" id="scout-bar" hidden><button type="button" id="scout-team" data-en="Choose another team">다른 팀 고르기</button></div>
     <div id="scout"><p class="hint" data-en="Select a team to see its draft tendencies over the last year and each player's pro and solo queue record.">팀을 고르면 최근 1년 밴픽 성향과 선수별 대회·솔로랭크 성적이 나와요.</p></div>
   </section>
-  <section id="proof" class="view hidden"></section>
+  <section id="proof" class="view hidden" role="tabpanel" aria-labelledby="tab-proof" tabindex="0"></section>
 </main>
+<div id="draft-announcement" class="sr-only" role="status" aria-atomic="true"></div>
+<div id="draft-error" class="sr-only" role="alert" aria-atomic="true"></div>
 <dialog id="team-dialog" aria-labelledby="team-dialog-title">
   <div class="advice-head"><h2 id="team-dialog-title"></h2><button type="button" id="team-dialog-close" data-en="Close">닫기</button></div>
   <div id="team-tiles"></div>
@@ -573,7 +577,7 @@
   Ranges in brackets are 95% confidence intervals.">대회 통계는 GRID 공식 대회 데이터, 솔로랭크 통계는 Riot API로 모은 한국·북미·유럽 마스터 이상 경기예요.
   드래프트 승률은 대회 경기와 팀 전력(선수 대회 성적 점수)으로 계산하고, 솔로랭크를 얼마나 섞을지는 검증 경기로 자동으로 정해요.
   괄호 안 범위는 실제 값이 거의 확실히(95%) 들어 있는 범위예요.</span>
-  Team logos: Wikimedia Commons; they remain trademarks of their teams.
+  <span data-en="Team logos: Wikimedia Commons; they remain trademarks of their teams.">팀 로고는 위키미디어 공용에서 가져왔고, 상표권은 각 팀에 있어요.</span>
 </footer>
 
 <script>
@@ -584,6 +588,7 @@ const $ = (id) => document.getElementById(id);
 const pct = (x) => (x == null ? "-" : (x * 100).toFixed(1) + "%");
 const range = (ci) => (ci && ci[0] != null ? `${Math.round(ci[0] * 100)}–${Math.round(ci[1] * 100)}%` : "");
 const sideKo = (s) => (s === "blue" ? t("블루", "Blue") : t("레드", "Red"));
+$("views").setAttribute("aria-label", t("화면", "Views"));
 
 // Static markup carries its English in data-en* attributes; swapped in once at startup.
 function applyStaticLang() {
@@ -658,7 +663,8 @@ function el(tag, attrs = {}, ...kids) {
   kids.flat().forEach((k) => k != null && e.append(k));
   return e;
 }
-const champImg = (key, cls) => el("img", { class: cls, src: img(key), alt: ko(key) });
+const champImg = (key, cls, alt = ko(key)) => el("img", { class: cls, src: img(key), alt });
+const champIcon = (key) => champImg(key, null, "");   // the name is written next to it
 
 async function api(path, body) {
   if (!body) path += (path.includes("?") ? "&" : "?") + "lang=" + LANG;
@@ -704,11 +710,12 @@ function teamTiles(current, pick, taken) {
     old.length ? el("details", {}, el("summary", { text: t(`예전 로스터만 있는 팀 (${old.length})`, `Teams with an old roster only (${old.length})`) }),
       ...[row(old)].map((r) => el("div", { class: "team-tiles" }, r))) : null);
 }
-function askTeam(title, current, pick) {
+function askTeam(title, current, pick, opener) {
   const box = $("team-dialog"), done = (name) => { box.close(); pick(name); };
   $("team-dialog-title").textContent = title;
   fill($("team-tiles"), teamTiles(current, done),
     current ? el("p", {}, el("button", { type: "button", text: t("팀 선택 안 함", "No team"), on: { click: () => done("") } })) : null);
+  box.addEventListener("close", () => opener.focus(), { once: true });
   box.showModal();
 }
 function setTeam(side, name) {
@@ -726,10 +733,10 @@ async function renderLobby(d) {
   if (draft.begun) return;
   const both = draft.teams.blue && draft.teams.red, side = lobbySide || ["blue", "red"].find((s) => !draft.teams[s]);
   if (!d) {
-    const seg = (label, opts, cur, set) => el("div", { class: "seg", role: "group", "aria-label": label }, opts.map(([v, text, cls]) =>
-      el("button", { type: "button", class: cls || "", "aria-pressed": v === cur, disabled: draft.actions.length > 0 && !!cls, text, on: { click: () => { set(v); update(); } } })));
+    const seg = (id, label, opts, cur, set) => el("div", { id, class: "seg", role: "group", "aria-label": label }, opts.map(([v, text, cls]) =>
+      el("button", { type: "button", class: cls || "", "aria-pressed": v === cur, disabled: draft.actions.length > 0 && !!cls, text, on: { click: () => { set(v); update(); $(id).querySelector('[aria-pressed="true"]').focus(); } } })));
     const card = (s) => { const n = draft.teams[s], tm = teamOf(n);
-      return el("button", { type: "button", class: `lob-team ${s}` + (s === side ? " now" : ""), "aria-pressed": s === side, on: { click: () => { lobbySide = s; renderLobby(); } } },
+      return el("button", { type: "button", class: `lob-team ${s}` + (s === side ? " now" : ""), "aria-pressed": s === side, on: { click: () => { lobbySide = s; renderLobby(); $("lobby").querySelector(`.lob-team.${s}`).focus(); } } },
         n ? logo(n) : el("span", { class: "logo", text: "+", "aria-hidden": true }),
         el("span", {}, el("span", { class: "side", text: sideKo(s) }), el("b", { text: n || t("팀을 골라 주세요", "Choose a team") }),
           tm ? el("span", { class: "muted", text: Object.values(tm.roster).join(" · ") }) : null)); };
@@ -738,19 +745,19 @@ async function renderLobby(d) {
     fill($("lobby"),
       progress(old) ? el("div", { class: "lob-last" }, el("span", {}, el("b", { text: t("지난 밴픽 · ", "Last draft · ") }), `${oldTeam("blue")} vs ${oldTeam("red")} · `
           + t(`${old.game || 1}세트 `, `game ${old.game || 1}, `) + (step === 20 ? t("밴픽 완료", "draft complete") : t(`${step}/20 진행`, `${step}/20 done`))),
-        el("button", { type: "button", id: "resume", text: t("이어서 하기", "Continue"), on: { click: () => { restore(LAST); localStorage.removeItem(LAST); draft.begun = true; lobbySide = null; update(); } } })) : null,
+        el("button", { type: "button", id: "resume", text: t("이어서 하기", "Continue"), on: { click: (e) => { restore(LAST); localStorage.removeItem(LAST); draft.begun = true; lobbySide = null; update(); if (!e.detail) (draft.actions.length === META.order.length ? $("undo") : $("choose")).focus(); } } })) : null,
       el("div", { class: "lob-head" }, el("h2", { text: t("오늘의 대진", "Today's matchup") }),
-        seg(t("시리즈 방식", "Series format"), [["3", t("3판 2선승", "Best of 3")], ["5", t("5판 3선승", "Best of 5")]], $("best-of").value, (v) => ($("best-of").value = v)),
-        seg(t("먼저 밴픽하는 팀", "Team that drafts first"), [["blue", t("블루 선픽", "Blue first"), "blue"], ["red", t("레드 선픽", "Red first"), "red"]], draft.first, (v) => (draft.first = v)),
+        seg("lobby-format", t("시리즈 방식", "Series format"), [["3", t("3판 2선승", "Best of 3")], ["5", t("5판 3선승", "Best of 5")]], $("best-of").value, (v) => ($("best-of").value = v)),
+        seg("lobby-first", t("먼저 밴픽하는 팀", "Team that drafts first"), [["blue", t("블루 선픽", "Blue first"), "blue"], ["red", t("레드 선픽", "Red first"), "red"]], draft.first, (v) => (draft.first = v)),
         busy ? el("button", { type: "button", text: t("새로 시작", "Start over"), title: t("지금 시리즈는 '이어서 하기'로 다시 열 수 있어요", "You can reopen this series with Continue"), on: { click: newSeries } }) : null,
-        both ? el("button", { type: "button", text: t("진영 바꾸기 ⇄", "Swap sides ⇄"), disabled: draft.actions.length > 0, on: { click: () => $("swap").click() } }) : null),
+        both ? el("button", { type: "button", text: t("진영 바꾸기 ⇄", "Swap sides ⇄"), disabled: draft.actions.length > 0, on: { click: () => { $("swap").click(); $("begin").focus(); } } }) : null),
       el("div", { class: "lob-vs" }, card("blue"),
         el("div", { class: "lob-mid" }, el("span", { class: "versus", text: "VS" }),
-          el("button", { type: "button", id: "begin", class: both ? "primary" : "", on: { click: () => { draft.begun = true; lobbySide = null; update(); scrollTo(0, 0); } },
+          el("button", { type: "button", id: "begin", class: both ? "primary" : "", on: { click: (e) => { draft.begun = true; lobbySide = null; update(); if (!e.detail) (draft.actions.length === META.order.length ? $("undo") : $("choose")).focus(); scrollTo(0, 0); } },
             text: draft.actions.length ? t("밴픽으로 돌아가기", "Back to the draft") : both ? t("밴픽 시작", "Start the draft") : t("팀 없이 시작", "Start without teams") })),
         card("red")),
       side ? el("div", {}, el("p", { class: "lob-ask", text: t(`${sideKo(side)} 팀을 눌러 고르세요`, `Pick the ${side} team`) }),
-        teamTiles(draft.teams[side], (n) => { lobbySide = null; setTeam(side, n); }, draft.teams[side === "blue" ? "red" : "blue"]))
+        teamTiles(draft.teams[side], (n) => { lobbySide = null; setTeam(side, n); $("begin").focus(); }, draft.teams[side === "blue" ? "red" : "blue"]))
         : el("div", { class: "brief", id: "brief" }, el("p", { class: "muted", text: t("브리핑을 준비하고 있어요…", "Preparing the briefing…") })),
       META.pro ? el("p", { class: "lob-proof" }, el("button", { type: "button", on: { click: () => { openProof(); scrollTo(0, 0); } },
         text: t(`이 승률을 믿어도 될까요? 미리 배우지 않은 실제 ${META.pro.evaluation.test_games}경기로 확인하기`, `Can you trust these win chances? Check them on ${META.pro.evaluation.test_games} real games kept out of training`) })) : null);
@@ -761,7 +768,7 @@ async function renderLobby(d) {
   const fresh = { ...draft, actions: [], roles: { blue: {}, red: {} }, series_bans: seriesBans() };
   let aims;
   try { aims = await Promise.all(["blue", "red"].map((s) => (!draft.actions.length && s === draft.first ? d : api("/api/draft", { ...fresh, first: s })))); }
-  catch (e) { if ($("brief")) $("brief").textContent = e.message; return; }
+  catch (e) { if ($("brief")) { $("brief").textContent = e.message; $("draft-error").textContent = e.message; } return; }
   if (d !== last || !$("brief")) return;   // teams changed or the draft began meanwhile
   const row = (s, pos) => (d.pools[s] || []).find((x) => x.pos === pos) || { open: [], solo: [] };
   const mains = (s, pos) => row(s, pos).open.filter((o) => o.games >= META.comfort_min).slice(0, 3);
@@ -808,7 +815,7 @@ function briefPoints(d) {
 function renderTeam(side, st, roles) {
   const next = st.next, mine = next && next.side === side, picks = st[side + "_picks"], bans = st[side + "_bans"];
   fill($("bans-" + side), ...[0, 1, 2, 3, 4].map((i) => bans[i]
-    ? el("button", { class: "icon-btn", type: "button", title: t(`${ko(bans[i])} 상세`, `${ko(bans[i])} details`), on: { click: () => openChamp(bans[i]) } }, champImg(bans[i], "slot-img"))
+    ? el("button", { class: "icon-btn", type: "button", "aria-label": t(`${ko(bans[i])} 상세`, `${ko(bans[i])} details`), title: t(`${ko(bans[i])} 상세`, `${ko(bans[i])} details`), on: { click: () => openChamp(bans[i]) } }, champImg(bans[i], "slot-img"))
     : el("div", { class: "slot-img" + (mine && next.action === "ban" && i === bans.length ? " now" : "") })));
   const at = {}, spare = [];
   picks.forEach((k) => { const p = draft.roles[side][k] || roles[k]; if (p && !at[p]) at[p] = k; else spare.push(k); });
@@ -823,11 +830,12 @@ function renderTeam(side, st, roles) {
       el("div", { class: "slot-txt" }, el("span", { class: "lane", text: posKo(p) + (solo ? t(" · 솔로랭크 기록", " · solo queue") : "") }), r ? el("span", { class: "player", text: r.player }) : null),
       r ? el("div", { class: "mains" }, (solo ? r.solo : pro).slice(0, 3).map((o) => {
         const rec = solo ? ko(o.key) + soloTxt([o.games, o.wins]) : t(`${ko(o.key)} 대회 ${o.games}판 승률 ${Math.round((o.wins / o.games) * 100)}%`, `${ko(o.key)} ${nG(o.games, "pro game")}, ${Math.round((o.wins / o.games) * 100)}% won`);
-        return el("button", { type: "button", disabled: !canUse, title: rec + (!canUse ? "" : mine ? t(" · 누르면 픽", " · click to pick") : t(" · 누르면 밴", " · click to ban")),
+        const label = rec + (!canUse ? "" : mine ? t(" · 누르면 픽", " · click to pick") : t(" · 누르면 밴", " · click to ban"));
+        return el("button", { type: "button", disabled: !canUse, title: label, "aria-label": label,
           on: { click: () => choose(o.key) } }, champImg(o.key));
       })) : null);
     const fixed = draft.roles[side][key] || "";
-    const sel = el("select", { "aria-label": t(`${ko(key)} 라인`, `${ko(key)} role`), title: t("라인 추정이 틀리면 바꿔 주세요", "Change it if the detected role is wrong"), on: { change: (e) => {
+    const sel = el("select", { "data-focus": `${side}-${key}-role`, "aria-label": t(`${ko(key)} 라인`, `${ko(key)} role`), title: t("라인 추정이 틀리면 바꿔 주세요", "Change it if the detected role is wrong"), on: { change: (e) => {
       // A role holds one champion: the newest choice wins, an older champion fixed to it goes back to auto.
       for (const [k, q] of Object.entries(draft.roles[side])) if (q === e.target.value && k !== key) delete draft.roles[side][k];
       if (e.target.value) draft.roles[side][key] = e.target.value; else delete draft.roles[side][key];
@@ -843,7 +851,7 @@ function renderTeam(side, st, roles) {
 
 function compPanel(side) {
   const c = last.comp[side];
-  const goalSel = el("select", { class: "goal-sel", "aria-label": t(`${sideKo(side)} 조합 목표`, `${sideKo(side)} comp goal`),
+  const goalSel = el("select", { class: "goal-sel", "data-focus": `${side}-goal`, "aria-label": t(`${sideKo(side)} 조합 목표`, `${sideKo(side)} comp goal`),
     on: { change: (e) => { draft.goals[side] = e.target.value; update(); } } },
     el("option", { value: "", text: t("조합 목표: 자동 (지금 조합을 따라감)", "Comp goal: auto (follows picks)") }),
     META.goals.map((g) => el("option", { value: g.key, text: t(`조합 목표: ${g.ko}`, `Comp goal: ${g.ko}`), selected: g.key === draft.goals[side] })));
@@ -908,7 +916,7 @@ function subSelect(side, r) {
   const roster = ((META.teams || []).find((x) => x.name === draft.teams[side]) || {}).roster || {};
   const own = roster[r.pos], cur = (draft.subs[side] || {})[r.pos] || "";
   const names = (META.pro_players || {})[r.pos] || [];
-  const sel = el("select", { class: "sub", "aria-label": t(`${posKo(r.pos)} 출전 선수`, `${posKo(r.pos)} player today`),
+  const sel = el("select", { class: "sub", "data-focus": `${side}-${r.pos}-player`, "aria-label": t(`${posKo(r.pos)} 출전 선수`, `${posKo(r.pos)} player today`),
       title: t("이 경기에 다른 선수가 나오면 바꾸세요. 챔피언 풀·팀 전력이 그 선수 기록으로 바뀌어요.", "Change it when another player plays today: champion pool and team strength follow that player."),
       on: { change: (e) => { draft.subs[side] = { ...draft.subs[side], [r.pos]: e.target.value }; if (!e.target.value) delete draft.subs[side][r.pos]; update(); } } },
     el("option", { value: "", text: own || r.player }),
@@ -991,7 +999,7 @@ function renderPlan(d) {
   const side = planSide || auto, p = d.plan[side], opp = side === "blue" ? "red" : "blue";
   const seg = () => el("div", { class: "seg", role: "group", "aria-label": t("게임 플랜 관점", "Game plan view") },
     ["blue", "red"].map((s) => el("button", { type: "button", class: s, "aria-pressed": s === side,
-      on: { click: () => { planSide = s; renderPlan(last); } } }, tag(s))));
+      on: { click: (e) => { const parent = e.currentTarget.closest("#advice, #gameplan"); planSide = s; renderPlan(last); parent.querySelector('[aria-pressed="true"]').focus(); } } }, tag(s))));
   const done = !d.state.next;
   const head = el("div", { class: "gp-head" }, seg(),
     el("span", { class: "muted", text: t("승률·시간대·딜/탱 비중은 솔로랭크 데이터예요. 맞대결 칸에 마우스를 올리면 몇 판 기준인지 나와요.",
@@ -1075,9 +1083,9 @@ function laneSum(lanes, us, them) {
   const id = (c) => c.identity || t("뚜렷하지 않은 조합", "no clear identity");
   return el("table", { class: "lane-sum" }, el("caption", { text: t(`라인별 대진 · 우리 ${id(us)} vs 상대 ${id(them)} · 숫자는 게임 승률, 라인 설명은 라인전 기준`,
     `Lane matchups · us: ${id(us)} vs them: ${id(them)} · number: game win rate, lane notes: laning`) }),
-    el("tbody", {}, lanes.map((l) => el("tr", {}, el("td", { class: "muted", text: posKo(l.pos) }), el("td", {}, champImg(l.mine), ko(l.mine)),
+    el("tbody", {}, lanes.map((l) => el("tr", {}, el("td", { class: "muted", text: posKo(l.pos) }), el("td", {}, champIcon(l.mine), ko(l.mine)),
       el("td", { class: "num " + tone(l.win), title: t("이 맞대결에서 우리 챔피언이 게임을 이긴 비율 (솔로랭크 기준)", "How often our champion wins the game in this matchup (solo queue)"), text: pct(l.win) }),
-      el("td", {}, champImg(l.theirs), ko(l.theirs)), el("td", { class: "muted", text: l.notes[0] || "" })))));
+      el("td", {}, champIcon(l.theirs), ko(l.theirs)), el("td", { class: "muted", text: l.notes[0] || "" })))));
 }
 
 function laneCard(l) {
@@ -1086,8 +1094,8 @@ function laneCard(l) {
     : c.map((x, i) => `${[t("~25분", "<25 min"), t("25–30분", "25–30 min"), t("30분~", "30+ min")][i]} ${x.wr == null || x.games < 20 ? "-" : Math.round(x.wr * 100) + "%"}`).join(" · ");
   const proWr = l.pro && l.pro[0] >= 5 ? pct(Math.min(1, Math.max(0, l.pro[1] / l.pro[0]))) : null;
   return el("div", { class: "lane-card" },
-    el("div", { class: "top" }, el("b", { text: posKo(l.pos) }), champImg(l.mine), ko(l.mine), el("span", { class: "muted", text: "vs" }),
-      champImg(l.theirs), ko(l.theirs),
+    el("div", { class: "top" }, el("b", { text: posKo(l.pos) }), champIcon(l.mine), ko(l.mine), el("span", { class: "muted", text: "vs" }),
+      champIcon(l.theirs), ko(l.theirs),
       el("span", { class: "v " + tone(l.win), title: t(`이 맞대결의 게임 승률 (솔로랭크 맞대결 ${l.games}판). 라인전 우위와는 다를 수 있어요: 아래 문장의 라인전 판단은 라인전 지표를 따라요.`,
         `Game win chance in this matchup (${nG(l.games, "solo queue head-to-head game")}). It can differ from who wins the lane: the lines below follow the laning stat.`) }, `${l.verdict} ${pct(l.win)}`)),
     el("details", { class: "lane-more" }, el("summary", { text: t("숫자 자세히 보기", "Show the numbers") }),
@@ -1106,9 +1114,12 @@ function laneCard(l) {
 function choose(key) {
   if (!last || !last.state.next) return;
   if (draft.actions.includes(key) || draft.locked.includes(key)) return;
+  // Keyboard only: after a mouse click or a tap the page must not jump to the search box or open a phone keyboard.
+  const focus = document.activeElement, choosing = focus.matches(":focus-visible") && !!focus.closest("#choose, #advice, #tiles, #team-blue, #team-red, #predict");
   draft.actions.push(key); draft.begun = true;
   $("choose").value = "";
   update();
+  if (choosing) (draft.actions.length === META.order.length ? $("undo") : $("choose")).focus();
 }
 
 // The one reason shown on a card, in plain words; everything else sits under "Why these three".
@@ -1207,7 +1218,7 @@ function renderAdvice(d) {
       ban ? el("span", { class: "rec-note", text: recNote(r, ban) }) : el("span", { class: "rec-pct " + step(win(r)).replace("bad", ""), text: pct(win(r)) })),
     ban ? null : el("span", { class: "rec-note", text: recNote(r, ban) })))), note);
   fill($("tile-roles"), ...["", ...META.positions].map((p) => el("button", { type: "button", "aria-pressed": p === allPos, text: p ? posKo(p) : t("전체", "All"),
-    on: { click: () => { allPos = p; renderAdvice(last); } } })));
+    on: { click: () => { allPos = p; renderAdvice(last); $("tile-roles").querySelector('[aria-pressed="true"]').focus(); } } })));
   // Every champion in recommended order; used and Fearless-locked ones greyed out at the end, as in the game client.
   const gone = [...draft.locked, ...draft.actions.filter(Boolean)].filter((k) => byKey[k]);
   const inLane = (k) => !allPos || plays(byKey[k], allPos);
@@ -1250,8 +1261,10 @@ async function update() {
   document.querySelectorAll("[data-first]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.first === draft.first));
   document.querySelectorAll("[data-first]").forEach((b) => (b.disabled = draft.actions.length > 0));
   $("undo").disabled = $("replay").disabled = !draft.actions.length;
-  ["blue", "red"].forEach((s) => { const n = draft.teams[s];
-    fill($(`team-${s}-btn`), ...(n ? [logo(n), n] : [el("span", { class: "logo", text: "+" }), t(`${sideKo(s)} 팀 고르기`, `Choose ${s} team`)])); });
+  $("swap").disabled = draft.actions.length > 0;   // bans and picks belong to a side
+  ["blue", "red"].forEach((s) => { const n = draft.teams[s], button = $(`team-${s}-btn`);
+    button.setAttribute("aria-label", n ? t(`${sideKo(s)} ${n} 팀 바꾸기`, `Change ${s} team, ${n}`) : t(`${sideKo(s)} 팀 고르기`, `Choose ${s} team`));
+    fill(button, ...(n ? [logo(n), n] : [el("span", { class: "logo", text: "+", "aria-hidden": true }), t(`${sideKo(s)} 팀 고르기`, `Choose ${s} team`)])); });
   renderLobby();
   chips();
   localStorage.setItem(SAVE, JSON.stringify({ draft, wins: series.wins, history: series.history, game, bestOf: $("best-of").value }));
@@ -1259,7 +1272,7 @@ async function update() {
   if (!META.matches) return;
   const ticket = ++pending;
   let d;
-  try { d = await api("/api/draft", { ...draft, series_bans: seriesBans() }); } catch (e) { $("advice").textContent = e.message; return; }
+  try { d = await api("/api/draft", { ...draft, series_bans: seriesBans() }); } catch (e) { if (ticket === pending) { $("advice").textContent = e.message; $("draft-error").textContent = e.message; } return; }
   if (ticket !== pending) return;  // a newer request is on its way
   last = d;
   const next = d.state.next;
@@ -1269,6 +1282,8 @@ async function update() {
     + (next ? ` · ${next.index + 1}/20` + (isAuto(next.side) ? t(" · 컴퓨터 차례", " · computer's turn") : "") : "");
   const b = d.blue_win;
   $("wfill").style.transform = `scaleX(${b})`; $("bw").textContent = pct(b); $("rw").textContent = pct(1 - b);
+  if (draft.begun && !$("draft").classList.contains("hidden")) $("draft-announcement").textContent = $("step").textContent + " · " + $("score").textContent + " · "
+    + t(`예상 승률: 블루 ${pct(b)}, 레드 ${pct(1 - b)}`, `Win chance: Blue ${pct(b)}, Red ${pct(1 - b)}`);
   renderTicks(next);
   renderStrength(d.strength, b);
   renderMacroLine(d.macro || {});
@@ -1282,12 +1297,14 @@ async function update() {
   renderLastMeeting(h && h.drafts);
   renderMemoLine();
   renderSeries(b, d.strength.even_blue);
+  const focusKey = document.activeElement?.getAttribute("data-focus");
   renderTeam("blue", d.state, d.roles.blue);
   renderTeam("red", d.state, d.roles.red);
   renderLobby(d);
   renderAdvice(d);
   renderPredict(d.predict);
   renderPlan(d);
+  if (focusKey && document.activeElement === document.body) document.querySelector(`[data-focus="${focusKey}"]`)?.focus();
   autoMove(d);
 }
 
@@ -1311,7 +1328,7 @@ async function openProof() {
   if (proof.games || !META) return;   // init() opens it again once the champion data is in
   fill($("proof"), el("p", { class: "muted", text: t("불러오는 중…", "Loading…") }));
   try { proof.games = (await api("/api/proof")).games.slice().reverse(); }
-  catch (e) { fill($("proof"), el("p", { class: "bad", text: e.message })); return; }
+  catch (e) { fill($("proof"), el("p", { class: "bad", text: e.message })); $("draft-error").textContent = e.message; return; }
   const gs = proof.games, share = (key) => pct(gs.filter((g) => rightCall(g, key)).length / gs.length), end = gs[0].date, start = gs.at(-1).date;
   fill($("proof"),
     el("div", { class: "pf-head" }, el("h2", { text: t("승률을 믿어도 되는지 실제 경기로 확인하세요", "See how the win chance held up in real games") }),
@@ -1354,7 +1371,7 @@ async function loadProof(id) {
   document.querySelectorAll("#pf-games button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === id));
   fill($("pf-game"), el("p", { class: "muted", text: t("그날까지의 기록으로 추천을 다시 계산하고 있어요…", "Working out the advice from what was known that day…") }));
   try { proof.cache[id] ||= await api("/api/proof?game=" + encodeURIComponent(id)); }
-  catch (e) { if (proof.id === id) fill($("pf-game"), el("p", { class: "bad", text: e.message })); return; }
+  catch (e) { if (proof.id === id) { fill($("pf-game"), el("p", { class: "bad", text: e.message })); $("draft-error").textContent = e.message; } return; }
   if (proof.id !== id) return;   // another game was chosen meanwhile
   proof.game = proof.cache[id]; renderProof();
 }
@@ -1384,7 +1401,8 @@ function renderProof() {
       svg("text", { x: X((a + b) / 2), y: H - 6, "text-anchor": "middle" }, s)]).flat(),
     svg("polyline", { points: Array.from({ length: n + 1 }, (_, i) => `${X(i)},${Y(at(i))}`).join(" "), class: "line" }),
     svg("circle", { cx: X(n), cy: Y(at(n)), r: 5, class: "dot" }),
-    Array.from({ length: 21 }, (_, i) => { const r = svg("rect", { x: X(i - 0.5), y: 0, width: X(1) - X(0), height: H - B, class: "hit" }, svg("title", {}, i ? `${i}/20 · ${sideKo(steps[i - 1].side)} ${steps[i - 1].action === "ban" ? t("밴", "ban") : t("픽", "pick")} · ${ko(steps[i - 1].key)}` : t("밴픽 전", "Before the draft")));
+    Array.from({ length: 21 }, (_, i) => { const label = i ? `${i}/20 · ${sideKo(steps[i - 1].side)} ${steps[i - 1].action === "ban" ? t("밴", "ban") : t("픽", "pick")} · ${ko(steps[i - 1].key)}` : t("밴픽 전", "Before the draft");
+      const r = svg("rect", { x: X(i - 0.5), y: 0, width: X(1) - X(0), height: H - B, class: "hit" }, svg("title", {}, label));
       r.addEventListener("click", () => { stopProof(); goProof(i); }); return r; }));
   const btn = (id, text, fn, off) => el("button", { type: "button", id, text, disabled: off, on: { click: fn } });
   const rank = now ? now.top.indexOf(now.key) + 1 : 0, move = now ? Math.round((at(n) - at(n - 1)) * (now.side === "blue" ? 1000 : -1000)) / 10 : 0;   // for the side that acted
@@ -1429,7 +1447,7 @@ async function runFlow() {
   const b = $("flow-run"), label = b.textContent;
   b.disabled = true; b.textContent = t("그리는 중…", "Drawing…");
   try { renderFlow(await api("/api/preview", { ...draft, series_bans: seriesBans() })); }
-  catch (e) { stopFlow(); $("flow").hidden = false; $("flow").textContent = e.message; }
+  catch (e) { stopFlow(); $("flow").hidden = false; $("flow").textContent = e.message; $("draft-error").textContent = e.message; }
   finally { b.disabled = false; b.textContent = label; }
 }
 
@@ -1600,11 +1618,10 @@ function renderFlow(d) {
     on: { click: (ev) => { const on = ev.currentTarget.getAttribute("aria-pressed") !== "true";
       ev.currentTarget.setAttribute("aria-pressed", String(on)); heat.setAttribute("opacity", on ? 1 : 0); } } });
   const list = el("ul", { class: "flow-events", "aria-label": t("예상 장면 순서", "Expected moments in order") },
-    d.events.map((e) => el("li", { title: flowWhat(e), tabindex: 0,
-      on: { click: () => { FLOW.t = Math.max(0, e.t - 25); drawFlow(); setFlowPlaying(true); },
-            keydown: (ev) => { if (ev.key === "Enter") ev.currentTarget.click(); } } },
+    d.events.map((e) => el("li", {}, el("button", { type: "button", title: flowWhat(e),
+      on: { click: () => { FLOW.t = Math.max(0, e.t - 25); drawFlow(); setFlowPlaying(true); } } },
       el("span", { class: "tm", text: mmss(e.t) }), el("span", { class: "dot " + (isJoin(e) ? "join" : e.side) }),
-      el("span", { text: e.text }), el("span", { class: "num", text: flowOdds(e) }))));
+      el("span", { text: e.text }), el("span", { class: "num", text: flowOdds(e) })))));
   const styles = el("div", { class: "flow-styles" }, ["blue", "red"].map((s) => el("div", {},
     el("h3", { class: s, text: t(`${name(s)} 운영 습관`, `${name(s)} habits`) }),
     el("ul", {}, d.teams[s].styles.map((line) => el("li", { text: line }))))));
@@ -1638,7 +1655,7 @@ async function runSim() {
   const b = $("sim-run"), label = b.textContent;
   b.disabled = true; b.textContent = t("돌리는 중…", "Running…");
   try { renderSim(await api("/api/simulate", { ...draft, series_bans: seriesBans(), runs: 200 })); }
-  catch (e) { $("sim").hidden = false; $("sim").textContent = e.message; }
+  catch (e) { $("sim").hidden = false; $("sim").textContent = e.message; $("draft-error").textContent = e.message; }
   finally { b.disabled = false; b.textContent = label; }
 }
 
@@ -1654,11 +1671,11 @@ function renderSim(r) {
       threat ? el("p", { class: "hint", text: t(`이 팀이 ${josa(ko(threat.key), "을", "를")} 가져가면 상대가 가장 힘들었어요 (그때 이 팀 승률 ${pct(threat.win)})`,
         `${name(other(s))} struggled most when this team took ${ko(threat.key)} (this team's win chance then ${pct(threat.win)})`) }) : null,
       el("h4", { text: t("자주 고른 픽 · 고른 비율 · 그때 이 팀 승률", "Most picked · how often · this team's win chance then") }),
-      el("ul", {}, d.picks.slice(0, 8).map((p) => el("li", {}, champImg(p.key), el("b", { text: ko(p.key) }),
+      el("ul", {}, d.picks.slice(0, 8).map((p) => el("li", {}, champIcon(p.key), el("b", { text: ko(p.key) }),
         el("span", { class: "muted", text: t(`${pct(p.share)}`, `${pct(p.share)}`) }),
         el("span", { class: "num " + tone(p.win), text: pct(p.win) })))),
       d.bans.length ? el("h4", { text: t("자주 한 밴 · 비율", "Most banned · how often") }) : null,
-      d.bans.length ? el("ul", {}, d.bans.slice(0, 5).map((b) => el("li", {}, champImg(b.key), el("b", { text: ko(b.key) }),
+      d.bans.length ? el("ul", {}, d.bans.slice(0, 5).map((b) => el("li", {}, champIcon(b.key), el("b", { text: ko(b.key) }),
         el("span", { class: "num muted", text: pct(b.share) })))) : null);
   };
   const box = $("sim");
@@ -1688,12 +1705,12 @@ function autoMove(d) {
   if (!pool.length) return;
   let x = Math.random() * pool.reduce((a, [, w]) => a + w, 0), key = pool[pool.length - 1][0];
   for (const [k, w] of pool) if ((x -= w) <= 0) { key = k; break; }
-  const before = draft.actions.length;
-  setTimeout(() => { if (last === d && draft.actions.length === before) choose(key); }, 600);   // a beat to see it happen
+  const before = draft.actions.length, team = draft.teams[next.side];
+  setTimeout(() => { if (last === d && draft.begun && isAuto(next.side) && draft.teams[next.side] === team && draft.actions.length === before) choose(key); }, 600);   // a beat to see it happen
 }
 
 // What the picks and bans have moved, apart from side and team strength. On held-out games side + strength alone
-// called 72.5% of winners (log loss 0.609) and the full draft brought log loss to 0.604: the draft is a small edge.
+// called 70.6% of winners (log loss 0.606) and the full draft brought log loss to 0.601: the draft is a small edge.
 function draftMove(s, now) {
   if (s.before_draft == null || !draft.actions.some(Boolean)) return "";
   const v = (now - s.before_draft) * 100, d = `${v >= -0.05 ? "+" : "-"}${Math.abs(v).toFixed(1)}`;
@@ -1780,7 +1797,7 @@ function renderPredict(p) {
 }
 
 function chips() {
-  fill($("lock-chips"), ...draft.locked.map((k) => el("span", { class: "chip" }, champImg(k), ko(k),
+  fill($("lock-chips"), ...draft.locked.map((k) => el("span", { class: "chip" }, champIcon(k), ko(k),
     el("button", { class: "x", type: "button", "aria-label": t(`${ko(k)} 잠금 해제`, `Unlock ${ko(k)}`), text: "✕",
                    on: { click: () => { draft.locked.splice(draft.locked.indexOf(k), 1); update(); } } }))));
 }
@@ -1796,11 +1813,12 @@ function onEnter(id, fn) {
       : draft.locked.includes(k) ? t(`${ko(k)}: 피어리스 잠금이라 이번 시리즈에서 못 써요`, `${ko(k)} is Fearless-locked for this series`)
       : draft.actions.includes(k) ? t(`${ko(k)}: 이번 세트에서 이미 나왔어요`, `${ko(k)} is already in this game's draft`) : "";
     e.target.classList.toggle("invalid", !!why);
+    e.target.setAttribute("aria-invalid", String(!!why));
     e.target.setCustomValidity(why);   // the browser shows why next to the box (and reads it out)
-    if (why) e.target.reportValidity();
+    if (why) { $("draft-error").textContent = why; e.target.reportValidity(); }
     else { e.target.value = ""; fn(k); }
   });
-  $(id).addEventListener("input", (e) => { e.target.setCustomValidity(""); e.target.classList.remove("invalid"); });
+  $(id).addEventListener("input", (e) => { e.target.setCustomValidity(""); e.target.classList.remove("invalid"); e.target.removeAttribute("aria-invalid"); $("draft-error").textContent = ""; });
 }
 
 // ---------- champions ----------
@@ -1823,8 +1841,8 @@ function matchTable(title, rows) {
       el("th", { text: t("예상 승률", "Est. win rate"), title: t("맞대결 기록이 적으면 두 챔피언의 평소 승률 쪽으로 당겨서 계산한 값이에요. 이 순서로 정렬돼요.",
         "With few head-to-head games, pulled toward both champions' usual win rates. Sorted by this column.") }),
       el("th", { text: t("실제 기록", "Actual record"), title: t("솔로랭크 맞대결 실제 승률과 95% 구간", "Actual solo queue head-to-head win rate and 95% range") }), el("th", { text: t("판수", "Games") }))),
-    el("tbody", {}, rows.map((r) => el("tr", { class: "choose", tabindex: 0, on: { click: () => openChamp(r.key), keydown: (e) => e.key === "Enter" && openChamp(r.key) } },
-      el("td", {}, el("span", { class: "champ" }, champImg(r.key), ko(r.key))),
+    el("tbody", {}, rows.map((r) => el("tr", { class: "choose", on: { click: () => openChamp(r.key) } },
+      el("td", {}, el("button", { class: "champ", type: "button" }, champIcon(r.key), ko(r.key))),
       el("td", { class: "num " + tone(r.est ?? r.wr), text: pct(r.est ?? r.wr) }), el("td", { class: "muted num", text: `${pct(r.wr)} (${range(r.ci)})` }),
       el("td", { class: "muted num", text: r.games }))))) ];
 }
@@ -1873,8 +1891,8 @@ function partnerTable(rows, pos) {
     el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: t("챔피언", "Champion") }), el("th", { text: t("라인", "Role") }),
       el("th", { text: t("같이 쓴 승률", "Win rate together") }), el("th", { text: t("시너지", "Synergy"), title: t("기대 승률 대비 차이 (%p, 50% 기준)", "Difference from expected, in points at 50%") }),
       el("th", { text: t("판수", "Games") }))),
-    el("tbody", {}, rows.map((r) => el("tr", { class: "choose", tabindex: 0, on: { click: () => openChamp(r.key, r.pos), keydown: (e) => e.key === "Enter" && openChamp(r.key, r.pos) } },
-      el("td", {}, el("span", { class: "champ" }, champImg(r.key), ko(r.key))), el("td", { class: "muted", text: posKo(r.pos) }),
+    el("tbody", {}, rows.map((r) => el("tr", { class: "choose", on: { click: () => openChamp(r.key, r.pos) } },
+      el("td", {}, el("button", { class: "champ", type: "button" }, champIcon(r.key), ko(r.key))), el("td", { class: "muted", text: posKo(r.pos) }),
       el("td", { class: "num " + (r.ci[0] > 0.5 ? "good" : r.ci[1] < 0.5 ? "bad" : "") }, pct(r.wr), el("small", { class: "ci", text: range(r.ci) })),
       el("td", { class: "num", text: `${r.edge >= 0 ? "+" : ""}${(100 * (1 / (1 + Math.exp(-r.edge)) - 50 / 100)).toFixed(1)}%p` }),
       el("td", { class: "muted num", text: r.games.toLocaleString() })))))];
@@ -1888,8 +1906,8 @@ function proLaneTable(rows, pos) {
         "Adjusted for team strength, so champions favored by strong teams don't look better than they are. The small numbers are the 95% range; colour only when it clears 50%.") }),
       el("th", { text: t("15분 골드", "Gold at 15"), title: t("이 맞대결에서 이 챔피언 쪽 선수의 15분 골드 차이 평균 (+면 라인전 우위, 3판 이상)", "Average gold lead at 15 minutes for this champion's player in this matchup (+ means ahead in lane; 3+ games)") }),
       el("th", { text: t("판수", "Games") }))),
-    el("tbody", {}, rows.map((r) => el("tr", { class: "choose", tabindex: 0, on: { click: () => openChamp(r.key), keydown: (e) => e.key === "Enter" && openChamp(r.key) } },
-      el("td", {}, el("span", { class: "champ" }, champImg(r.key), ko(r.key))),
+    el("tbody", {}, rows.map((r) => el("tr", { class: "choose", on: { click: () => openChamp(r.key) } },
+      el("td", {}, el("button", { class: "champ", type: "button" }, champIcon(r.key), ko(r.key))),
       el("td", { class: "num " + (r.ci[0] > 0.5 ? "good" : r.ci[1] < 0.5 ? "bad" : "") }, pct(Math.min(1, Math.max(0, r.wins / r.games))),
         el("small", { class: "ci", text: range(r.ci) })),
       el("td", { class: "num " + (r.gold15 ? (r.gold15[1] > 0 ? "good" : r.gold15[1] < 0 ? "bad" : "") : "muted"), text: r.gold15 ? signed(r.gold15[1]) : "-",
@@ -1903,12 +1921,12 @@ async function openChamp(key, pos) {
   renderGrid();
   const box = $("detail");
   let d;
-  try { d = await api(`/api/champ?key=${encodeURIComponent(key)}${pos ? "&pos=" + pos : ""}`); } catch (e) { box.textContent = e.message; return; }
+  try { d = await api(`/api/champ?key=${encodeURIComponent(key)}${pos ? "&pos=" + pos : ""}`); } catch (e) { box.textContent = e.message; $("draft-error").textContent = e.message; return; }
   const tabs = el("div", { class: "seg", role: "group", "aria-label": t("라인", "Role") }, META.positions.filter((p) => d.roles[p][0])
     .map((p) => el("button", { type: "button", "aria-pressed": p === d.pos, class: "opt", text: `${posKo(p)} ${d.roles[p][0]}`,
                                on: { click: () => openChamp(key, p) } })));
   fill(box, 
-    el("div", { class: "detail-head" }, champImg(key), el("div", {}, el("h3", { text: ko(key) }), tabs)),
+    el("div", { class: "detail-head" }, champImg(key), el("div", {}, el("h3", { tabindex: -1, text: ko(key) }), tabs)),
     ...proBlock(d.pro, d.pro_gold, d.pos),
     ...proLaneTable(d.pro_vs, d.pos),
     ...proPlayersTable(d.pro_players),
@@ -1929,6 +1947,7 @@ async function openChamp(key, pos) {
       ...matchTable("", d.all).slice(1)) : null,
     ...partnerTable(d.partners, d.pos),
     ...skillBlock(d));
+  if (document.activeElement === document.body) box.querySelector("h3").focus();
   // On a narrow screen the detail sits under the grid: bring it into view.
   if (box.getBoundingClientRect().top > innerHeight * 0.6) box.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -2062,8 +2081,8 @@ function signatureCard(sc) {
   return el("div", { class: "scout-card sig" },
     el("h2", { title: t("함께 이긴 기록이에요. 이후 경기에서는 이 챔피언을 골라도 더 이기지 않았어요(시험 71경기).", "Wins that came with the pick. In later games these picks did not win more (71 test games)."),
       text: t(`이 팀이 골랐을 때 잘 이긴 챔피언 · 지난 기록 (팀 평균 ${pct(avg)})`, `Champions this team won with · past record (team average ${pct(avg)})`) }),
-    el("table", {}, el("tbody", {}, rows.map((r) => el("tr", { class: "choose", tabindex: 0, on: { click: () => openChamp(r.key), keydown: (e) => e.key === "Enter" && openChamp(r.key) } },
-      el("td", {}, el("span", { class: "champ" }, champImg(r.key), ko(r.key))),
+    el("table", {}, el("tbody", {}, rows.map((r) => el("tr", { class: "choose", on: { click: () => openChamp(r.key) } },
+      el("td", {}, el("button", { class: "champ", type: "button" }, champIcon(r.key), ko(r.key))),
       el("td", { class: "num", text: t(`${r.games}판`, `${nG(r.games)}`) }),
       el("td", { class: "num " + (r.wins / r.games > avg ? "good" : ""),
         title: r.banned ? t(`상대가 이 챔피언을 밴한 경기: ${r.banned[0]}판 ${pct(r.banned[1] / r.banned[0])}`, `Games where the opponent banned it: ${nG(r.banned[0])}, ${pct(r.banned[1] / r.banned[0])}`) : null },
@@ -2159,9 +2178,9 @@ function renderMemoLine() {
 
 async function openTeam(name) {
   $("scout-bar").hidden = !name;
-  if (!name) return fill($("scout"), el("p", { class: "hint", text: t("팀을 고르면 최근 1년 밴픽 성향과 선수별 대회·솔로랭크 성적이 나와요.", "Select a team to see its draft tendencies over the last year and each player's pro and solo queue record.") }), teamTiles("", openTeam));
+  if (!name) return fill($("scout"), el("p", { class: "hint", text: t("팀을 고르면 최근 1년 밴픽 성향과 선수별 대회·솔로랭크 성적이 나와요.", "Select a team to see its draft tendencies over the last year and each player's pro and solo queue record.") }), teamTiles("", (n) => { openTeam(n).then(() => { if (document.activeElement === document.body) $("scout-team").focus(); }); }));
   let tm;
-  try { tm = await api(`/api/team?name=${encodeURIComponent(name)}`); } catch (e) { $("scout").textContent = e.message; return; }
+  try { tm = await api(`/api/team?name=${encodeURIComponent(name)}`); } catch (e) { $("scout").textContent = e.message; $("draft-error").textContent = e.message; return; }
   const sc = tm.scout;
   const players = [el("h2", { class: "src-head", text: tm.season ? t(`${tm.season} 로스터 · 다른 팀에서 뛴 대회 기록도 함께 봐요`, `${tm.season} roster · includes pro games played for other teams`)
       : t("선수 (마지막 대회 로스터)", "Players (last pro roster)") }),
@@ -2212,7 +2231,7 @@ function habitsBlock(h) {
       ...h.mastery.map(([c, n]) => el("span", { class: "champ" }, champImg(c), `${ko(c)} ${points(n)}`))) : null,
     h.builds.length ? el("details", { class: "habit-builds" },
       el("summary", { text: t(`솔랭 빌드 습관 · 최근 ${h.games}판`, `Solo queue builds · last ${nG(h.games)}`) }),
-      el("ul", {}, h.builds.map((b) => el("li", {}, champImg(b.key), el("b", { text: ko(b.key) }), el("span", { class: "muted", text: t(` ${b.games}판`, ` ${nG(b.games)}`) }),
+      el("ul", {}, h.builds.map((b) => el("li", {}, champIcon(b.key), el("b", { text: ko(b.key) }), el("span", { class: "muted", text: t(` ${b.games}판`, ` ${nG(b.games)}`) }),
         el("span", { text: [b.item1 && t(`첫 템 ${b.item1[0]} (${b.item1[1]}판)`, `first item ${b.item1[0]} (${b.item1[1]})`),
           b.boots && t(`신발 ${b.boots[0]}`, `boots ${b.boots[0]}`),
           b.skill_max && t(`스킬 ${b.skill_max[0].split("").join("→")} 순서로 올림`, `skills maxed ${b.skill_max[0].split("").join(" → ")}`)].filter(Boolean).join(" · ") }))))) : null);
@@ -2229,8 +2248,8 @@ function playerCard(p, team) {
   const showHere = p.rows.some((r) => r.here && r.here[0]) && p.rows.some((r) => wl(r.here) !== wl(r.pro));
   const showSolo = p.rows.some((r) => r.solo && r.solo[0]);
   const showBox = p.rows.some((r) => r.pro_kda);
-  const rows = p.rows.map((r) => el("tr", { class: "choose", tabindex: 0, on: { click: () => openChamp(r.key), keydown: (e) => e.key === "Enter" && openChamp(r.key) } },
-    el("td", {}, el("span", { class: "champ" }, champImg(r.key), ko(r.key), r.pro[0] || !showPro ? null : el("span", { class: "why fresh", text: t("솔랭만", "solo only"), title: t("대회에서는 안 썼고 솔로랭크에서만 쓴 챔피언 (숨은 카드일 수 있어요)", "Not played in pro, only in solo queue (a possible hidden pick)") }))),
+  const rows = p.rows.map((r) => el("tr", { class: "choose", on: { click: () => openChamp(r.key) } },
+    el("td", {}, el("button", { class: "champ", type: "button" }, champIcon(r.key), ko(r.key), r.pro[0] || !showPro ? null : el("span", { class: "why fresh", text: t("솔랭만", "solo only"), title: t("대회에서는 안 썼고 솔로랭크에서만 쓴 챔피언 (숨은 카드일 수 있어요)", "Not played in pro, only in solo queue (a possible hidden pick)") }))),
     showPro ? el("td", { class: "num", text: wl(r.pro), title: range(r.ci) }) : null,
     showHere ? el("td", { class: "num", text: wl(r.here) }) : null,
     showBox ? el("td", { class: "num" }, r.pro_kda ? [r.pro_kda[1].toFixed(1),
@@ -2333,8 +2352,20 @@ function wilsonCi(w, n) {
 }
 
 function showView(name) {
-  document.querySelectorAll("[role=tab]").forEach((t) => t.setAttribute("aria-selected", t.dataset.view === name));
+  document.querySelectorAll("[role=tab]").forEach((t) => { const selected = t.dataset.view === name;
+    t.setAttribute("aria-selected", selected); t.tabIndex = selected ? 0 : -1; });
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("hidden", v.id !== name));
+}
+
+function tabKeydown(e) {
+  const tabs = [...document.querySelectorAll("[role=tab]")], i = tabs.indexOf(e.target);
+  let next;
+  if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
+  else if (e.key === "ArrowLeft") next = (i + tabs.length - 1) % tabs.length;
+  else if (e.key === "Home") next = 0;
+  else if (e.key === "End") next = tabs.length - 1;
+  else return;
+  e.preventDefault(); tabs[next].click(); tabs[next].focus();
 }
 
 async function init() {
@@ -2390,7 +2421,8 @@ function restore(key = SAVE) {
   });
 }
 
-document.querySelectorAll("[role=tab]").forEach((t) => t.addEventListener("click", () => (t.dataset.view === "proof" ? openProof() : showView(t.dataset.view))));
+document.querySelectorAll("[role=tab]").forEach((t) => { t.addEventListener("click", () => (t.dataset.view === "proof" ? openProof() : showView(t.dataset.view)));
+  t.addEventListener("keydown", tabKeydown); });
 document.querySelectorAll("[data-first]").forEach((b) => b.addEventListener("click", () => { draft.first = b.dataset.first; update(); }));
 $("undo").addEventListener("click", () => {
   do {   // with the computer drafting, step back past its moves to the last human turn
@@ -2402,7 +2434,7 @@ $("undo").addEventListener("click", () => {
 $("auto-level").value = localStorage.getItem("fdp-auto-level") || "real";
 $("auto-level").addEventListener("change", (e) => { localStorage.setItem("fdp-auto-level", e.target.value); update(); });
 $("home").addEventListener("click", () => { showView("draft"); $("to-lobby").click(); });
-$("to-lobby").addEventListener("click", () => { draft.begun = false; lobbySide = null; update(); scrollTo(0, 0); });
+$("to-lobby").addEventListener("click", () => { draft.begun = false; lobbySide = null; update(); $("begin").focus(); scrollTo(0, 0); });
 $("sim-run").addEventListener("click", runSim);
 $("flow-run").addEventListener("click", runFlow);
 $("replay").addEventListener("click", () => { draft.actions = []; draft.roles = { blue: {}, red: {} }; update(); });
@@ -2455,37 +2487,44 @@ $("copy").addEventListener("click", async (e) => {
 function newSeries() {
   if (progress({ draft, history: series.history })) localStorage.setItem(LAST, localStorage.getItem(SAVE));
   Object.assign(draft, { actions: [], roles: { blue: {}, red: {} }, locked: [], teams: { blue: "", red: "" }, goals: { blue: "", red: "" }, subs: { blue: {}, red: {} }, begun: false });
-  game = 1; series.wins = {}; series.history = []; lobbySide = null; update(); scrollTo(0, 0);
+  game = 1; series.wins = {}; series.history = []; lobbySide = null; update(); $("begin").focus(); scrollTo(0, 0);
 }
 $("reset").addEventListener("click", newSeries);
+// After a recorded game that did not end the series: Fearless locks its picks for both teams (bans are free again).
+function nextGame() {
+  const done = series.history.find((h) => h.game === game);
+  if (!done || seriesOver()) return;
+  draft.locked.push(...done.picks.blue, ...done.picks.red);
+  draft.actions = []; draft.roles = { blue: {}, red: {} }; game += 1;
+}
 function recordWin(side) {
+  if (draft.actions.length < META.order.length || series.history.some((h) => h.game === game)) return;   // already recorded
+  const focused = document.activeElement?.id === `win-${side}`;
   series.wins[tag(side)] = (series.wins[tag(side)] || 0) + 1;
   const st = last.state;
   series.history.push({ game, winner: tag(side), blue: tag("blue"), red: tag("red"),
                         bans: { blue: st.blue_bans, red: st.red_bans }, picks: { blue: st.blue_picks, red: st.red_picks } });
-  if (seriesOver()) { update(); return; }   // keep the last game's board on screen
-  // Fearless: this game's picks are gone for both teams for the rest of the series; bans are not.
-  draft.locked.push(...last.state.blue_picks, ...last.state.red_picks);
-  draft.actions = []; draft.roles = { blue: {}, red: {} }; game += 1;
-  update();
+  nextGame();
+  update().then(() => { if (focused && document.activeElement === document.body) (seriesOver() ? $("undo") : $("choose")).focus(); });
 }
-$("best-of").addEventListener("change", update);
+$("best-of").addEventListener("change", () => { nextGame(); update(); });   // a longer series goes on
 $("swap").addEventListener("click", () => {
   [draft.teams.blue, draft.teams.red] = [draft.teams.red, draft.teams.blue];
   [draft.goals.blue, draft.goals.red] = [draft.goals.red, draft.goals.blue];
   [draft.subs.blue, draft.subs.red] = [draft.subs.red, draft.subs.blue];
   update();
 });
-["blue", "red"].forEach((side) => $(`team-${side}-btn`).addEventListener("click", () =>
-  askTeam(t(`${sideKo(side)} 팀 고르기`, `Choose the ${side} team`), draft.teams[side], (n) => setTeam(side, n))));
+["blue", "red"].forEach((side) => $(`team-${side}-btn`).addEventListener("click", (e) =>
+  askTeam(t(`${sideKo(side)} 팀 고르기`, `Choose the ${side} team`), draft.teams[side], (n) => setTeam(side, n), e.currentTarget)));
 $("team-dialog-close").addEventListener("click", () => $("team-dialog").close());
-$("team-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.target.close(); });   // click outside
+$("team-dialog").addEventListener("click", (e) => { const r = e.currentTarget.getBoundingClientRect();
+  if (e.target === e.currentTarget && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) e.currentTarget.close(); });
 $("choose").addEventListener("input", filterTiles);
 // Menus close on a click elsewhere or once a preview starts.
 document.addEventListener("click", (e) => document.querySelectorAll(".menu[open]").forEach((m) => {
   if (!m.contains(e.target) || e.target.closest("#sim-run, #flow-run")) m.open = false; }));
 $("search").addEventListener("input", renderGrid);
-$("scout-team").addEventListener("click", () => openTeam(""));
+$("scout-team").addEventListener("click", () => { openTeam(""); $("scout").querySelector("button")?.focus(); });
 $("rebuild").addEventListener("click", async (e) => {
   e.target.disabled = true; e.target.textContent = t("계산 중…", "Recalculating…");
   try { await api("/api/rebuild", {}); await init(); } catch (err) { $("status").textContent = err.message; }
@@ -2494,6 +2533,7 @@ $("rebuild").addEventListener("click", async (e) => {
 onEnter("choose", choose);
 // Venue shortcuts: "/" jumps to the champion box, Ctrl+Z undoes the last ban or pick.
 document.addEventListener("keydown", (e) => {
+  if ($("team-dialog").open) return;
   if (e.target.closest("input, select, textarea")) return;
   if (e.key === "/" && !$("draft").classList.contains("hidden")) { e.preventDefault(); $("choose").focus(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !$("undo").disabled) { e.preventDefault(); $("undo").click(); }

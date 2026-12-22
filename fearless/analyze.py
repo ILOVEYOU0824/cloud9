@@ -21,7 +21,8 @@ HISTORY_FROM = "2025-07-01"  # familiarity stats only after six months of histor
 
 
 def load():
-    rows = list(csv.DictReader(open(DRAFTS, encoding="utf-8")))
+    with open(DRAFTS, encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
     for r in rows:
         r["seq"] = int(r["seq"])
         r["game_number"] = int(r["game_number"])

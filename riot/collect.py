@@ -14,12 +14,13 @@ import argparse
 import gzip
 import http.client
 import json
-import os
 import pathlib
 import sqlite3
 import time
 import urllib.error
 import urllib.request
+
+from fearless import setting
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = ROOT / "cache" / "riot.sqlite"
@@ -52,12 +53,7 @@ STAT_FIELDS = ("physicalDamageDealtToChampions", "magicDamageDealtToChampions", 
 
 
 def api_key():
-    key = os.environ.get("RIOT_API_KEY")
-    env = ROOT / ".env"
-    if not key and env.exists():
-        for line in env.read_text(encoding="utf-8").splitlines():
-            if line.startswith("RIOT_API_KEY="):
-                key = line.split("=", 1)[1].strip()
+    key = setting("RIOT_API_KEY")
     if not key:
         raise SystemExit("RIOT_API_KEY is missing: put RIOT_API_KEY=... in .env")
     return key

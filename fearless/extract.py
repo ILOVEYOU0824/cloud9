@@ -5,19 +5,20 @@ One row per draft action, joined with game metadata and the player who
 played each picked champion.
 
 Usage:
-    set STL_DATA_DIR=<path to stl-hackathon-2026-grid-starter>
+    set STL_DATA_DIR=<path to stl-hackathon-2026-grid-starter>   (or that line in .env)
     python -m fearless.extract
 """
 import csv
 import json
-import os
 import pathlib
 from concurrent.futures import ProcessPoolExecutor
 
 import zstandard
 
+from fearless import setting
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DATA_DIR = pathlib.Path(os.environ.get("STL_DATA_DIR", ROOT.parent / "stl-hackathon-2026-grid-starter"))
+DATA_DIR = pathlib.Path(setting("STL_DATA_DIR") or ROOT.parent / "stl-hackathon-2026-grid-starter")
 OUT = ROOT / "cache" / "drafts.csv"
 
 FIELDS = [

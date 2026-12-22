@@ -29,7 +29,7 @@ moved, ending on the real result. The games it got wrong are in the list too.
 - **Check on real games**: 255 held-out pro games (2026-04-05 to 2026-10-13) with the model's call for each, filters
   for team and for right or wrong calls, and a step-by-step replay of 253 of them (two have incomplete draft records).
   When the model gave a side 60-70%, it won 75% of those games (85 games); 70-80%: 77% (60); 80-90%: 82% (17).
-  Over all replays 60% of the real bans and 37% of the real picks were in the app's top five at that step.
+  Over all replays 60% of the real bans and 36% of the real picks were in the app's top five at that step.
 - **Live draft win chance** that moves with every pick and ban, plus the series win chance for Bo3/Bo5. Beside it,
   the chance before the draft (side and team strength only), so the coach sees how much the draft itself has moved
   it; every recommended pick or ban shows its own change against the current chance.
@@ -129,11 +129,14 @@ moved, ending on the real result. The games it got wrong are in the list too.
 
 ## Tooling
 
-- **PyCharm** (JetBrains IDE): the project is a PyCharm project (`.idea` is in the repository); used to run and
-  debug the data pipeline, the model build and the test suite, and to browse the GRID data.
+- **PyCharm** (JetBrains IDE): the project is a PyCharm project with shared run configurations (`.idea` is in the
+  repository). The full build, the dashboard and the test suite run from it, and its code inspection was run on the
+  whole project. It exposed broken run configurations, a data path problem and files left open; all are fixed.
+- **Junie** (JetBrains coding agent): reviewed the code twice (19 findings, 17 fixed) and wrote the keyboard and
+  screen reader support. It found two leaks in our own accuracy check. Its rules are in `.junie/AGENTS.md`.
 - **Claude Code** (AI coding agent): wrote most of the code from the team's design decisions, ran the experiments
   and the browser checks.
-- _Add here anything done with Junie or JetBrains Air, only if it was actually used._
+- The full story, with the numbers before and after, is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Testing instructions (for judges)
 
@@ -162,12 +165,13 @@ the Riot API. The GRID data is not hosted anywhere by this project, as its licen
 | 1:45–2:10 | Pick phase: the top card's reply line and the Fearless line | "Picks are ranked by the win chance left after their best counter-pick. The card says when a pick uses up our player's comfort champion for the rest of the series, or takes theirs." |
 | 2:10–2:30 | Finish the draft with the auto opponent, open the game plan, then the map preview | "The computer can draft like the opponent, so a coach can practise. After the draft: lane matchups, the ultimate to wait for, and the usual flow of the game." |
 | 2:30–2:50 | Record a win; game 2 opens with ten champions locked and each player's remaining champions | "Fearless is about the whole series: used champions lock, and you see what each player has left." |
-| 2:50–2:58 | README: the list of rejected ideas | "Ideas that did not hold up are listed with their numbers. Built in PyCharm on official GRID data." |
+| 2:50–2:58 | README: the list of rejected ideas | "Ideas that did not hold up are listed with their numbers. Official GRID data, run and tested in PyCharm, reviewed by Junie." |
 
 ## AI workflow case study (draft for the optional bonus)
 
-How the work was split between the coach-side author and an AI coding agent (Claude Code), with PyCharm as the
-IDE for running, debugging and reading the code:
+The story to submit is [AI_SHOWCASE.md](AI_SHOWCASE.md). Background: how the work was split between the coach-side
+author and the AI agents (Claude Code for building, Junie for review and accessibility), with PyCharm to run, test and
+inspect the project:
 
 - **The author set the goals and the rules**: tournament draft only, solo queue and pro data kept apart, every
   number validated on held-out pro games, no scraping, Riot's rate limits respected, nothing presented as certain.

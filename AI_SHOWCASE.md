@@ -1,0 +1,70 @@
+# How AI and JetBrains tools were used
+
+Fearless Draft Planner was built by one author with two AI agents. The author set the goals and the rules.
+**Claude Code** wrote most of the code and ran the experiments. **Junie**, the JetBrains agent, was the second pair
+of eyes: it reviewed the code twice and wrote the keyboard and screen reader support. **PyCharm** is where the
+project runs, is tested and is inspected.
+
+Most of the app existed before Junie joined on 2026-12-22. On that day the author asked Claude Code to operate
+PyCharm and the Junie CLI on the author's computer, so the button presses and prompts below were Claude Code's.
+
+## The idea: one agent builds, another tries to break it
+
+An agent that checks its own work repeats its own blind spots. So Junie got a clean copy of the repository, without the
+other agent's opinion of the code, and one instruction: find real defects, each with a file, a trigger and the expected
+behaviour. Every finding was then checked against the code before anything changed.
+
+The rules for Junie are in [`.junie/AGENTS.md`](.junie/AGENTS.md): standard library only, both languages, smallest
+change, never invent a number. Its copy did not contain the API key, the GRID data or player accounts.
+
+## What it found
+
+The app's main claim is "check our win chances on real games we did not train on". Junie found that the check itself
+leaked a little:
+
+| | Published before | After the fix |
+|---|---|---|
+| Winners called, 255 held-out games | 69.4% | 69.4% |
+| Log loss (lower is better) | 0.6006 | 0.6012 |
+| Real bans in our top five, replays | 60.4% | 60.2% |
+| Real picks in our top five, replays | 37.2% | 36.3% |
+
+A player's usual position was read from all games, test games included, and the replay knew the final lanes while the
+draft was still open. The numbers got slightly worse, and those are the ones the project now reports.
+
+**First review: 8 findings, all confirmed, all fixed.** Besides the leaks:
+
+- a double click on the winner recorded the game twice, which breaks the Fearless locks
+- sides could be swapped in the middle of a draft
+- crowd control was compared between teams with a different number of picks
+- the build crashed without pro data, and advice crashed with one champion left
+- a malformed request got no answer
+
+**Accessibility task.** Junie added tab roles and arrow keys, spoken draft updates, labelled team buttons, focus that
+returns after each action, and two tests. Its patch was changed before it went in: whole table rows are clickable again,
+21 needless Tab stops in a chart were removed, and the page no longer moves focus for mouse users.
+
+**Second review, of the fixes themselves: 11 findings, 9 fixed.** The most useful one was that the first leak fix was
+incomplete: the replay still matched players to lanes through their final picks. It also found that switching a finished
+Bo3 to a Bo5 could record a game twice. Two were left alone:
+
+- one needs a setting the app never uses
+- one is about choosing the solo queue weight on the validation games. The test games are not involved.
+
+## What PyCharm caught
+
+- **Run configurations.** Opening ours in the editor failed because an option was missing from the shared files. All
+  nine are fixed, and "Setup and run (judges)" now builds everything and starts the dashboard with one button.
+- **Data location.** That button failed when the GRID data was not next to the repository. One line in `.env` now
+  sets it for every configuration.
+- **Test runner.** It showed files left open, which the command line run had hidden. 128 tests passed there; one more
+  was added after the second review.
+- **Run window.** It filled with red errors when the browser reloaded. A closed tab is no longer an error.
+- **Code inspection.** Two unused leftovers were removed. Most other reports were naming and style.
+
+## What we learned
+
+1. Ask the second agent to break the work, not to praise it, and do not tell it what the first agent thinks.
+2. Review the fixes too. The most important bug was only half fixed the first time.
+3. An agent's finding is a claim. Check it, and measure the effect before changing a published number.
+4. A lower number that is right is worth more than a higher one that is not.

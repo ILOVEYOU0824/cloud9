@@ -23,6 +23,17 @@ class ModelTest(unittest.TestCase):
             games.append(game(["Counter"] + FILL_R, ["Strong"] + FILL_B, True))
         self.m = Model(count(games), k=(100, 50, 100))   # small fixture: weak shrinkage so effects show
 
+    def test_role_guesses_remember_how_many_were_asked_for(self):
+        m = Model(count([]))
+        self.assertEqual(len(m.assignments(["A"], top=1)), 1)
+        self.assertEqual(len(m.assignments(["A"], top=3)), 3)
+
+    def test_advice_with_one_champion_left_has_no_reply(self):
+        m = Model(count([]))
+        m.c["base"] = {"A|TOP": [30, 15]}
+        row = m.advise("blue", [f"ban{i}" for i in range(6)])[1]["rows"][0]
+        self.assertEqual((row["key"], row["reply"]), ("A", None))
+
     def test_strength_and_prediction(self):
         self.assertGreater(self.m.strength("Strong", "TOP"), self.m.strength("Weak", "TOP"))
         self.assertGreater(self.m.blue_win({"TOP": "Strong"}, {"TOP": "Weak"}), 0.65)

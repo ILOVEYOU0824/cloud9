@@ -86,7 +86,6 @@ def game_rows(path):
                         g["level2"][pid] = (t, pos)
                     if ty in MONSTER:
                         g["monsters"][pid] += 1
-                    target = (e.get("target") or {}).get("id", "")
                     flow_event(g, ty, t, st.get("side", ""), pos, e.get("target") or {})
                     def first(key):
                         g["first"].setdefault(key, (team, t))
