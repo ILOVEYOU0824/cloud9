@@ -19,7 +19,7 @@ cd ..
 ```
 
 Then, in this repository, one command builds everything and opens the dashboard on http://127.0.0.1:8765
-(about a minute; it stops and names the step if one fails):
+(two to three minutes; it stops and names the step if one fails):
 
 ```
 pip install -r requirements.txt     # zstandard, to read the GRID feeds
@@ -193,7 +193,7 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   other players); the jungle start still shows, since it follows the player. Rates from fewer than 3 games show the count only.
 - **At the venue**: the series is saved in the browser and survives a refresh, `/` jumps to the champion box (Korean initials like ㅇㅈㄹ or an unambiguous start like "ori" work),
   Ctrl+Z undoes, "요약 복사" copies a plain-text summary for the staff chat, champion icons are served from
-  `cache/img` so the board works offline. 한국어 / English switch in the header (all text, including the game
+  `cache/img` so the board works offline. 한국어 / English follows the browser on the first visit, with a switch in the header (all text, including the game
   plan and skill advice).
 
 Held-out pro games (last 15%, never used for fitting): 69.4% of winners called, log loss 0.601.

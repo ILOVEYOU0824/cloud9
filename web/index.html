@@ -521,8 +521,8 @@
 </footer>
 
 <script>
-// Korean is the default; English is a full second copy picked with the header toggle (saved per browser).
-let LANG = localStorage.getItem("fdp-lang") || "ko";
+// First visit follows the browser: Korean for a Korean browser, else English. The header toggle overrides it (saved per browser).
+let LANG = localStorage.getItem("fdp-lang") || (navigator.language.startsWith("ko") ? "ko" : "en");
 const t = (ko, en) => (LANG === "en" ? en : ko);
 const $ = (id) => document.getElementById(id);
 const pct = (x) => (x == null ? "-" : (x * 100).toFixed(1) + "%");

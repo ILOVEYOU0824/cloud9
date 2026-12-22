@@ -134,7 +134,7 @@ No Riot API key and no account needed. With Python 3.11+:
    if it lives elsewhere, set `STL_DATA_DIR` to it).
 2. `pip install -r requirements.txt`
 3. `python -m riot.setup` (in PyCharm: the run configuration "Setup and run (judges)"). It runs the six build
-   steps in about a minute, names the step if one fails, then starts the dashboard.
+   steps in two to three minutes, names the step if one fails, then starts the dashboard.
 4. Open http://127.0.0.1:8765. Choose Cloud9 Kia and an opponent, a Bo5, and draft.
 
 Solo queue statistics ship as an aggregate summary (`riot/solo_snapshot.json.gz`), so the build does not need
