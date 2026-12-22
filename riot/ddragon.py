@@ -25,15 +25,18 @@ def fetch(url):
 IMG = ROOT / "cache" / "img"
 
 
-def champion_image(version, key):
-    """A champion's square icon as PNG bytes, kept on disk so the dashboard works without internet at a venue.
-    None for a bad name or when the image is not on disk and Data Dragon cannot be reached."""
+def champion_image(version, key, art=False):
+    """A champion's square icon (PNG), or its wide art (JPEG) with art=True, kept on disk so the dashboard works
+    without internet at a venue. None for a bad name or when it is not on disk and Data Dragon cannot be reached."""
     if not re.fullmatch(r"[A-Za-z0-9]+", key) or not re.fullmatch(r"[0-9.]+", version):
         return None
-    path = IMG / version / f"{key}.png"
+    path = IMG / version / (f"{key}.jpg" if art else f"{key}.png")
+    # Data Dragon spells this one champion's art differently from its key.
+    url = f"{CDN}/cdn/img/champion/centered/{'FiddleSticks' if key == 'Fiddlesticks' else key}_0.jpg" if art \
+        else f"{CDN}/cdn/{version}/img/champion/{key}.png"
     if not path.exists():
         try:
-            with urllib.request.urlopen(f"{CDN}/cdn/{version}/img/champion/{key}.png", timeout=10) as r:
+            with urllib.request.urlopen(url, timeout=10) as r:
                 data = r.read()
         except OSError:
             return None

@@ -27,7 +27,13 @@ python -m riot.setup                # all build steps below, then the dashboard 
 ```
 
 In PyCharm this is the run configuration "Setup and run (judges)". If the data is somewhere else, set
-`STL_DATA_DIR` to it (PowerShell: `$env:STL_DATA_DIR = "..\stl-hackathon-2026-grid-starter"`).
+`STL_DATA_DIR` to it (PowerShell: `$env:STL_DATA_DIR = "..\stl-hackathon-2026-grid-starter"`; macOS/Linux:
+`export STL_DATA_DIR=../stl-hackathon-2026-grid-starter`).
+
+On macOS and Linux, make a virtual environment first (`python3 -m venv .venv && source .venv/bin/activate`): Homebrew
+and Debian refuse `pip install` without one, and inside it `python` is the right name. If step 4 stops with
+`CERTIFICATE_VERIFY_FAILED` on macOS, run "Install Certificates.command" from the Python folder in Applications.
+
 The same steps one by one:
 
 ```
@@ -130,6 +136,16 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   and, per champion, the usual first item, boots and skill order of their last 30 ranked games.
 - **Champion lists**: role filters follow where pros play a champion (10%+ of its pro games, solo queue 20%+ when it
   has under 10 pro games), and the draft's full list has its own search box.
+- **Pick screen**: laid out like the in-game champion select: team logos, bans and win chance on top, one slot per
+  lane on each side, champion tiles in the middle (role filter, search, recommended order; used and Fearless-locked
+  champions greyed out at the end). An open slot shows that player's main champions still available: click one to pick
+  it, or to ban it from the other side. Each recommendation shows one reason; the numbers behind it, the likely
+  choices, comps, champions left and team records are folded under it. After the last pick the middle shows the few
+  things to remember and the win buttons. Settings and practice tools sit in two menus at the bottom right.
+- **Team logos**: 18 of the 35 current teams have a freely licensed logo on Wikimedia Commons. `riot/roster.json` holds
+  only the link; the server fetches each once into `cache/logos` (git-ignored). The other teams show their short code on
+  a team colour. To use your own file, save it as `cache/logos/<team name>.png` (spaces and symbols as `-`, e.g.
+  `Team-Liquid-Alienware.png`).
 - **Series record**: each game recorded with the win buttons keeps its bans, picks and winner in "Earlier games
   this series" (also in the copied summary), and the team page has a notes box per team (kept in the browser only)
   that shows again under the board when that team is chosen.
@@ -265,6 +281,13 @@ weight gave the best log loss on validation (0.6412) and test (0.6043), so it st
   53.0% → 50.8% at the smallest weight, worse above it): pros ban the meta and the threat, not the other team's pool.
   Re-checked with the pools weighted by age (halving every 60 days) on top of series bans: validation 57.2% at no weight,
   54.0–57.0% with it, so our ban ranking still leaves pools out (the opponent prediction uses them).
+- Bans aimed at the opponent (2026-12-22): without anything about the opponent's players, every team of a league got the
+  same ban list. What teams ban against these five players (share of their games, halving every 60 days, counted for the
+  lane each plays; it follows a player to a new team) does help: + 0.1 × that share lifted held-out pro bans in our top 5
+  from 61.3% to 63.3% on validation and 55.2% to 56.5% on test (103 bans gained, 61 lost of 2,530). Half-lives of 30–180
+  days are alike, a weight of 0.4 is worse. The players' pick pools or win rates on top moved it only within noise, so
+  their main champions are listed on the ban step as information instead. The first ban still often names a champion
+  seen in 90%+ of recent games, as real first bans do.
 - How much recent meta (2026-12-20, every held-out game seeing only the games before it):
   | Meta window | Our bans, own league (val / test) | Our bans, all leagues | Opponent prediction, all leagues | own league |
   |---|---|---|---|---|

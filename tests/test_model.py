@@ -264,6 +264,21 @@ class ModelTest(unittest.TestCase):
         _, other = self.m.advise("blue", [], top=50, series_bans={"red": [[last]] * 3})   # the other side's bans: no effect
         self.assertEqual([r["key"] for r in other["rows"]], order)
 
+    def test_bans_aim_at_what_these_players_get_banned(self):
+        from riot.model import faced_rates
+        rates = faced_rates([("2026-08-30", ["M2"]), ("2026-08-30", ["M2", "J1"]), ("2026-07-01", ["Old"])])   # 60 days older: half
+        self.assertAlmostEqual(rates["M2"], 2 / 5.5, places=3)
+        self.assertAlmostEqual(rates["Old"], 0.5 / 5.5, places=3)
+        self.assertEqual(faced_rates([]), {})
+        _, plain = self.m.advise("blue", [], top=50)
+        order = [r["key"] for r in plain["rows"]]
+        _, aimed = self.m.advise("blue", [], top=50, faced={"red": {"MIDDLE": {order[-1]: 1.0}, "TOP": {order[-1]: 1.0}, "JUNGLE": {order[-1]: 1.0},
+                                                                    "BOTTOM": {order[-1]: 1.0}, "UTILITY": {order[-1]: 1.0}}})
+        self.assertLess([r["key"] for r in aimed["rows"]].index(order[-1]), order.index(order[-1]))
+        self.assertIsNotNone(next(r for r in aimed["rows"] if r["key"] == order[-1])["faced_pos"])
+        _, ours = self.m.advise("blue", [], top=50, faced={"blue": {"MIDDLE": {order[-1]: 1.0}}})   # bans against our own players: no effect
+        self.assertEqual([r["key"] for r in ours["rows"]], order)
+
     def test_picks_lean_to_our_players_pools(self):
         # Blue's mid laner has played M1 a lot and M2 never: with the pool, M1 ranks above M2 for blue's pick.
         bans = [f"x{i}" for i in range(6)]

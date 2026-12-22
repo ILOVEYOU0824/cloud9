@@ -12,6 +12,7 @@ import re
 import pathlib
 import random
 import threading
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -21,6 +22,7 @@ from riot.i18n import t
 
 WEB = M.ROOT / "web"
 ROSTER = M.ROOT / "riot" / "roster.json"
+LOGOS = M.ROOT / "cache" / "logos"
 # GRID test-account names (e.g. "LECTest1") stand in for a real player: kept in the games, not offered as a name.
 PLACEHOLDER = re.compile(r"[A-Za-z]*test\d+", re.I)
 PLAYERS = M.ROOT / "cache" / "players.json"   # solo queue form, from `python -m riot.players`
@@ -125,7 +127,7 @@ def apply_rosters(saved):
         team = pro["teams"].setdefault(t["team"], {"last": "", "scout": None})
         roster = {p["pos"]: dict(roster_entry(record, p["pro_name"], p["name"]), note=p.get("note"), note_en=p.get("note_en"))
                   for p in t["players"]}
-        team.update(roster=roster, season=t["season"], league=t["season"])
+        team.update(roster=roster, season=t["season"], league=t["season"], **{k: t[k] for k in ("code", "color", "logo") if k in t})
     # A team with no current roster keeps its last GRID lineup, minus players a current roster has taken elsewhere:
     # their slot becomes an unknown player (newcomer Elo, no pool) the coach can fill with the substitute menu.
     moved = {p["pro_name"].lower(): t["team"] for t in current for p in t["players"]}
@@ -146,7 +148,7 @@ def roster_entry(record, pro_name, name=None):
         champs.update({c: g for c, (g, _) in recs.items()})
     rec = record.get(pro_name, {})
     return {"player": name or pro_name, "pro_name": pro_name, "champs": dict(champs),
-            **{k: dict(rec[k]) for k in ("recent", "pool", "pred_pick", "pred_ban") if k in rec}}
+            **{k: dict(rec[k]) for k in ("recent", "pool", "pred_pick", "pred_ban", "faced") if k in rec}}
 
 
 def with_subs(roster, subs, record):
@@ -186,9 +188,36 @@ def meta():
             "min_show": M.MIN_SHOW, "order": M.ORDER, "champions": out}
 
 
+def logo_path(name):
+    return LOGOS / (re.sub(r"\W+", "-", name) + ".png")
+
+
+def team_logo(name):
+    """A team's logo as PNG bytes: a file in cache/logos (git-ignored: logos are the teams' trademarks), else fetched once
+    from the freely licensed copy riot/roster.json links to. None: the page shows the team's short code instead."""
+    team = State.need_model()[1].get("pro", {}).get("teams", {}).get(name)
+    if not team:
+        return None
+    path = logo_path(name)
+    if not path.exists():
+        if not re.match(r"https://(upload|thumb)\.wikimedia\.org/", team.get("logo") or ""):
+            return None
+        try:
+            with urllib.request.urlopen(urllib.request.Request(team["logo"], headers={"User-Agent": "fearless-draft-planner/1.0"}), timeout=10) as r:
+                data = r.read()
+        except OSError:
+            return None
+        if not data.startswith(b"\x89PNG"):
+            return None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return path.read_bytes()
+
+
 def teams_list(saved):
     teams = (saved or {}).get("pro", {}).get("teams", {})
     return sorted(({"name": n, "league": t["league"], "last": t["last"][:10], "season": t.get("season"),
+                    "code": t.get("code"), "color": t.get("color"), "logo": bool(t.get("logo")) or logo_path(n).exists(),
                     "roster": {p: r["player"] for p, r in t["roster"].items()}} for n, t in teams.items()),
                   key=lambda t: (not t["season"], t["league"], t["name"].lower()))   # current rosters first
 
@@ -404,7 +433,8 @@ def draft(body):
     recent = {side: {p: r.get("pool") or r.get("recent", r["champs"]) for p, r in roster.items() if r["champs"]}
               for side, roster in rosters.items()}
     state, advice = model.advise(body.get("first", "blue"), actions, locked, roles, top=25, pools=recent, elo=elo,
-                                 presence=M.presence(meta), series_bans=series_bans)
+                                 presence=M.presence(meta), series_bans=series_bans,
+                                 faced={side: {p: r.get("faced") or {} for p, r in roster.items()} for side, roster in rosters.items()})
     assign = {side: model.assignments(state[side + "_picks"], roles[side])[0][1] for side in ("blue", "red")}
     players = {side: {c: {"player": rosters[side][p]["player"], "games": rosters[side][p]["champs"].get(c, 0),
                           "solo": solo_of(rosters[side][p]["player"], c)}
@@ -421,6 +451,10 @@ def draft(body):
         for r in advice["rows"]:
             r["flex"] = M.flex(pro_roles.get(r["key"], {}))   # hides which lane it goes to until late
         opp = M.other(state["next"]["side"])
+        for r in advice["rows"] if advice["action"] == "ban" else ():
+            if r["faced_pos"]:   # which of their players teams ban it against, and how often lately
+                pl = rosters[opp][r["faced_pos"]]
+                r["faced"] = {"player": pl["player"], "rate": pl["faced"][r["key"]]}
         if advice["action"] == "ban" and scouts.get(opp):
             # How often the opponent picked each ban candidate in the last year: ban what they actually play.
             ph = scouts[opp]["phase"]
@@ -476,7 +510,7 @@ def draft(body):
                       for side in rosters},
             "comp": {side: comp_view(teams_now[side], teams_now[M.other(side)], goal[side], side in goals and goals[side])
                      for side in ("blue", "red")},
-            "pools": {side: pool_view(roster, taken, set(locked)) for side, roster in rosters.items()}}
+            "pools": {side: pool_view(roster, taken, set(locked), saved["pro"].get("players")) for side, roster in rosters.items()}}
 
 
 SIM_RUNS = 200
@@ -746,20 +780,22 @@ def comp_view(mine, theirs, goal, chosen):
             "warnings": comp.warnings(mine, theirs)}
 
 
-def pool_view(roster, taken, locked):
-    """Per player: champions still open to them, and comfort picks Fearless has already taken away."""
+def pool_view(roster, taken, locked, record=None):
+    """Per player: champions still open to them (with pro wins from record), and comfort picks Fearless has already taken away."""
     out = []
     for pos in M.POSITIONS:
         r = roster.get(pos)
         if not r:
             continue
         ranked = sorted(r["champs"].items(), key=lambda kv: -kv[1])
+        teams = (record or {}).get(r.get("pro_name", r["player"]), {}).get("teams", {}).values()
+        wins = lambda c: sum(recs.get(c, (0, 0))[1] for recs in teams)
         recent = r.get("recent") or {}
         # What they play now first (the age-weighted pool the picks lean to, else the last POOL_DAYS), then the rest.
         lean = r.get("pool") or recent
         now_first = sorted(ranked, key=lambda kv: (-lean.get(kv[0], 0), -recent.get(kv[0], 0), -kv[1]))
         out.append({"pos": pos, "player": r["player"], "no_record": not r["champs"],   # e.g. from LPL: not in GRID
-                    "open": [{"key": c, "games": g, "recent": recent.get(c, 0)} for c, g in now_first if c not in taken][:6],
+                    "open": [{"key": c, "games": g, "wins": wins(c), "recent": recent.get(c, 0)} for c, g in now_first if c not in taken][:6],
                     "comfort_left": sum(1 for c, g in ranked if g >= M.COMFORT_MIN and c not in taken),
                     "comfort_gone": [{"key": c, "games": g} for c, g in ranked if g >= M.COMFORT_MIN and c in locked]})
     return out
@@ -985,6 +1021,12 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path.startswith("/img/") and url.path.endswith(".png"):
             png = ddragon.champion_image(State.get()[2]["version"], url.path[5:-4])
             self.send(200, png, "image/png") if png else self.send(404, {"error": "no image"})
+        elif url.path.startswith("/art/") and url.path.endswith(".jpg"):
+            jpg = ddragon.champion_image(State.get()[2]["version"], url.path[5:-4], art=True)
+            self.send(200, jpg, "image/jpeg") if jpg else self.send(404, {"error": "no image"})
+        elif url.path == "/logo":
+            png = team_logo(q.get("team", ""))
+            self.send(200, png, "image/png") if png else self.send(404, {"error": "no logo"})
         else:
             self.send(404, {"error": "not found"})
 

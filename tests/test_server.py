@@ -1,7 +1,11 @@
 import pathlib
+import tempfile
 import unittest
 
 from riot.server import elo_elsewhere, league_of
+
+needs_model = unittest.skipUnless((pathlib.Path(__file__).resolve().parents[1] / "cache" / "model.json").exists(),
+                                  "needs a built model (python -m riot.setup --no-serve)")
 
 
 class LeagueTest(unittest.TestCase):
@@ -18,6 +22,7 @@ class LeagueTest(unittest.TestCase):
         self.assertIsNone(elo_elsewhere(saved, {"teams": {"Old": {}}}, "LCS 2027"))               # LTA North = LCS
         self.assertIsNone(elo_elsewhere(saved, {}, "LCS 2027"))                                    # no record
 
+    @needs_model
     def test_head_to_head_follows_renames_and_team_ids(self):
         from unittest import mock
         from riot import server
@@ -32,6 +37,7 @@ class LeagueTest(unittest.TestCase):
             self.assertEqual(server.head_to_head(saved, "C9", "C9")["series"], 0)
             self.assertEqual(server.head_to_head(saved, "C9", "New team")["series"], 0)
 
+    @needs_model
     def test_last_meeting_lists_each_games_bans_and_picks(self):
         import csv, os, tempfile
         from unittest import mock
@@ -160,6 +166,24 @@ class LeagueTest(unittest.TestCase):
         self.assertIsNone(champion_image("16.24.1", "../x"))
         self.assertIsNone(champion_image("../..", "Ahri"))
 
+    def test_team_logo_comes_from_wikimedia_or_the_cache_only(self):
+        from unittest import mock
+        from riot import server
+        teams = {"A/../B": {"logo": "https://thumb.wikimedia.org/a.png"}, "Evil": {"logo": "https://example.com/a.png"}, "None": {}}
+        reply = mock.MagicMock()
+        reply.__enter__.return_value.read.side_effect = [b"<html>", b"\x89PNG1"]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(server, "LOGOS", pathlib.Path(tmp) / "logos"), \
+                mock.patch.object(server.State, "need_model", return_value=(None, {"pro": {"teams": teams}}, None)), \
+                mock.patch("urllib.request.urlopen", return_value=reply) as get:
+            for name in ("Evil", "None", "Unknown"):
+                self.assertIsNone(server.team_logo(name))
+            get.assert_not_called()
+            self.assertIsNone(server.team_logo("A/../B"))   # an error page is not kept as a logo
+            self.assertEqual(server.team_logo("A/../B"), b"\x89PNG1")
+            self.assertEqual(server.team_logo("A/../B"), b"\x89PNG1")   # second time from disk
+            self.assertEqual(get.call_count, 2)
+            self.assertEqual([f.name for f in (pathlib.Path(tmp) / "logos").iterdir()], ["A-B.png"])
+
     def test_draft_rejects_a_body_that_is_not_an_object(self):
         from riot.server import draft
         for body in ([], "x", {"teams": ["Cloud9 Kia"]}, {"roles": 3}):
@@ -255,14 +279,15 @@ class LeagueTest(unittest.TestCase):
         self.assertEqual(with_subs(roster, {"MIDDLE": ""}, record), roster)   # "" = back to the roster player
         record["Sub"]["recent"] = {"Zed": 1}   # a rebuilt model also keeps the last POOL_DAYS of picks
         self.assertEqual(with_subs(roster, {"MIDDLE": "Sub"}, record)["MIDDLE"]["recent"], {"Zed": 1})
+        record["Sub"]["faced"] = {"Zed": 0.4}   # bans aimed at a player follow them too
+        self.assertEqual(with_subs(roster, {"MIDDLE": "Sub"}, record)["MIDDLE"]["faced"], {"Zed": 0.4})
         record["Sub"]["pool"] = {"Zed": 0.5}   # and the age-weighted pool the picks lean to
         self.assertEqual(with_subs(roster, {"MIDDLE": "Sub"}, record)["MIDDLE"]["pool"], {"Zed": 0.5})
         for bad in ({"MID": "Sub"}, {"MIDDLE": "Nobody"}, ["Sub"], {"MIDDLE": ["Sub"]}, {"MIDDLE": None}):
             with self.assertRaises(ValueError):
                 with_subs(roster, bad, record)
 
-    @unittest.skipUnless((pathlib.Path(__file__).resolve().parents[1] / "cache" / "model.json").exists(),
-                         "needs a built model (python -m riot.model build)")
+    @needs_model
     def test_open_roles_aim_at_the_right_team(self):
         from riot.server import State, draft
         acts = ["Vi", "Cassiopeia", "Kalista", "Nocturne", "Orianna", "JarvanIV",
@@ -283,8 +308,7 @@ class LeagueTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 draft({"actions": acts, "series_bans": bad})
 
-    @unittest.skipUnless((pathlib.Path(__file__).resolve().parents[1] / "cache" / "model.json").exists(),
-                         "needs a built model (python -m riot.model build)")
+    @needs_model
     def test_simulation_finishes_every_draft_from_the_board(self):
         from riot.server import simulate
         start = ["Vi", "Cassiopeia", "Kalista", "Nocturne", "Orianna", "JarvanIV"]
@@ -325,6 +349,7 @@ class LeagueTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             preview({"actions": picks, "first": "green"})
 
+    @needs_model
     def test_predicted_picks_name_the_player_who_would_play_them(self):
         from riot.server import State, draft
         _, saved, _ = State.need_model()
@@ -383,6 +408,8 @@ class LeagueTest(unittest.TestCase):
         self.assertEqual([o["key"] for o in row["open"]], ["New", "Old"])
         self.assertEqual(row["open"][0]["recent"], 3)
         self.assertEqual([o["key"] for o in row["comfort_gone"]], ["Gone"])
+        won = pool_view(roster, set(), set(), {"M": {"teams": {"A": {"New": [2, 1]}, "B": {"New": [1, 1]}}}})[0]["open"][0]
+        self.assertEqual((won["key"], won["wins"]), ("New", 2))   # wins on every team they played for
         # with the age-weighted pool: a champion played lately ranks above one played more often months ago
         roster["MIDDLE"].update(champs={"Old": 20, "New": 3, "Lately": 2}, recent={"New": 3, "Lately": 2}, pool={"New": 0.4, "Lately": 1.5})
         self.assertEqual([o["key"] for o in pool_view(roster, set(), set())[0]["open"]], ["Lately", "New", "Old"])

@@ -2,7 +2,8 @@
   "note": "Current rosters, newer than the GRID data (checked 2026-12-20; most are reported signings, not all officially announced). pro_name = the player's name in GRID games.",
   "teams": [
     {
-      "team": "Cloud9 Kia",
+      "team": "Cloud9 Kia", "code": "C9", "color": "#1b9ddb",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Cloud9_logo.svg/250px-Cloud9_logo.svg.png",
       "season": "LCS 2027",
       "sources": [
         "https://www.invenglobal.com/articles/29341/yeon-joins-cloud9-with-corejj-and-frog-for-2027-lcs-season",
@@ -40,7 +41,7 @@
       ]
     },
     {
-      "team": "Team Liquid Alienware",
+      "team": "Team Liquid Alienware", "code": "TL", "color": "#13294b",
       "season": "LCS 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/team-liquid-completed-roster-for-lcs-2027/en",
@@ -75,7 +76,8 @@
       ]
     },
     {
-      "team": "FlyQuest",
+      "team": "FlyQuest", "code": "FLY", "color": "#0a6b3d",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Flyquest_logo_2021.svg/250px-Flyquest_logo_2021.svg.png",
       "season": "LCS 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/flyquest-s-completed-2027-lcs-roster/en"
@@ -111,7 +113,8 @@
       ]
     },
     {
-      "team": "Sentinels",
+      "team": "Sentinels", "code": "SEN", "color": "#ce0037",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Sentinels_logo.svg/250px-Sentinels_logo.svg.png",
       "season": "LCS 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/sentinels-completed-roster-for-lcs-2027/en"
@@ -145,7 +148,8 @@
       ]
     },
     {
-      "team": "Shopify Rebellion",
+      "team": "Shopify Rebellion", "code": "SR", "color": "#3f6b1f",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Shopify_Rebellion_logo.png",
       "season": "LCS 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/shopify-rebellion-s-completed-2027-lcs-roster/en"
@@ -179,7 +183,7 @@
       ]
     },
     {
-      "team": "LYON",
+      "team": "LYON", "code": "LYON", "color": "#8a6d1d",
       "season": "LCS 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/lyon-completed-roster-for-lcs-2027/en",
@@ -216,7 +220,8 @@
       ]
     },
     {
-      "team": "OpTic Gaming",
+      "team": "OpTic Gaming", "code": "OPT", "color": "#4f7a28",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/OpTic_Gaming_logo.png/250px-OpTic_Gaming_logo.png",
       "season": "LCS 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/optic-completed-roster-for-lcs-2027/en"
@@ -250,7 +255,8 @@
       ]
     },
     {
-      "team": "Disguised",
+      "team": "Disguised", "code": "DSG", "color": "#7a5a00",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Disguised_logo.svg/250px-Disguised_logo.svg.png",
       "season": "LCS 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/disguised-s-completed-2027-lcs-roster/en"
@@ -284,7 +290,8 @@
       ]
     },
     {
-      "team": "T1",
+      "team": "T1", "code": "T1", "color": "#c8102e",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/T1_esports_logo.svg/250px-T1_esports_logo.svg.png",
       "season": "LCK 2027",
       "sources": [
         "https://www.strafe.com/news/read/t1-officially-announces-zeus-return-for-2027-lck-season/",
@@ -320,7 +327,8 @@
       "grid_team": "T1"
     },
     {
-      "team": "Gen.G Esports",
+      "team": "Gen.G Esports", "code": "GEN", "color": "#806517",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Gen.G_Logo.svg/250px-Gen.G_Logo.svg.png",
       "season": "LCK 2027",
       "sources": [
         "https://www.invenglobal.com/articles/29049/geng-completes-roster-with-signings-of-siwoo-sharvel-and-cloud",
@@ -356,7 +364,8 @@
       "grid_team": "Gen.G Esports"
     },
     {
-      "team": "Hanwha Life Esports",
+      "team": "Hanwha Life Esports", "code": "HLE", "color": "#c65300",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Hanwha_Life_Esports_logo.svg/250px-Hanwha_Life_Esports_logo.svg.png",
       "season": "LCK 2027",
       "sources": [
         "https://www.strafe.com/news/read/hanwha-life-esports-signs-career-to-complete-2027-lck-roster/",
@@ -392,7 +401,8 @@
       "grid_team": "Hanwha Life Esports"
     },
     {
-      "team": "Dplus KIA",
+      "team": "Dplus KIA", "code": "DK", "color": "#0f7c6b",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/DPlus_KIA_Logo.svg/250px-DPlus_KIA_Logo.svg.png",
       "season": "LCK 2027",
       "sources": [
         "https://www.invenglobal.com/articles/28901/dplus-kia-builds-formidable-topside-with-signings-of-doran-and-kanavi",
@@ -428,7 +438,7 @@
       "grid_team": "Dplus KIA"
     },
     {
-      "team": "KT Rolster",
+      "team": "KT Rolster", "code": "KT", "color": "#b3001b",
       "season": "LCK 2027",
       "sources": [
         "https://www.invenglobal.com/articles/28834/kt-rolster-signs-jungler-raptor-jeon-eo-jin",
@@ -464,7 +474,7 @@
       "grid_team": "KT Rolster"
     },
     {
-      "team": "Nongshim RedForce",
+      "team": "Nongshim RedForce", "code": "NS", "color": "#c4161c",
       "season": "LCK 2027",
       "sources": [
         "https://www.invenglobal.com/articles/28838/nongshim-announces-signings-of-pyosik-and-andil-completing-starting-5-man-roster",
@@ -500,7 +510,7 @@
       "grid_team": "NONGSHIM RED FORCE"
     },
     {
-      "team": "DN SOOPers",
+      "team": "DN SOOPers", "code": "DNS", "color": "#1f4fb8",
       "season": "LCK 2027",
       "sources": [
         "https://www.strafe.com/news/read/cuzz-leaves-kt-rolster-and-rejoins-dn-soopers-for-the-2027-lck-season/",
@@ -537,7 +547,7 @@
       "note": "Renamed from DN FREECS"
     },
     {
-      "team": "HANJIN BRION",
+      "team": "HANJIN BRION", "code": "BRO", "color": "#1c5c3a",
       "season": "LCK 2027",
       "sources": [
         "https://egamersworld.com/lol/news/37857/hanjin-brion-re-signs-full-roster-for-lck-2027-sea-9-JZCIHdG",
@@ -576,7 +586,7 @@
       "note": "Renamed from OKSavingsBank BRION; sub SeTab (mid)"
     },
     {
-      "team": "BNK FEARX",
+      "team": "BNK FEARX", "code": "BFX", "color": "#8c6a00",
       "season": "LCK 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/bnk-fearx-completed-roster-for-lck-2027/en",
@@ -613,7 +623,8 @@
       "note": "Thanatos and Noah seen in aggregators and one Sheep report only"
     },
     {
-      "team": "Kiwoom DRX",
+      "team": "Kiwoom DRX", "code": "DRX", "color": "#3b3fc4",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/DRX_logo_2023.png/250px-DRX_logo_2023.png",
       "season": "LCK 2027",
       "sources": [
         "https://www.invenglobal.com/articles/29576/kiwoom-drx-announces-signing-of-five-players-including-viper-and-scout",
@@ -649,7 +660,7 @@
       "grid_team": "DRX"
     },
     {
-      "team": "Fnatic",
+      "team": "Fnatic", "code": "FNC", "color": "#c24a00",
       "season": "LEC 2027",
       "sources": [
         "https://www.sheepesports.com/us/articles/fnatic-completed-roster-for-lec-2027/en",
@@ -686,7 +697,7 @@
       "note": "Reported, not officially revealed"
     },
     {
-      "team": "G2 Esports",
+      "team": "G2 Esports", "code": "G2", "color": "#4a4a50",
       "season": "LEC 2027",
       "sources": [
         "https://www.invenglobal.com/articles/29282/g2-esports-unveils-2027-league-of-legends-roster",
@@ -722,7 +733,7 @@
       "grid_team": "G2 Esports"
     },
     {
-      "team": "GIANTX",
+      "team": "GIANTX", "code": "GX", "color": "#2f2f8f",
       "season": "LEC 2027",
       "sources": [
         "https://www.sheepesports.com/us/articles/giantx-completed-roster-for-lec-2027/en",
@@ -758,7 +769,8 @@
       "grid_team": "GIANTX"
     },
     {
-      "team": "Karmine Corp",
+      "team": "Karmine Corp", "code": "KC", "color": "#0a5a8a",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Karmine_Corp_logo.svg/250px-Karmine_Corp_logo.svg.png",
       "season": "LEC 2027",
       "sources": [
         "https://www.invenglobal.com/articles/28993/skewmond-leaves-g2-esports-and-joins-karmine-corp-for-2027",
@@ -794,7 +806,7 @@
       "grid_team": "Karmine Corp"
     },
     {
-      "team": "Movistar KOI",
+      "team": "Movistar KOI", "code": "MKOI", "color": "#5b3fa8",
       "season": "LEC 2027",
       "sources": [
         "https://www.invenglobal.com/articles/29340/brokenblade-and-carzzy-join-movistar-koi-for-2027",
@@ -830,7 +842,8 @@
       "grid_team": "Movistar KOI"
     },
     {
-      "team": "Natus Vincere",
+      "team": "Natus Vincere", "code": "NAVI", "color": "#7d6b00",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/NAVI-Logo.svg/250px-NAVI-Logo.svg.png",
       "season": "LEC 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/natus-vincere-completed-roster-for-lec-2027/en",
@@ -867,7 +880,7 @@
       "note": "Reported, not officially revealed"
     },
     {
-      "team": "Shifters",
+      "team": "Shifters", "code": "SHF", "color": "#7a2f8a",
       "season": "LEC 2027",
       "sources": [
         "https://theloadout.com/shifters-complete-2027-lec-roster-with-five-new-starters",
@@ -904,7 +917,8 @@
       "note": "Reported, not officially revealed"
     },
     {
-      "team": "SK Gaming",
+      "team": "SK Gaming", "code": "SK", "color": "#33476b",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/SK_Gaming_Logo_2022.svg/250px-SK_Gaming_Logo_2022.svg.png",
       "season": "LEC 2027",
       "sources": [
         "https://www.sheepesports.com/us/articles/sk-gaming-completed-roster-for-lec-2027/en",
@@ -940,7 +954,7 @@
       "grid_team": "SK Gaming"
     },
     {
-      "team": "Team Heretics",
+      "team": "Team Heretics", "code": "TH", "color": "#7a6430",
       "season": "LEC 2027",
       "sources": [
         "https://www.sheepesports.com/us/articles/team-heretics-completed-roster-for-lec-2027/en",
@@ -976,7 +990,7 @@
       "grid_team": "Team Heretics"
     },
     {
-      "team": "Team Vitality",
+      "team": "Team Vitality", "code": "VIT", "color": "#7d6a00",
       "season": "LEC 2027",
       "sources": [
         "https://www.sheepesports.com/us/articles/team-vitality-completed-roster-for-lec-2027/en",
@@ -1012,7 +1026,8 @@
       "grid_team": "Team Vitality"
     },
     {
-      "team": "LOUD",
+      "team": "LOUD", "code": "LOUD", "color": "#1c7a2e",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/LOUD_logo.svg/250px-LOUD_logo.svg.png",
       "season": "CBLOL 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/sources-ceo-set-to-join-loud-ahead-of-2027-cblol-season/en",
@@ -1049,7 +1064,8 @@
       "note": "Reported, not officially revealed"
     },
     {
-      "team": "paiN Gaming",
+      "team": "paiN Gaming", "code": "PNG", "color": "#a3122a",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/PaiN_Gaming_logo.svg/250px-PaiN_Gaming_logo.svg.png",
       "season": "CBLOL 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/pain-gaming-completed-roster-for-cblol-2027/en",
@@ -1086,7 +1102,8 @@
       "note": "Reported, not officially revealed"
     },
     {
-      "team": "Fluxo W7M",
+      "team": "Fluxo W7M", "code": "FX", "color": "#6a2fb0",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Escudofluxow7m.png/250px-Escudofluxow7m.png",
       "season": "CBLOL 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/fluxo-w7m-completed-roster-for-cblol-2027/en",
@@ -1123,7 +1140,7 @@
       "note": "Reported, not officially revealed"
     },
     {
-      "team": "FURIA",
+      "team": "FURIA", "code": "FUR", "color": "#3d3d42",
       "season": "CBLOL 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/sources-frosty-set-to-join-furia-for-cblol-2027/en",
@@ -1160,7 +1177,7 @@
       "note": "fNb for the Copa only (Feng later); frosty and fNb single report"
     },
     {
-      "team": "Vivo Keyd Stars",
+      "team": "Vivo Keyd Stars", "code": "VKS", "color": "#5a2a9a",
       "season": "CBLOL 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/vivo-keyd-stars-completed-roster-for-cblol-2027/en",
@@ -1196,7 +1213,7 @@
       "grid_team": "Vivo Keyd Stars"
     },
     {
-      "team": "LØS",
+      "team": "LØS", "code": "LØS", "color": "#9a2f5a",
       "season": "CBLOL 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/los-completed-roster-for-cblol-2027/en",
@@ -1232,7 +1249,8 @@
       "note": "Not in the GRID games: no team scouting"
     },
     {
-      "team": "KaBuM! Esports",
+      "team": "KaBuM! Esports", "code": "KBM", "color": "#a84a00",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Logotipo_da_KaBuM%21.svg/250px-Logotipo_da_KaBuM%21.svg.png",
       "season": "CBLOL 2027",
       "sources": [
         "https://www.sheepesports.com/en/articles/fontes-curty-tem-negociacoes-avancadas-com-kabum-idl-para-o-cblol-2027/en",

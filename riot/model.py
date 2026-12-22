@@ -281,7 +281,7 @@ class Model:
                    for wa, ra in a for wb, rb in b)
 
     def advise(self, first, actions, locked=(), roles=None, top=10, replies=12, pools=None, elo=0.0, presence=None,
-               series_bans=None):
+               series_bans=None, faced=None):
         """Recommendation for the next step of a tournament draft.
 
         Picks are ranked by the win probability left after the opponent's best reply pick,
@@ -289,6 +289,7 @@ class Model:
         Bans are ranked by how strong the champion would be in the opponent's hands now, weighted by how likely
         they are to pick it at all: presence = {champion: share of recent pro games it was picked or banned in}.
         series_bans = {side: [[that side's bans in one earlier game of the series], ...]} (bans are not Fearless-locked).
+        faced = {side: {pos: {champion: how often it was lately banned against that side's player}}}, from faced_rates().
         """
         state = draft_state(first, actions)
         i = len(actions)
@@ -321,12 +322,19 @@ class Model:
                 for j, c in enumerate(bans):
                     again[c] += 1
                     lean[c] += 1 if (j < BAN1_PER_TEAM) == (i < BAN2_START) else SERIES_BAN_OTHER
-            ranked = sorted(pool, key=lambda c: -(threat[c] + (BAN_META_W * math.log(pres.get(c, 0) + BAN_META_EPS)
+            # What teams ban against these very players, counted for the lane each of them plays.
+            target = collections.defaultdict(dict)
+            for p, rates in ((faced or {}).get(opp) or {}).items():
+                for c in rates.keys() & fits.keys():
+                    target[c][p] = rates[c] * self.role_share(c, [p])
+            ranked = sorted(pool, key=lambda c: -(threat[c] + BAN_FACED_W * sum(target[c].values() if c in target else ())
+                                                  + (BAN_META_W * math.log(pres.get(c, 0) + BAN_META_EPS)
                                                                  if pres else 0)
                                                   + BAN_ROLE_W * math.log(fits[c] + BAN_ROLE_EPS)
                                                   + BAN_SERIES_W * math.log(1 + lean[c])))
             rows = [{"key": c, "opp_win": threat[c], "presence": pres.get(c, 0) if pres else None,
-                     "open_role": fits[c], "again": again[c], **evidence(c)} for c in ranked]
+                     "open_role": fits[c], "again": again[c],
+                     "faced_pos": max(target[c], key=target[c].get) if c in target else None, **evidence(c)} for c in ranked]
             return state, {"action": "ban", "rows": rows[:top], "all": rows, "open_roles": open_ if filled else None}
 
         filled = set(self.assignments(picks[side], (roles or {}).get(side))[0][1]) if picks[side] else set()
@@ -480,6 +488,7 @@ def load_pro(solo, player_roles=None):
     stats = collections.defaultdict(lambda: [0, 0, 0, 0])
     played = collections.defaultdict(collections.Counter)   # player -> champion -> pro games so far
     dated = collections.defaultdict(list)                   # player -> [(day, champion)] of their pro picks
+    faced = collections.defaultdict(list)                   # player -> [(day, the other team's bans)] per game
     lane = collections.defaultdict(collections.Counter)     # player -> inferred role -> games
     record = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0]))  # (player, team) -> champ -> [g, w]
     last_team = {}
@@ -505,6 +514,7 @@ def load_pro(solo, player_roles=None):
     matches, unknown, teams = [], set(), {}
     for rows in sorted(games.values(), key=lambda g: g[0]["started_at"]):
         picks = {"blue": [], "red": []}
+        bans = {"blue": [], "red": []}
         player_of = {}
         winner = None
         for r in rows:
@@ -521,6 +531,7 @@ def load_pro(solo, player_roles=None):
                 if r["won"] == "1":
                     winner = 100 if r["side"] == "blue" else 200
             else:
+                bans[r["side"]].append(key)
                 s[2] += 1
             s[3] += int(r["seq"]) <= 12   # first ban and pick phase: what teams prioritise
         if len(picks["blue"]) == 5 and len(picks["red"]) == 5 and winner:
@@ -560,6 +571,7 @@ def load_pro(solo, player_roles=None):
         for c, (player, team, _) in player_of.items():
             played[player][c] += 1
             dated[player].append((rows[0]["started_at"][:10], c))
+            faced[player].append((rows[0]["started_at"][:10], bans["red" if c in picks["blue"] else "blue"]))
             rec = record[(player, team)][c]
             rec[0] += 1
             rec[1] += next(int(r["won"]) for r in rows if r["player"] == player)
@@ -582,7 +594,7 @@ def load_pro(solo, player_roles=None):
         if len(set(usual.values())) < len(usual):
             usual = t["roster"]
         t["roster"] = {pos: {"player": pl, "champs": dict(played[pl]), "recent": recent(pl), "pool": pool(pl),
-                             **pred_pools(pl)} for pl, pos in usual.items()}
+                             "faced": faced_rates(faced[pl]), **pred_pools(pl)} for pl, pos in usual.items()}
     in_order = sorted(games.values(), key=lambda g: g[0]["started_at"])
     macro = load_macro()
     tendencies = scout(in_order, lambda n: by_name.get(norm(n)), macro)
@@ -604,6 +616,7 @@ def load_pro(solo, player_roles=None):
         players[player]["recent"] = recent(player)
         players[player]["pool"] = pool(player)
         players[player].update(pred_pools(player))
+        players[player]["faced"] = faced_rates(faced[player])
         players[player]["duels"] = duels.get(player, {})
         # Saved for the next season, which is a new split for everyone.
         players[player]["elo"] = round(ELO_START + (rating[player] - ELO_START) * ELO_CARRY, 1)
@@ -689,6 +702,11 @@ BAN_ROLE_W, BAN_ROLE_EPS = 0.08, 0.02
 # Held-out pro bans in our top 5: val 54.4% → 57.3%, test 48.0% → 52.1% (0.04, all phases alike), 2026-12-20; counting
 # other-phase bans at SERIES_BAN_OTHER: val 58.6%, test 54.5% (weight 0.06; 0.08 the same).
 BAN_SERIES_W = 0.06
+# And at what the opponent's own players keep getting banned (+ BAN_FACED_W * faced_rates() * share of the champion's games
+# in that player's lane, summed over the five): without it every opponent in a league got the same list. Held-out pro bans
+# in our top 5: val 61.3% → 63.3%, test 55.2% → 56.5% (103 gained, 61 lost of 2,530; half-lives 30-180 days alike, weight
+# 0.4 worse), 2026-12-22. It follows players to new teams. Their pick pools or win rates on top added nothing beyond noise.
+BAN_FACED_W, FACED_HALF, FACED_PRIOR = 0.1, 60, 3
 BAN2_START = 12   # index of the first phase-2 ban in ORDER
 # Our picks get the same nudge toward roles we still have to fill: the win model lets a champion play off-role
 # almost at full strength, so our top pick fit our open roles only 49% (real pro picks 80%). Held-out pro picks in
@@ -724,6 +742,16 @@ def pool_weights(dated, half=POOL_HALF, days=POOL_DAYS):
         if days is None or age < days:
             w[c] += 0.5 ** (age / half)
     return {c: round(v, 3) for c, v in w.items()}
+
+
+def faced_rates(dated):
+    """{champion: share of a player's games it was banned against them in}, from [(date, the other team's bans)]:
+    games count 0.5 ** (age / FACED_HALF) from the last one, and FACED_PRIOR empty games keep a short record low."""
+    games = pool_weights([(d, "") for d, _ in dated], FACED_HALF, None).get("", 0)
+    bans = pool_weights([(d, c) for d, bs in dated for c in [*bs, ""]], FACED_HALF, None)
+    return {c: round(v / (games + FACED_PRIOR), 3) for c, v in bans.items() if c}
+
+
 # The opponent's assumed reply also leans to roles it still needs, so the counter shown is one they could play.
 # Held-out pro picks in our top 5: val 16.2% → 17.0%, test 14.3% → 14.4% (neutral; 2,277 steps, 2026-12-20).
 # Re-checked with pro lane counts and PICK_ROLE_W 0.08: 0 → 20.5%, 0.08 → 20.1% val (noise); kept for the shown counter.
