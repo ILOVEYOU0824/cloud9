@@ -144,7 +144,8 @@ No Riot API key and no account needed. With Python 3.11+:
 2. `pip install -r requirements.txt`
 3. `python -m riot.setup` (in PyCharm: the run configuration "Setup and run (judges)"). It runs the six build
    steps in two to three minutes, names the step if one fails, then starts the dashboard.
-4. Open http://127.0.0.1:8765. Choose Cloud9 Kia and an opponent, a Bo5, and draft.
+4. Open http://127.0.0.1:8765. Choose Cloud9 Kia and an opponent, a Bo5, and draft. To check the win chances yourself, open "Check on real
+   games" and press Play.
 
 Solo queue statistics ship as an aggregate summary (`riot/solo_snapshot.json.gz`), so the build does not need
 the Riot API. The GRID data is not hosted anywhere by this project, as its license requires.
