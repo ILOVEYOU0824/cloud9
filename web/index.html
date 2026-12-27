@@ -92,8 +92,8 @@
   .winbar { position: relative; height: 4px; border-radius: 2px; overflow: hidden; background: var(--red); margin: 12px 0 8px; }
   .winbar i { position: absolute; inset: 0; background: var(--blue); transform-origin: left; transition: transform .4s var(--ease); }
   /* One screen like the in-game champion select: both columns and the champion tiles share the height that is left. */
-  .board { display: grid; grid-template-columns: 296px minmax(0, 1fr) 296px; gap: 16px; height: max(560px, calc(100vh - 296px)); }
-  .done .board, .board:has(.fold[open]) { height: auto; min-height: 480px; }
+  .board { display: grid; grid-template-columns: 296px minmax(0, 1fr) 296px; gap: 16px; min-height: max(560px, calc(100vh - 296px)); }
+  .done .board, .board:has(.fold[open]) { min-height: 480px; }
   .board:has(.fold[open]) .tiles { flex: none; height: 304px; }
   .team { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
   .slot { position: relative; flex: 1; min-height: 80px; max-height: 136px; display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px; border-radius: 10px;
@@ -115,7 +115,7 @@
   .slot .mains button:disabled { opacity: 1; }
   .slot .mains img { width: 36px; height: 36px; border-radius: 8px; display: block; }
   .cs-center { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-  .tiles { flex: 1; min-height: 200px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; align-content: start; }
+  .tiles { flex: 1 1 200px; min-height: 200px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; align-content: start; }
   .tiles .tile { padding: 4px; gap: 2px; min-height: 80px; overflow: hidden; white-space: nowrap; }
   .tiles .tile:has(.num) { min-height: 96px; } .tiles .tile img { width: 52px; height: 52px; }
   .tiles .tile .num { font-size: 11px; color: var(--muted); } .tiles .tile .num.good { color: var(--good); } .tiles .tile .num.bad { color: var(--bad); }
@@ -407,13 +407,13 @@
   .src-head { color: var(--text); font-size: 14px; font-weight: 600; }
   .bad { color: var(--bad); } .good { color: var(--good); }
   footer { color: var(--muted); font-size: 12px; padding: 0 24px 32px; line-height: 1.6; max-width: 1080px; }
-  @media (max-width: 1240px) { .board { grid-template-columns: 232px minmax(0, 1fr) 232px; height: max(640px, calc(100vh - 296px)); } .slot .mains button:nth-child(n+3) { display: none; }
+  @media (max-width: 1240px) { .board { grid-template-columns: 232px minmax(0, 1fr) 232px; min-height: max(640px, calc(100vh - 296px)); } .slot .mains button:nth-child(n+3) { display: none; }
     .rec { grid-template-columns: 40px minmax(0, 1fr); padding: 8px; gap: 4px 8px; } .rec > img { width: 40px; height: 40px; } .rec-pct { font-size: 18px; } .pick-input { flex-wrap: wrap; }
     .cs-team, .cs-team.red { flex-wrap: wrap; gap: 8px 16px; } .cs-team .bans, .cs-team.red .bans { margin: 0; flex-basis: 100%; } .cs-team.red .bans { justify-content: flex-end; } }
   @media (max-width: 1100px) { .brief, .pf-sum, .pf-main { grid-template-columns: 1fr; } #pf-games { max-height: 280px; } }
   @media (max-width: 1100px) { .champ-layout, .gp-grid, .glance { grid-template-columns: 1fr; } .detail { border: none; padding: 0; } }
   /* Tablet: the recommendation first, the two teams side by side under it. */
-  @media (max-width: 900px) { .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: auto; }
+  @media (max-width: 900px) { .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
     .board > :nth-child(2) { order: -1; grid-column: 1 / -1; } .tiles { max-height: 336px; } }
   @media (max-width: 600px) { .cs-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; } .cs-mid { order: -1; grid-column: 1 / -1; }
     .bans .slot-img { width: 28px; height: 28px; } .team-btn { font-size: 15px; } .team-btn .logo { width: 40px; height: 40px; font-size: 13px; }

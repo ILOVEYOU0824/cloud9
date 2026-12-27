@@ -40,7 +40,7 @@ moved, ending on the real result. The games it got wrong are in the list too.
 - **Ban recommendations** from the opponent's win chance with the champion, how often it is played in
   recent pro games, whether it fits a role the opponent still has to fill (named in the hint), and our own bans in
   earlier games of the series (Fearless does not lock bans, and pros repeat about 2 of 5).
-- **Opponent prediction**: the five champions the opponent is most likely to pick or ban next, from their last
+- **Opponent prediction**: the champions the opponent is most likely to pick or ban next, from their last
   six months (newer games count more), the current meta, the players involved (its own for a pick, ours for a ban) and, for bans, its bans earlier in the series, weighted by the roles still open (in the top five about 48% of the time on
   held-out games, 45% for picks after a team's first), each with the win chance if they
   pick it, so the coach sees how the likely next picks would move the odds.
