@@ -77,6 +77,8 @@ moved, ending on the real result. The games it got wrong are in the list too.
   case found is fixed and covered by a test.
 - **Game review**: any finished game of the series, one ban or pick at a time: our top three at that moment, where the real
   choice ranked, the win chance before and after, and the three choices that moved it most
+- **Draft plans**: save several drafts for a matchup, compare two or three side by side (win chance by game time, weak
+  points, hardest lane, main champions used up), and see at once which plans Fearless has already blocked
 - **Match prep sheet**: one A4 page for the team meeting: ban targets, first pick candidates with the bans assumed for
   them, the five opponents with their main champions and lane records, what to watch for, and room for notes
 - **Scrim results**: paste the team's practice games from Excel or Google Sheets, or open a CSV file. Rows that are not
@@ -141,7 +143,7 @@ moved, ending on the real result. The games it got wrong are in the list too.
   whole project. It exposed broken run configurations, a data path problem and files left open; all are fixed.
 - **Junie** (JetBrains coding agent): reviewed the code three times (33 findings, 28 fixed) and wrote the keyboard and
   screen reader support. It found two leaks in our own accuracy check, and it built the step-by-step game review,
-  the scrim import and the match prep sheet from written tasks (`.junie/tasks`). Its rules are in `.junie/AGENTS.md`.
+  the scrim import, the match prep sheet and the draft plans from written tasks (`.junie/tasks`). Its rules are in `.junie/AGENTS.md`.
 - **Qodana** (JetBrains code analysis): runs on every push together with the tests on Linux and Windows
   (`.github/workflows/checks.yml`; macOS is tested once a week). `qodana.yaml` gives the reason for each rule we turned off; any other report fails
   the check.

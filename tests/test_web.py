@@ -7,6 +7,19 @@ import unittest
 
 PAGE = pathlib.Path(__file__).resolve().parents[1] / "web" / "index.html"
 
+PLAN_FIXTURE = r"""
+const meta = {positions:['TOP','MID'], teams:[{name:'T1'},{name:'C9'},{name:'TL'}],
+  pro_players:{TOP:['TopSub'], MID:['MidSub']}};
+const keys = Object.fromEntries(['Ban1','Ban2','Ban3','Ban4','Ban5','Ban6','Pick1',
+  'Pick2','Lock1','Lock2','Hist1','Hist2'].map(k => [k, {}]));
+const draft = () => ({first:'blue', actions:[], locked:[], teams:{blue:'T1',red:'C9'},
+  roles:{blue:{},red:{}}, goals:{blue:'',red:''}, subs:{blue:{},red:{}}});
+const bans = () => ({blue:[],red:[]});
+const storage = (initial=null) => ({raw:initial, getItem(k) { if (k !== 'fdp-plans') throw Error(k); return this.raw; },
+  setItem(k,v) { if (k !== 'fdp-plans') throw Error(k); this.raw=v; }});
+const code = f => { try { f(); return null; } catch (e) { return e.code; } };
+"""
+
 
 class WebTest(unittest.TestCase):
     def test_accessible_draft_markup(self):
@@ -363,6 +376,343 @@ console.log(JSON.stringify([steps,prevented]));
         page = PAGE.read_text(encoding="utf-8")
         body = page.split("function summary(d) {")[1].split("\n}\n")[0]
         self.assertIn("d.plan.blue.lanes)", body.split("d.plan.blue.lanes\n")[0])
+
+    def run_plan_js(self, body):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const start = '// plan helpers', end = '// end plan helpers';
+if (!h.includes(start) || !h.includes(end) || h.indexOf(end) < h.indexOf(start)) throw Error('missing plan helper markers');
+const code = h.split(start)[1].split(end)[0];
+const run = new Function(code + '\nreturn async function() {\n' + process.argv[2] + '\n};')();
+const timer = setTimeout(() => { console.error('plan test timed out'); process.exitCode = 1; }, 5000);
+run().then(result => console.log(JSON.stringify(result))).catch(e => { console.error(e); process.exitCode = 1; }).finally(() => clearTimeout(timer));
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE), body], capture_output=True, text=True, encoding="utf-8", timeout=20)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_best_requires_finished_results_and_one_point_lead(self):
+        got = self.run_plan_js(r"""
+const ok = {status:'ok'}, err = {status:'error'};
+const a={finished:true,win:.61}, b={finished:true,win:.60}, unfinished={finished:false,win:.9};
+return [planBestFinished([a,b,unfinished],[ok,ok,ok],3),
+  planBestFinished([a,{finished:true,win:.605},unfinished],[ok,ok,ok],3),
+  planBestFinished([a,b,unfinished],[ok,ok,err],3),
+  planBestFinished([a,b,unfinished],[ok,ok,ok],2),
+  planBestFinished([a,unfinished],[ok,ok],3)];
+""")
+        self.assertEqual(got, [0.61, None, None, None, None])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_cleans_unknown_keys_and_obsolete_goals(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const d=draft(); d.actions=['Ban1','constructor']; d.goals.blue='obsolete';
+meta.goals=[{key:'valid'}];
+const clean=cleanPlanDraft(planSnapshot('Old',d,bans()).draft,meta,keys);
+const historical=bans(); historical.blue=[['constructor']]; d.actions=['Ban1'];
+return {actions:clean.actions,goal:clean.goals.blue,
+  request:code(()=>planRequest(planSnapshot('Old',{...d,actions:['Ban1','constructor']},bans()),meta,keys)),
+  historical:code(()=>planRequest(planSnapshot('Old',d,historical),meta,keys))};
+""")
+        self.assertEqual(got, {"actions": ["Ban1"], "goal": "", "request": "invalid-plan", "historical": "unknown-series-ban"})
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_replacement_is_atomic_and_does_not_replace_broken_entry(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const s=storage(), d=draft(); planSave(s,'Plan A',d,bans());
+d.actions=['Ban2']; planSave(s,'plan a',d,bans(),true);
+const after=planRead(s);
+const broken={name:'broken',draft:{teams:d.teams}};
+s.setItem(PLAN_KEY,JSON.stringify([broken]));
+const rejected=code(()=>planSave(s,'broken',d,bans(),true));
+return {after,rejected,retained:planRead(s)};
+""")
+        self.assertEqual(len(got["after"]), 1)
+        self.assertEqual(got["after"][0]["draft"]["actions"], ["Ban2"])
+        self.assertEqual(got["rejected"], "invalid-plan")
+        self.assertEqual(got["retained"][0]["name"], "broken")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_comparison_view_renders_with_real_helpers(self):
+        check = r"""
+const h=require('fs').readFileSync(process.argv[1],'utf8');
+const helpers=h.split('// plan helpers')[1].split('// end plan helpers')[0];
+const moves='function planMoves(p) {'+h.split('function planMoves(p) {')[1].split('\nconst planKnown')[0];
+const render='function renderPlanComparison() {'+h.split('function renderPlanComparison() {')[1].split('\n$("save-plan")')[0];
+const setup=`
+const META={order:[['F','pick'],['S','pick']],positions:['TOP'],comfort_min:3,pro:{games:5},matches:10};
+const draft={locked:[]}, byKey={A:{},B:{}};
+const p={name:'Plan A',draft:{teams:{blue:'T1',red:'Cloud9'},first:'blue',actions:['A','B']}};
+const response={state:{blue_bans:[],red_bans:[],blue_picks:['A'],red_picks:['B']},blue_win:.6,
+  roles:{blue:{A:'TOP'},red:{B:'TOP'}},plan:{blue:{},red:{}},comp:{blue:{},red:{}},players:{}};
+const comparison={plans:[p,p],team:'Cloud9',results:[{status:'ok',value:response},{status:'ok',value:response}]};
+const document={activeElement:null}; let output;
+const dialog={contains:()=>false}; const body={querySelector:()=>null};
+const $=(id)=>id==='plan-compare'?dialog:body;
+const el=(tag,attrs,...kids)=>({tag,attrs,kids}); const fill=(node,...kids)=>{output=kids};
+const t=(ko,en)=>en, sideKo=(s)=>s, posKo=(p)=>p, ko=(k)=>k, champIcon=(k)=>k, pct=(x)=>String(x);
+const planKnown=(k)=>Object.prototype.hasOwnProperty.call(byKey,k);
+const nG=(n,w)=>n+' '+w, planLockText=(p,c)=>c.join();
+`;
+const result=new Function(helpers+setup+moves+render+`;renderPlanComparison();
+  const normal=JSON.stringify(output);
+  comparison.plans.push(p); comparison.results.push({status:'error'}); renderPlanComparison();
+  return JSON.stringify({normal,failed:JSON.stringify(output)});`)();
+console.log(result);
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8", timeout=20)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        self.assertIn("Our picks", got["normal"])
+        self.assertIn("Cloud9", got["normal"])
+        self.assertIn('"0.4"', got["normal"])   # Cloud9 is on red: 1 - 0.6
+        self.assertNotIn("Already locked", got["normal"])
+        self.assertIn("Retry", got["failed"])
+        self.assertGreaterEqual(got["failed"].count("0.4"), 2)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_names_are_per_matchup_and_skip_localized_letters(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const s = storage(), d = draft();
+planSave(s,' Plan A ',d,bans());
+const swapped = draft(); swapped.teams = {blue:'C9',red:'T1'};
+const duplicate = code(() => planSave(s,' pLaN a ',swapped,bans()));
+const other = draft(); other.teams = {blue:'T1',red:'TL'};
+planSave(s,'PLAN A',other,bans());
+planSave(s,'B\uc548',swapped,bans());
+const next = [planNextName(planRead(s),d.teams,'en'),planNextName(planRead(s),swapped.teams,'ko')];
+const renameCollision = code(() => planRename(s,2,'plan a'));
+const renamed = planRename(s,2,'  Alternative  ').name;
+const afterRename = planNextName(planRead(s),d.teams,'en');
+const alphabet = Array.from({length:26},(_,i) => ({name:'Plan '+String.fromCharCode(65+i),draft:{teams:d.teams}}));
+return {duplicate,next,renameCollision,renamed,afterRename,afterZ:planNextName(alphabet,swapped.teams,'en'),
+  same:[planSameTeams(d.teams,swapped.teams),planSameTeams(d.teams,other.teams),
+    planSameTeams({blue:'T1',red:'T1'},d.teams)],names:planRead(s).map(p=>p.name)};
+""")
+        self.assertEqual(got, {"duplicate": "name-collision", "next": ["Plan C", "C\uc548"],
+            "renameCollision": "name-collision", "renamed": "Alternative", "afterRename": "Plan B",
+            "afterZ": "Plan AA", "same": [True, False, False], "names": ["Plan A", "PLAN A", "Alternative"]})
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_game_two_snapshot_and_unfinished_request_keep_saved_locks(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const s=storage(), d=draft(), history={blue:[['Hist1'],[]],red:[['Hist2']]};
+d.first='red'; d.actions=['Ban1','Ban2','Ban3']; d.locked=['Lock1','Lock2'];
+d.roles.blue={Ban1:'TOP'}; d.subs.red={MID:'MidSub'}; d.score=12345;
+const p=planSave(s,'Game two',d,history);
+d.actions.push('Pick1'); d.locked.push('Pick2'); d.roles.blue.Ban1='MID';
+history.blue[0].push('Ban4');
+const request=planRequest(p,meta,keys);
+request.actions.push('Ban5'); request.locked.push('Ban6'); request.series_bans.blue[0].push('Ban4');
+const current=draft(); current.locked=['Pick2']; current.begun=true;
+const opened=planOpen(p,current,meta,keys);
+return {valid:planValid(p),saved:planRead(s)[0],snapshot:p,requestAgain:planRequest(p,meta,keys),opened,current};
+""")
+        expected_draft = {"first": "red", "actions": ["Ban1", "Ban2", "Ban3"], "locked": ["Lock1", "Lock2"],
+            "teams": {"blue": "T1", "red": "C9"}, "roles": {"blue": {"Ban1": "TOP"}, "red": {}},
+            "goals": {"blue": "", "red": ""}, "subs": {"blue": {}, "red": {"MID": "MidSub"}}}
+        expected_bans = {"blue": [["Hist1"], []], "red": [["Hist2"]]}
+        self.assertTrue(got["valid"])
+        self.assertEqual(got["snapshot"], {"name": "Game two", "draft": expected_draft, "series_bans": expected_bans})
+        self.assertEqual(got["saved"], got["snapshot"])
+        self.assertEqual(got["requestAgain"], {**expected_draft, "series_bans": expected_bans})
+        self.assertEqual(got["opened"]["conflicts"], [])
+        self.assertEqual(got["opened"]["draft"]["locked"], ["Pick2"])
+        self.assertEqual(got["opened"]["draft"]["actions"], expected_draft["actions"])
+        self.assertEqual(got["current"]["locked"], ["Pick2"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_open_checks_bans_and_picks_against_current_locks(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const old=draft(); old.actions=['Ban1','Ban2','Ban3','Ban4','Ban5','Ban6','Pick1'];
+const p=planSnapshot('Old game',old,bans()), current=draft();
+current.teams={blue:'C9',red:'T1'}; current.locked=['Ban1','Pick1','Lock1']; current.begun=true;
+const series={wins:{T1:1,C9:0},history:[{winner:'T1'}],game:2};
+const before=JSON.stringify({current,series,p});
+const conflicts=planOpen(p,current,meta,keys);
+const pure=JSON.stringify({current,series,p})===before;
+current.locked=['Lock1'];
+const opened=planOpen(p,current,meta,keys);
+opened.draft.locked.push('Lock2'); opened.draft.actions.push('Pick2');
+const mismatch=draft(); mismatch.teams.red='TL';
+return {conflicts,pure,opened,current,series,wrong:code(()=>planOpen(p,mismatch,meta,keys)),
+  dedup:planLockedConflicts(['Pick1','Ban1','Pick1'],['Ban1','Pick1'])};
+""")
+        self.assertEqual(got["conflicts"], {"draft": None, "conflicts": ["Ban1", "Pick1"]})
+        self.assertTrue(got["pure"])
+        self.assertEqual(got["dedup"], ["Pick1", "Ban1"])
+        self.assertEqual(got["wrong"], "matchup-mismatch")
+        self.assertEqual(got["current"]["locked"], ["Lock1"])
+        self.assertEqual(got["current"]["teams"], {"blue": "C9", "red": "T1"})
+        self.assertEqual(got["opened"]["draft"]["locked"], ["Lock1", "Lock2"])
+        self.assertEqual(got["opened"]["draft"]["teams"], {"blue": "T1", "red": "C9"})
+        self.assertTrue(got["opened"]["draft"]["begun"])
+        self.assertEqual(got["series"], {"wins": {"T1": 1, "C9": 0}, "history": [{"winner": "T1"}], "game": 2})
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_storage_corruption_and_malformed_entries_are_not_discarded(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const s=storage('{'), d=draft();
+const badJson=[code(()=>planRead(s)),code(()=>planSave(s,'New',d,bans())),s.raw];
+s.raw='{}'; const badFormat=[code(()=>planRead(s)),code(()=>planSave(s,'New',d,bans())),s.raw];
+const malformed=[null,{name:'broken',draft:{teams:d.teams}},17]; s.raw=JSON.stringify(malformed);
+const invalid=[code(()=>planRemove(s,0)),code(()=>planRename(s,1,'X')),
+  code(()=>planSave(s,'Invalid',{...d,locked:['Ban1'],actions:['Ban1']},bans()))];
+planSave(s,'New',d,bans()); planRename(s,3,'Renamed'); const renamed=planRead(s);
+planRemove(s,3); return {badJson,badFormat,invalid,renamed,after:planRead(s),malformed};
+""")
+        self.assertEqual(got["badJson"], ["invalid-json", "invalid-json", "{"])
+        self.assertEqual(got["badFormat"], ["invalid-format", "invalid-format", "{}"])
+        self.assertEqual(got["invalid"], ["invalid-plan"] * 3)
+        self.assertEqual(got["renamed"][:3], got["malformed"])
+        self.assertEqual(got["renamed"][3]["name"], "Renamed")
+        self.assertEqual(got["after"], got["malformed"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_replacement_requires_explicit_consent_and_preserves_other_entries(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const d=draft(), malformed={name:'Broken',draft:{teams:d.teams}}, s=storage(JSON.stringify([malformed]));
+planSave(s,'Original',d,bans());
+const swapped=draft(); swapped.teams={blue:'C9',red:'T1'}; swapped.actions=['Pick1'];
+const duplicate=code(()=>planSave(s,'ORIGINAL',swapped,bans()));
+const afterDuplicate=planRead(s);
+planSave(s,'ORIGINAL',swapped,bans(),true);
+const afterReplace=planRead(s);
+const corrupt=code(()=>planSave(s,'Broken',d,bans(),true));
+return {duplicate,afterDuplicate,afterReplace,corrupt,afterCorrupt:planRead(s),malformed};
+""")
+        self.assertEqual(got["duplicate"], "name-collision")
+        self.assertEqual(got["afterDuplicate"][1]["draft"]["actions"], [])
+        self.assertEqual(got["afterReplace"][0], got["malformed"])
+        self.assertEqual(got["afterReplace"][1]["name"], "ORIGINAL")
+        self.assertEqual(got["afterReplace"][1]["draft"]["actions"], ["Pick1"])
+        self.assertEqual(got["corrupt"], "invalid-plan")
+        self.assertEqual(got["afterCorrupt"], got["afterReplace"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_storage_full_and_blocked_writes_report_errors(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const s=storage(), d=draft(); planSave(s,'Original',d,bans()); const before=s.raw;
+const fail=name => {s.setItem=()=>{throw Object.assign(new Error('blocked'),{name});};
+  return [code(()=>planSave(s,'Another',d,bans())),code(()=>planRename(s,0,'Renamed')),
+    code(()=>planRemove(s,0)),s.raw===before];};
+const quota=fail('QuotaExceededError'), firefoxQuota=fail('NS_ERROR_DOM_QUOTA_REACHED'), blocked=fail('SecurityError');
+const read=code(()=>planRead({getItem(){throw Error('blocked');}}));
+return {quota,firefoxQuota,blocked,read};
+""")
+        self.assertEqual(got["quota"], ["quota", "quota", "quota", True])
+        self.assertEqual(got["firefoxQuota"], got["quota"])
+        self.assertEqual(got["blocked"], ["storage-write", "storage-write", "storage-write", True])
+        self.assertEqual(got["read"], "storage-read")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_request_cleans_unknown_choices_and_preserves_history_phases(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const d=draft(); d.teams.red='Removed team';
+d.actions=['Ban1','Unknown','Pick1','Pick2']; d.locked=['Lock1','Gone'];
+d.roles={blue:{Ban1:'TOP',Pick1:'TOP',Pick2:'JUNGLE',Unknown:'MID'},red:{Pick1:'MID',Ban2:'TOP'}};
+d.subs={blue:{TOP:'TopSub',MID:'Unknown',JUNGLE:'TopSub'},red:{MID:'MidSub'}};
+const p=planSnapshot('Clean',d,{blue:[['Hist1'],[]],red:[['Hist2']]});
+const before=JSON.stringify(p);
+const clean=cleanDraft({},JSON.parse(JSON.stringify(p.draft)),meta,keys);
+const badTeam=JSON.parse(JSON.stringify(p)); badTeam.draft.actions=['Ban1','Pick1','Pick2'];
+const badChampion=JSON.parse(JSON.stringify(p)); badChampion.draft.teams.red='C9';
+const valid=JSON.parse(JSON.stringify(badTeam)); valid.draft.teams.red='C9';
+const request=planRequest(valid,meta,keys);
+const badHistory=JSON.parse(JSON.stringify(valid)); badHistory.series_bans.blue[0]=['RemovedChampion'];
+return {request,clean,unchanged:before===JSON.stringify(p),error:code(()=>planRequest(badHistory,meta,keys)),
+  rejected:[code(()=>planRequest(badTeam,meta,keys)),code(()=>planRequest(badChampion,meta,keys)),
+    code(()=>planOpen(badTeam,badTeam.draft,meta,keys)),code(()=>planOpen(badChampion,badChampion.draft,meta,keys))]};
+""")
+        expected = {"first": "blue", "actions": ["Ban1", "Pick1", "Pick2"], "locked": ["Lock1"],
+            "teams": {"blue": "T1", "red": ""}, "roles": {"blue": {"Ban1": "TOP"}, "red": {"Pick1": "MID"}},
+            "goals": {"blue": "", "red": ""}, "subs": {"blue": {"TOP": "TopSub"}, "red": {}}}
+        self.assertEqual(got["clean"], expected)
+        self.assertEqual(got["request"], {**expected, "teams": {"blue": "T1", "red": "C9"},
+            "subs": {"blue": {"TOP": "TopSub"}, "red": {"MID": "MidSub"}},
+            "series_bans": {"blue": [["Hist1"], []], "red": [["Hist2"]]}})
+        self.assertTrue(got["unchanged"])
+        self.assertEqual(got["error"], "unknown-series-ban")
+        self.assertEqual(got["rejected"], ["invalid-plan"] * 4)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_comparisons_are_independent_retryable_and_late_safe(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const p=planSnapshot('Partial',draft(),bans()), calls=[];
+const compare=planComparer((path,body)=>new Promise((resolve,reject)=>calls.push({path,body,resolve,reject})));
+const a=compare.run('a',p,meta,keys), b=compare.run('b',p,meta,keys), c=compare.run('c',p,meta,keys);
+calls[1].reject(Error('offline')); calls[2].resolve('third'); calls[0].resolve('first');
+const results=await Promise.all([a,b,c]);
+const retry=compare.run('b',p,meta,keys); calls[3].resolve('retried'); const retried=await retry;
+const stale=compare.run('a',p,meta,keys), newest=compare.run('a',p,meta,keys);
+calls[5].resolve('newest'); calls[4].resolve('old');
+const latest=await newest, late=await stale;
+const dropped=compare.run('c',p,meta,keys); compare.invalidate('c'); calls[6].reject(Error('late failure'));
+const droppedResult=await dropped;
+const all=compare.run('b',p,meta,keys); compare.invalidateAll(); calls[7].resolve('late');
+return {results:results.map(r=>({status:r.status,value:r.value,error:r.error?.message})),retried,latest,late,
+  droppedResult,all:await all,paths:calls.map(x=>x.path),bodies:calls.map(x=>x.body)};
+""")
+        self.assertEqual(got["results"], [{"status": "ok", "value": "first"},
+            {"status": "error", "error": "offline"}, {"status": "ok", "value": "third"}])
+        self.assertEqual(got["retried"], {"status": "ok", "value": "retried"})
+        self.assertEqual(got["latest"], {"status": "ok", "value": "newest"})
+        self.assertEqual([got["late"], got["droppedResult"], got["all"]], [{"status": "stale"}] * 3)
+        self.assertEqual(got["paths"], ["/api/draft"] * 8)
+        self.assertTrue(all(b["actions"] == [] and b["locked"] == [] and b["series_bans"] == {"blue": [], "red": []}
+            for b in got["bodies"]))
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_comparison_builds_unfinished_draft_with_missing_details(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const d=draft(); d.first='red'; d.actions=['Ban1','Ban2'];
+const p=planSnapshot('Partial',d,bans());
+const response={state:{blue_bans:['Ban1'],red_bans:['Ban2'],blue_picks:[],red_picks:[]},
+  blue_win:0.25,plan:{matchups:[]}};
+return buildPlanComparison(p,response,'C9',[1,2,3,4],3);
+""")
+        self.assertEqual(got, {"us": "red", "them": "blue", "finished": False, "first": "red",
+            "bans": {"us": ["Ban2"], "them": ["Ban1"]}, "picks": {"us": [], "them": []},
+            "roles": {}, "win": 0.75, "curve": [], "warnings": [], "hardest": None, "mains": []})
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_plan_comparison_uses_saved_side_hardest_lane_and_mains(self):
+        got = self.run_plan_js(PLAN_FIXTURE + r"""
+const d=draft(); d.first='blue'; d.actions=['Ban1','Ban2','Pick1','Pick2'];
+const p=planSnapshot('Complete',d,bans());
+const response={state:{blue_bans:['Ban1'],red_bans:['Ban2'],blue_picks:['Pick1'],red_picks:['Pick2']},
+  blue_win:0.625, roles:{blue:{Pick1:'TOP'},red:{Pick2:'MID'}},
+  plan:{blue:{curve:[0.6,0.5,0.4],lanes:[
+    {pos:'TOP',mine:'Pick1',theirs:'Pick2',win:0.7,games:100},
+    {pos:'MID',mine:'Pick3',theirs:'Pick4',win:0.3,games:40},
+    {pos:'BAD',win:0.1,games:19}]},
+    red:{curve:[0.4,0.5,0.6],lanes:[{pos:'MID',mine:'Pick2',theirs:'Pick1',win:0.45,games:80}]}},
+  comp:{blue:{identity:'Blue comp',warnings:['Blue warning']},red:{identity:'Red comp',warnings:['Red warning']}},
+  players:{blue:{Pick1:{player:'Blue player',games:3},Pick3:{player:'Other',games:2}},
+    red:{Pick2:{player:'Red player',games:5}}}};
+const before=JSON.stringify({p,response}), order=[1,2,3,4];
+const blue=buildPlanComparison(p,response,'T1',order,3), red=buildPlanComparison(p,response,'C9',order,3);
+const swapped=JSON.parse(JSON.stringify(p)); swapped.draft.teams={blue:'C9',red:'T1'};
+const swappedSide=buildPlanComparison(swapped,response,'T1',order,3);
+const missing=buildPlanComparison(p,{...response,blue_win:null},'C9',order,3);
+return {blue,red,swappedSide,missing,unchanged:before===JSON.stringify({p,response})};
+""")
+        blue, red = got["blue"], got["red"]
+        self.assertTrue(blue["finished"] and red["finished"] and got["unchanged"])
+        self.assertIsNone(got["missing"]["win"])
+        self.assertEqual((blue["us"], blue["them"], blue["first"], blue["win"]), ("blue", "red", "blue", 0.625))
+        self.assertEqual((red["us"], red["them"], red["win"]), ("red", "blue", 0.375))
+        self.assertEqual(red["bans"], {"us": ["Ban2"], "them": ["Ban1"]})
+        self.assertEqual(red["picks"], {"us": ["Pick2"], "them": ["Pick1"]})
+        self.assertEqual(blue["roles"], {"blue": {"Pick1": "TOP"}, "red": {"Pick2": "MID"}})
+        self.assertEqual((blue["curve"], blue["identity"], blue["warnings"]), ([0.6, 0.5, 0.4], "Blue comp", ["Blue warning"]))
+        self.assertEqual((red["curve"], red["identity"], red["warnings"]), ([0.4, 0.5, 0.6], "Red comp", ["Red warning"]))
+        self.assertEqual(blue["hardest"], {"pos": "MID", "mine": "Pick3", "theirs": "Pick4", "win": 0.3, "games": 40})
+        self.assertEqual(red["hardest"], {"pos": "MID", "mine": "Pick2", "theirs": "Pick1", "win": 0.45, "games": 80})
+        self.assertEqual(blue["mains"], [{"key": "Pick1", "player": "Blue player", "games": 3}])
+        self.assertEqual(red["mains"], [{"key": "Pick2", "player": "Red player", "games": 5}])
+        self.assertEqual(got["swappedSide"], red)
 
     def run_prep_js(self, body):
         check = r"""

@@ -2,7 +2,7 @@
 
 Fearless Draft Planner was built by one author with two AI agents. The author set the goals and the rules.
 **Claude Code** wrote most of the code and ran the experiments. **Junie**, the JetBrains agent, was the second pair
-of eyes: it reviewed the code three times, wrote the keyboard and screen reader support and built three features: the game review, the scrim import and the match prep sheet. **PyCharm** is where the
+of eyes: it reviewed the code three times, wrote the keyboard and screen reader support and built four features: the game review, the scrim import, the match prep sheet and the draft plans. **PyCharm** is where the
 project runs, is tested and is inspected.
 
 Most of the app existed before Junie joined on 2026-12-22. On that day the author asked Claude Code to operate
@@ -63,7 +63,7 @@ wins, so Varus into Kalista read 11 wins in 25 games when the record is 7. The a
 
 Not changed: a speed concern that measured 2.5 ms per lookup, and sample sizes for two averages, which are still to do.
 
-## Three features built by Junie
+## Four features built by Junie
 
 The coach-view review asked for a way to look back at a game. Junie got that as a task: what the coach needs and what
 must never happen, not how to build it ([the full text](.junie/tasks/game-review.md)). It designed and wrote the
@@ -93,6 +93,13 @@ newer one, and nine tests. It also noticed a gap in the task: the first pick adv
 first. It got around that by assuming we draft first. The sheet now assumes the opponent's most likely first pick
 instead and prints every assumption. Printing it to PDF from a real browser led to the other changes: the page became a
 real A4 layout with champion pictures, and a very long note no longer runs on to more pages.
+
+The fourth task was **saving draft plans and comparing them** ([the full text](.junie/tasks/draft-plans.md)). Junie built the
+storage, the check for champions Fearless has already used, the comparison with a retry per plan, and fifteen tests: broken
+saved data, a full browser storage, two plans with the same name, a late answer. It moved the existing code that cleans a
+saved draft into one shared function instead of copying it. The review ran the page in a real browser with real data and
+changed what a coach reads: one row per question instead of the source repeated in every cell, picks in lane order, and no
+"hardest lane" from a matchup with almost no games.
 
 ## What PyCharm and Qodana caught
 

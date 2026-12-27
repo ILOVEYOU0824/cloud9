@@ -446,6 +446,21 @@
   #match-prep { padding: 16px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: auto; }
   @media (max-width: 600px) { .prep-paper { padding: 16px; min-height: 0; } .prep-cols { grid-template-columns: 1fr; } .prep-win { text-align: left; } }
   #match-prep:focus { outline: none; }
+  @media (max-width: 600px) { .aim { grid-template-columns: 1fr; } .lane-sum td { white-space: normal; } .lane-sum td img { display: block; } .lane-sum small { display: block; } #role-filter button { padding-left: 8px; padding-right: 8px; } }
+  #logos[aria-pressed="true"] { background: var(--raised); border-color: var(--accent); }
+  .plan-list { margin: 24px 0; } .plan-list h2 { margin-bottom: 4px; } .plan-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; border-top: 1px solid var(--line); padding: 8px 0; } .plan-item p { margin: 0; } .plan-item > .plan-locked, .plan-item > [role=status] { width: 100%; order: 1; }
+  .plan-item label { display: inline-flex; gap: 8px; align-items: center; } .plan-item input { width: auto; }
+  .plan-actions, .plan-controls, .plan-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .plan-actions { margin-left: auto; } .plan-picks { column-gap: 12px; }
+  .plan-champ { display: inline-flex; align-items: center; gap: 6px; } .plan-champ img { width: 28px; height: 28px; border-radius: 6px; margin: 0; } .plan-champ small { display: block; }
+  .plan-locked, .plan-locked td { color: var(--bad); }
+  #plan-dialog, #plan-compare { max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; } #plan-dialog { width: 400px; }
+  .plan-ask { display: grid; gap: 12px; } .plan-ask p { margin: 0; } #plan-compare { width: 960px; } .plan-controls { margin-bottom: 12px; } .plan-controls h2 { margin: 0; font-size: 18px; color: var(--text); } .plan-close { margin-left: auto; }
+  .plan-scroll { overflow-x: auto; } .plan-table { width: 100%; min-width: 600px; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+  .plan-table th, .plan-table td { text-align: left; vertical-align: top; white-space: normal; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  .plan-table thead td, .plan-table tbody th { width: 128px; color: var(--text2); font-weight: 500; } .plan-table td .plan-champ { display: flex; margin-bottom: 4px; } .plan-table ul { padding-left: 16px; margin: 0; }
+  @media (max-width: 600px) { .plan-table { min-width: 480px; } .plan-table thead td, .plan-table tbody th { width: 88px; } }
+  .plan-win { font-size: 24px; font-weight: 600; } .plan-time { display: flex; justify-content: space-between; max-width: 176px; font-variant-numeric: tabular-nums; }
+  .cs-tools { flex-wrap: wrap; }
   @page prep { size: A4 portrait; margin: 10mm; }
   /* Print (Ctrl+P): the finished draft and its game plan on white paper for the players' room. */
   @media print {
@@ -529,6 +544,8 @@
       <button type="button" id="to-lobby" title="팀 바꾸기, 맞대결 기록, 노릴 밴 (밴픽은 그대로 남아요)" data-en="Matchup & briefing" data-en-title="Change teams, head-to-head, ban targets (the draft stays)">대진 · 브리핑</button>
       <button type="button" id="undo" title="마지막 밴·픽 되돌리기 (Ctrl+Z)" data-en="Undo" data-en-title="Undo the last ban or pick (Ctrl+Z)">되돌리기</button>
       <button type="button" id="replay" title="이번 세트 밴픽만 처음부터 다시 (시리즈 기록은 그대로)" data-en="Redo this game" data-en-title="Start this game's draft again (the series record stays)">이번 세트 다시</button>
+      <button type="button" id="save-plan" data-en="Save as a plan">계획으로 저장</button>
+      <span id="plan-saved" role="status" class="muted"></span>
       <div class="spacer"></div>
       <details class="menu"><summary data-en="Practice & preview">연습 · 미리보기</summary><div class="menu-box">
         <div><div class="muted" data-en="Computer drafts for"
@@ -559,6 +576,7 @@
         </div></div>
         <button type="button" id="swap" title="다음 세트에서 진영을 바꿀 때" data-en="Swap sides ⇄" data-en-title="Use when the teams switch sides next game">진영 바꾸기 ⇄</button>
         <select id="best-of" aria-label="시리즈 방식" data-en-aria="Series format"><option value="3" data-en="Best of 3">3판 2선승</option><option value="5" selected data-en="Best of 5">5판 3선승</option></select>
+        <button type="button" id="logos" aria-pressed="false" title="화면을 녹화하거나 공개할 때: 로고 대신 팀 약자가 나와요" data-en="Hide team logos" data-en-title="For recording or sharing the screen: shows team codes instead of logos">팀 로고 숨기기</button>
         <button type="button" id="copy" title="밴픽·승률·추천을 텍스트로 복사 (메신저에 붙여넣기)" data-en="Copy summary" data-en-title="Copy bans, picks, win chance and recommendations as text (paste into chat)">요약 복사</button>
         <button type="button" id="reset" data-en="New series">새 시리즈</button>
       </div></details>
@@ -615,6 +633,8 @@
   <div class="advice-head"><h2 id="team-dialog-title"></h2><button type="button" id="team-dialog-close" data-en="Close">닫기</button></div>
   <div id="team-tiles"></div>
 </dialog>
+<dialog id="plan-dialog" aria-labelledby="plan-dialog-title"><div id="plan-dialog-body"></div></dialog>
+<dialog id="plan-compare" aria-labelledby="plan-compare-title"><div id="plan-compare-body"></div></dialog>
 <datalist id="champ-list"></datalist>
 <footer>
   <p><span id="sources"></span> <button id="rebuild" type="button" data-en="Recalculate with latest data">최신 데이터로 다시 계산</button></p>
@@ -908,7 +928,7 @@ function logo(name) {
   const tm = teamOf(name) || {};
   const code = tm.code || (name.match(/[A-Z0-9]/g) || [...name]).slice(0, 3).join("").toUpperCase();
   const badge = el("span", { class: "logo", "aria-hidden": true, text: code, style: tm.color ? `background:${tm.color}` : null });
-  if (!tm.logo) return badge;
+  if (!tm.logo || localStorage.getItem("fdp-logos") === "off") return badge;
   const box = el("span", { class: "logo img", "aria-hidden": true });
   box.append(el("img", { src: `/logo?team=${encodeURIComponent(name)}`, alt: "", on: { error: () => box.replaceWith(badge) } }));
   return box;
@@ -973,6 +993,7 @@ async function renderLobby(d) {
             text: draft.actions.length ? t("밴픽으로 돌아가기", "Back to the draft") : both ? t("밴픽 시작", "Start the draft") : t("팀 없이 시작", "Start without teams") }),
           both ? el("button", { type: "button", id: "open-prep", text: t("경기 준비 한 장", "Match prep sheet"), on: { click: openPrep } }) : null),
         card("red")),
+      both ? planLobby() : null,
       side ? el("div", {}, el("p", { class: "lob-ask", text: t(`${sideKo(side)} 팀을 눌러 고르세요`, `Pick the ${side} team`) }),
         teamTiles(draft.teams[side], (n) => { lobbySide = null; setTeam(side, n); $("begin").focus(); }, draft.teams[side === "blue" ? "red" : "blue"]))
         : el("div", { class: "brief", id: "brief" }, el("p", { class: "muted", text: t("브리핑을 준비하고 있어요…", "Preparing the briefing…") })),
@@ -1494,6 +1515,7 @@ async function update() {
   document.querySelectorAll("[data-first]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.first === draft.first));
   document.querySelectorAll("[data-first]").forEach((b) => (b.disabled = draft.actions.length > 0));
   $("replay").disabled = !draft.actions.length;
+  $("save-plan").disabled = !draft.actions.length;
   $("undo").disabled = !draft.actions.length && !canUndoResult();
   $("undo").textContent = canUndoResult() ? t("세트 결과 취소", "Undo the result") : t("되돌리기", "Undo");
   renderNextGame();
@@ -2919,22 +2941,161 @@ const SAVE = "fdp-series", LAST = "fdp-last";
 const saved = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const progress = (s) => !!(s && s.draft && ((s.draft.actions || []).length || (s.history || []).length));
 // end series progress
+// plan helpers
+const PLAN_KEY = "fdp-plans";
+const planSides = ["blue", "red"];
+const planObject = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+const planStrings = (x) => Array.isArray(x) && x.every((v) => typeof v === "string");
+const planMap = (x) => planObject(x) && Object.values(x).every((v) => typeof v === "string");
+const planSideMaps = (x) => planObject(x) && planSides.every((s) => planMap(x[s]));
+const planBansValid = (x) => planObject(x) && planSides.every((s) => Array.isArray(x[s]) && x[s].every(planStrings));
+const planError = (code, cause) => Object.assign(new Error(code), { code, cause });
+function planValid(p) {
+  const d = p && p.draft;
+  return planObject(p) && typeof p.name === "string" && !!p.name.trim() && planObject(d) &&
+    planSides.includes(d.first) && planStrings(d.actions) && planStrings(d.locked) &&
+    new Set(d.actions).size === d.actions.length && !d.actions.some((k) => d.locked.includes(k)) &&
+    planMap(d.teams) && planSides.every((s) => typeof d.teams[s] === "string" && !!d.teams[s]) && d.teams.blue !== d.teams.red &&
+    planMap(d.goals) && planSides.every((s) => typeof d.goals[s] === "string") &&
+    planSideMaps(d.roles) && planSideMaps(d.subs) && planBansValid(p.series_bans);
+}
+function planSameTeams(a, b) {
+  return planObject(a) && planObject(b) && typeof a.blue === "string" && !!a.blue && typeof a.red === "string" && !!a.red &&
+    a.blue !== a.red && ((a.blue === b.blue && a.red === b.red) || (a.blue === b.red && a.red === b.blue));
+}
+const planNameKey = (name) => name.trim().normalize("NFC").toUpperCase().toLowerCase().normalize("NFC");
+function planNameTaken(rows, teams, name, except = -1) {
+  const key = planNameKey(name);
+  return rows.some((p, i) => i !== except && p && typeof p.name === "string" && planSameTeams(p.draft?.teams, teams) && planNameKey(p.name) === key);
+}
+function planNextName(rows, teams, lang) {
+  for (let n = 1; ; n++) {
+    let k = n, letters = "";
+    while (k) { k--; letters = String.fromCharCode(65 + k % 26) + letters; k = Math.floor(k / 26); }
+    const koName = `${letters}안`, enName = `Plan ${letters}`;
+    if (!planNameTaken(rows, teams, koName) && !planNameTaken(rows, teams, enName)) return lang === "ko" ? koName : enName;
+  }
+}
+function planRead(storage) {
+  let raw;
+  try { raw = storage.getItem(PLAN_KEY); } catch (e) { throw planError("storage-read", e); }
+  if (raw === null) return [];
+  let rows;
+  try { rows = JSON.parse(raw); } catch (e) { throw planError("invalid-json", e); }
+  if (!Array.isArray(rows)) throw planError("invalid-format");
+  return rows;
+}
+function planWrite(storage, rows) {
+  try { storage.setItem(PLAN_KEY, JSON.stringify(rows)); }
+  catch (e) { throw planError(e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED") ? "quota" : "storage-write", e); }
+}
+function planSnapshot(name, d, seriesBans) {
+  const p = { name: typeof name === "string" ? name.trim() : name, draft: d, series_bans: seriesBans };
+  if (!planValid(p)) throw planError("invalid-plan");
+  const sides = (x) => Object.fromEntries(planSides.map((s) => [s, { ...x[s] }]));
+  return { name: p.name, draft: { first: d.first, actions: [...d.actions], locked: [...d.locked],
+    roles: sides(d.roles), teams: { blue: d.teams.blue, red: d.teams.red }, goals: { blue: d.goals.blue, red: d.goals.red }, subs: sides(d.subs) },
+    series_bans: Object.fromEntries(planSides.map((s) => [s, seriesBans[s].map((g) => [...g])])) };
+}
+function planSave(storage, name, d, seriesBans, replace = false) {
+  const p = planSnapshot(name, d, seriesBans), rows = planRead(storage);
+  const index = rows.findIndex((r) => r && typeof r.name === "string" && planSameTeams(r.draft?.teams, p.draft.teams) && planNameKey(r.name) === planNameKey(p.name));
+  if (index >= 0 && !replace) throw planError("name-collision");
+  if (index >= 0) { if (!planValid(rows[index])) throw planError("invalid-plan"); rows[index] = p; }
+  else rows.push(p);
+  planWrite(storage, rows); return p;
+}
+function planRename(storage, index, name) {
+  const rows = planRead(storage), p = rows[index];
+  if (!Number.isInteger(index) || !planValid(p) || typeof name !== "string" || !name.trim()) throw planError("invalid-plan");
+  name = name.trim();
+  if (planNameTaken(rows, p.draft.teams, name, index)) throw planError("name-collision");
+  rows[index] = { ...p, name }; planWrite(storage, rows); return rows[index];
+}
+function planRemove(storage, index) {
+  const rows = planRead(storage);
+  if (!Number.isInteger(index) || !planValid(rows[index])) throw planError("invalid-plan");
+  rows.splice(index, 1); planWrite(storage, rows);
+}
+// Mutates target exactly like series restore; callers that need a detached draft supply detached inputs.
+function cleanDraft(target, source, meta, keys) {
+  const known = (k) => Object.prototype.hasOwnProperty.call(keys, k);
+  Object.assign(target, source, { actions: (source.actions || []).filter(known), locked: (source.locked || []).filter(known) });
+  target.subs = { blue: {}, red: {}, ...(source.subs || {}) };
+  target.roles = Object.fromEntries(planSides.map((sd) => { const seen = new Set();
+    return [sd, Object.fromEntries(Object.entries((source.roles || {})[sd] || {}).filter(([k, p]) =>
+      known(k) && target.actions.includes(k) && meta.positions.includes(p) && !seen.has(p) && seen.add(p)))]; }));
+  planSides.forEach((sd) => Object.keys(target.subs[sd] || {}).forEach((p) => {
+    if (!((meta.pro_players || {})[p] || []).includes(target.subs[sd][p])) delete target.subs[sd][p];
+  }));
+  planSides.forEach((side) => { if (!(meta.teams || []).some((t) => t.name === target.teams[side])) { target.teams[side] = ""; target.subs[side] = {}; } });
+  return target;
+}
+function planLockedConflicts(actions, locked) {
+  const locks = new Set(locked);
+  return [...new Set(actions.filter((k) => locks.has(k)))];
+}
+function cleanPlanDraft(copy, meta, keys) {
+  const d = cleanDraft({}, copy, meta, keys);
+  if (Array.isArray(meta.goals)) planSides.forEach((s) => {
+    if (d.goals[s] && !meta.goals.some((g) => g.key === d.goals[s])) d.goals[s] = "";
+  });
+  return d;
+}
+function planOpen(p, current, meta, keys) {
+  if (!planValid(p)) throw planError("invalid-plan");
+  if (!planSameTeams(p.draft.teams, current.teams)) throw planError("matchup-mismatch");
+  const copy = planSnapshot(p.name, p.draft, p.series_bans).draft;
+  const cleaned = cleanPlanDraft(copy, meta, keys), conflicts = planLockedConflicts(cleaned.actions, current.locked);
+  if (cleaned.actions.length !== p.draft.actions.length || !planSameTeams(cleaned.teams, p.draft.teams)) throw planError("invalid-plan");
+  if (conflicts.length) return { draft: null, conflicts };
+  return { draft: { ...current, first: cleaned.first, actions: cleaned.actions, roles: cleaned.roles, teams: cleaned.teams,
+    goals: cleaned.goals, subs: cleaned.subs, locked: [...current.locked] }, conflicts };
+}
+function planRequest(p, meta, keys) {
+  if (!planValid(p)) throw planError("invalid-plan");
+  const copy = planSnapshot(p.name, p.draft, p.series_bans), d = cleanPlanDraft(copy.draft, meta, keys);
+  if (d.actions.length !== p.draft.actions.length || !planSameTeams(d.teams, p.draft.teams)) throw planError("invalid-plan");
+  if (planSides.some((s) => copy.series_bans[s].some((g) => g.some((k) => !Object.prototype.hasOwnProperty.call(keys, k))))) throw planError("unknown-series-ban");
+  return { ...d, series_bans: copy.series_bans };
+}
+function buildPlanComparison(p, response, team, order, comfortMin) {
+  const us = p.draft.teams.blue === team ? "blue" : "red", them = us === "blue" ? "red" : "blue";
+  const state = response.state, sidePlan = response.plan?.[us] || {}, comp = response.comp?.[us] || {};
+  const lanes = sidePlan.lanes || [], hardest = [...lanes].filter((l) => Number.isFinite(l.win) && l.games >= 20).sort((a, b) => a.win - b.win)[0] || null;
+  const players = response.players?.[us] || {};
+  return { us, them, finished: p.draft.actions.length === order.length, first: p.draft.first,
+    bans: { us: state[us + "_bans"], them: state[them + "_bans"] }, picks: { us: state[us + "_picks"], them: state[them + "_picks"] },
+    roles: response.roles || {}, win: Number.isFinite(response.blue_win) ? (us === "blue" ? response.blue_win : 1 - response.blue_win) : null,
+    curve: sidePlan.curve || [], identity: comp.identity, warnings: comp.warnings || [], hardest,
+    mains: Object.entries(players).filter(([, v]) => v.games >= comfortMin).map(([key, v]) => ({ key, ...v })) };
+}
+function planBestFinished(data, results, sample) {
+  const ranked = data.filter((d) => d && d.finished && Number.isFinite(d.win)).map((d) => d.win).sort((a, b) => b - a);
+  return results.every((r) => r?.status === "ok") && sample >= 3 && ranked.length >= 2 && ranked[0] - ranked[1] >= 0.01 - 1e-10 ? ranked[0] : null;
+}
+function planComparer(request) {
+  const pending = new Map();
+  return {
+    invalidate(id) { pending.delete(id); },
+    invalidateAll() { pending.clear(); },
+    async run(id, p, meta, keys) {
+      const ticket = {}; pending.set(id, ticket);
+      try {
+        const value = await request("/api/draft", planRequest(p, meta, keys));
+        return pending.get(id) === ticket ? { status: "ok", value } : { status: "stale" };
+      } catch (error) {
+        return pending.get(id) === ticket ? { status: "error", error } : { status: "stale" };
+      }
+    }
+  };
+}
+// end plan helpers
 function restore(key = SAVE) {
   const s = saved(key);
   if (!s || !s.draft) return;
-  const known = (k) => byKey[k];
-  Object.assign(draft, s.draft, { actions: (s.draft.actions || []).filter(known), locked: (s.draft.locked || []).filter(known) });
+  cleanDraft(draft, s.draft, META, byKey);
   draft.begun = s.draft.begun ?? (draft.actions.length > 0 || s.game > 1);   // saved before the matchup screen existed
-  draft.subs = { blue: {}, red: {}, ...(s.draft.subs || {}) };
-  // Saved fixed roles: known champions on picked slots only, one champion per role (the server refuses anything else).
-  draft.roles = Object.fromEntries(["blue", "red"].map((sd) => { const seen = new Set();
-    return [sd, Object.fromEntries(Object.entries((s.draft.roles || {})[sd] || {}).filter(([k, p]) =>
-      known(k) && draft.actions.includes(k) && META.positions.includes(p) && !seen.has(p) && seen.add(p)))]; }));
-  // A saved substitute who left the data (or changed main role) after a rebuild would make every draft call fail.
-  ["blue", "red"].forEach((sd) => Object.keys(draft.subs[sd] || {}).forEach((p) => {
-    if (!((META.pro_players || {})[p] || []).includes(draft.subs[sd][p])) delete draft.subs[sd][p];
-  }));
-  ['blue', 'red'].forEach((side) => { if (!(META.teams || []).some((t) => t.name === draft.teams[side])) { draft.teams[side] = ""; draft.subs[side] = {}; } });
   series.wins = s.wins || {}; series.history = Array.isArray(s.history) ? s.history : []; game = s.game || 1; $("best-of").value = s.bestOf || "5";
   // Without teams, wins are kept under the side's name, which changes with the language: carry them over.
   [["블루", "Blue"], ["레드", "Red"]].forEach(([k, e]) => {
@@ -2943,6 +3104,170 @@ function restore(key = SAVE) {
     series.history.forEach((g) => ["blue", "red", "winner"].forEach((f) => { if (g[f] === old) g[f] = now; }));
   });
 }
+
+let planSelection = new Set(), planMatch = "", comparison = null;
+const planRequests = planComparer(api);
+const planMessage = () => t("저장된 계획을 읽거나 쓸 수 없어요. 원본은 그대로 남아 있어요.", "Could not read or save plans. The original data remains in this browser.");
+function planDialog(opener, title, draw) {
+  const dialog = $("plan-dialog"), body = $("plan-dialog-body");
+  const close = () => dialog.close();
+  const show = (...nodes) => fill(body, el("div", { class: "plan-ask" }, el("h2", { id: "plan-dialog-title", text: title }), ...nodes,
+    el("button", { type: "button", text: t("취소", "Cancel"), on: { click: close } })));
+  draw(show, close);
+  dialog.addEventListener("close", () => {
+    if (draft.begun && opener?.closest("#lobby")) $(draft.actions.length === META.order.length ? "undo" : "choose")?.focus();
+    else if (opener?.isConnected) opener.focus(); else (opener?.id && $(opener.id) || $("begin"))?.focus();
+  }, { once: true });
+  dialog.showModal(); body.querySelector("input, button")?.focus();
+}
+function planNameDialog(opener, title, initial, save, allowReplace = true) {
+  planDialog(opener, title, (show, close) => {
+    const input = el("input", { maxlength: 40, value: initial, "aria-label": t("계획 이름", "Plan name") });
+    const error = el("p", { role: "alert" });
+    const submit = (replace = false) => {
+      if (!input.value.trim()) { error.textContent = t("이름을 입력하세요.", "Enter a name."); return; }
+      try { save(input.value.trim(), replace); close(); }
+      catch (e) {
+        if (e.code === "name-collision" && !replace && allowReplace) {
+          show(el("p", { text: t("같은 이름이 있어요. 바꾸시겠어요?", "That name exists. Replace it?") }),
+            el("button", { type: "button", text: t("바꾸기", "Replace"), on: { click: () => submit(true) } }), error);
+          $("plan-dialog-body").querySelector("button").focus();
+        } else error.textContent = e.code === "name-collision" ? t("같은 이름이 있어요.", "That name is already in use.") : planMessage();
+      }
+    };
+    show(el("p", { class: "hint", text: t("계획은 이 브라우저에만 저장돼요.", "Plans are kept in this browser only.") }),
+      el("label", { for: "plan-name", text: t("짧은 이름", "Short name") }), input,
+      el("button", { type: "button", text: t("저장", "Save"), on: { click: () => submit() } }), error);
+    input.id = "plan-name"; input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); submit(); } });
+  });
+}
+function planConfirm(opener, question, action) {
+  planDialog(opener, t("확인", "Confirm"), (show, close) => {
+    const error = el("p", { role: "alert" });
+    show(el("p", { text: question }), el("button", { type: "button", text: t("확인", "Confirm"), on: { click: () => {
+      try { action(); close(); } catch { error.textContent = planMessage(); }
+    } } }), error);
+  });
+}
+function planMoves(p) {
+  const out = { blue: { ban: [], pick: [] }, red: { ban: [], pick: [] } };
+  p.draft.actions.forEach((key, i) => { const step = META.order[i]; if (!step) return;
+    const side = step[0] === "F" ? p.draft.first : (p.draft.first === "blue" ? "red" : "blue"); out[side][step[1]].push(key); });
+  return out;
+}
+const planKnown = (key) => Object.prototype.hasOwnProperty.call(byKey, key);
+function planCleanNotice(p) {
+  try {
+    const copy = planSnapshot(p.name, p.draft, p.series_bans).draft, clean = cleanPlanDraft(copy, META, byKey);
+    return JSON.stringify([clean.roles, clean.subs, clean.teams, clean.locked, clean.goals]) !== JSON.stringify([p.draft.roles, p.draft.subs, p.draft.teams, p.draft.locked, p.draft.goals]);
+  } catch { return true; }
+}
+const planLockText = (p, conflicts) => { const bans = new Set(p.draft.actions.filter((k, i) => META.order[i]?.[1] === "ban"));
+  return conflicts.map((k) => (planKnown(k) ? ko(k) : k) + (bans.has(k) ? t(" (밴)", " (ban)") : "")).join(", "); };
+function planLobby() {
+  let rows;
+  try { rows = planRead(localStorage); } catch { return el("p", { role: "alert", text: planMessage() }); }
+  const signature = [draft.teams.blue, draft.teams.red].sort().join("\u0000");
+  if (signature !== planMatch) { planMatch = signature; planSelection = new Set(); }
+  const items = rows.map((p, index) => ({ p, index })).filter(({ p }) => planValid(p) && planSameTeams(p.draft.teams, draft.teams));
+  const bad = rows.some((p) => !planValid(p));
+  if (!items.length && !bad) return null;
+  const compare = el("button", { type: "button", text: t("선택한 계획 비교", "Compare selected plans"), disabled: true, on: { click: (e) => openPlanComparison(e.currentTarget, items.filter(({ index }) => planSelection.has(index)).map(({ p }) => p)) } });
+  const refresh = () => { compare.disabled = planSelection.size < 2 || planSelection.size > 3; };
+  const defaultTeam = [draft.teams.blue, draft.teams.red].find((n) => /cloud9/i.test(n)) || draft.teams.blue;
+  const cards = items.map(({ p, index }) => {
+    const conflicts = planLockedConflicts(p.draft.actions, draft.locked), side = p.draft.teams.blue === defaultTeam ? "blue" : "red";
+    const moves = planMoves(p), check = el("input", { type: "checkbox", checked: planSelection.has(index), "aria-label": t(`${p.name} 비교`, `Compare ${p.name}`), on: { change: (e) => {
+      if (e.target.checked) { if (planSelection.size >= 3) { e.target.checked = false; return; } planSelection.add(index); } else planSelection.delete(index); refresh();
+    } } });
+    const unusable = p.draft.actions.some((k) => !planKnown(k)) || p.draft.actions.length > META.order.length || !["blue", "red"].every((s) => teamOf(p.draft.teams[s]));
+    return el("article", { class: "plan-item" }, el("label", {}, check, el("b", { text: p.name })),
+      el("p", { class: "muted", text: p.draft.actions.length === META.order.length ? t("밴픽 완료", "Draft complete") : t(`미완료 · ${p.draft.actions.length}/${META.order.length} 진행`, `Unfinished · ${p.draft.actions.length}/${META.order.length} done`) }),
+      el("p", { class: "plan-picks" }, el("span", { class: "muted", text: defaultTeam }), moves[side].pick.length ? moves[side].pick.map((k) => el("span", { class: "plan-champ" }, planKnown(k) ? champIcon(k) : null, planKnown(k) ? ko(k) : k)) : t("픽 없음", "no picks yet")),
+      conflicts.length ? el("p", { class: "plan-locked", text: t(`이번 세트에는 못 써요. 앞 세트에서 이미 쓴 챔피언: ${planLockText(p, conflicts)}`, `Not usable this game. Already used in an earlier game: ${planLockText(p, conflicts)}`) }) : null,
+      unusable || planCleanNotice(p) ? el("p", { role: "status", text: t("오래되거나 알 수 없는 선택이 있어 일부를 사용할 수 없어요. 저장된 원본은 그대로예요.", "Some saved choices are outdated or unknown. The original is unchanged.") }) : null,
+      el("div", { class: "plan-actions" },
+        el("button", { type: "button", disabled: !!conflicts.length || unusable, text: t("열기", "Open"), on: { click: (e) => {
+          const open = () => { const result = planOpen(p, draft, META, byKey); if (!result.draft) throw Error("locked"); Object.assign(draft, result.draft, { begun: true }); lobbySide = null; update(); $("choose").focus(); };
+          if (draft.actions.length) planConfirm(e.currentTarget, t("현재 밴픽을 이 계획으로 바꾸시겠어요?", "Replace the current draft with this plan?"), open); else open();
+        } } }),
+        el("button", { type: "button", id: `plan-rename-${index}`, text: t("이름 바꾸기", "Rename"), on: { click: (e) => planNameDialog(e.currentTarget, t("계획 이름 바꾸기", "Rename plan"), p.name, (name) => { planRename(localStorage, index, name); planSelection.clear(); update(); }, false) } }),
+        el("button", { type: "button", id: `plan-delete-${index}`, text: t("삭제", "Delete"), on: { click: (e) => planConfirm(e.currentTarget, t(`${p.name} 계획을 삭제할까요?`, `Delete ${p.name}?`), () => { planRemove(localStorage, index); planSelection.clear(); update(); }) } })));
+  });
+  refresh();
+  return el("section", { class: "plan-list", "aria-label": t("저장된 계획", "Saved plans") }, el("h2", { text: t("저장된 계획", "Saved plans") }),
+    el("p", { class: "hint", text: t("계획은 이 브라우저에만 저장돼요.", "Plans are kept in this browser only.") }),
+    bad ? el("p", { role: "alert", text: t("손상된 계획을 건너뛰었어요. 원본은 그대로 남아 있어요.", "Some damaged plans were skipped. Their original data remains.") }) : null,
+    ...cards, items.length >= 2 ? compare : null);
+}
+function openPlanComparison(opener, plans) {
+  if (plans.length < 2 || plans.length > 3) return;
+  const teams = plans[0].draft.teams;
+  comparison = { plans, team: [teams.blue, teams.red].find((n) => /cloud9/i.test(n)) || teams.blue, results: plans.map(() => null) };
+  const dialog = $("plan-compare");
+  dialog.addEventListener("close", () => { planRequests.invalidateAll(); comparison = null; if (opener.isConnected) opener.focus(); else $("begin")?.focus(); }, { once: true });
+  renderPlanComparison(); dialog.showModal(); $("plan-compare-title").focus();
+  plans.forEach((_, i) => loadPlanColumn(i));
+}
+async function loadPlanColumn(i) {
+  const view = comparison; if (!view) return;
+  view.results[i] = null; renderPlanComparison();
+  const result = await planRequests.run(i, view.plans[i], META, byKey);
+  if (comparison !== view || result.status === "stale") return;
+  view.results[i] = result; renderPlanComparison();
+}
+function renderPlanComparison() {
+  const view = comparison; if (!view) return;
+  const active = $("plan-compare").contains(document.activeElement) ? document.activeElement?.getAttribute("data-plan-focus") || "title" : null;
+  const { plans, team, results } = view, teams = plans[0].draft.teams, games = META.pro?.games || 0;
+  const data = plans.map((p, i) => results[i]?.status === "ok" ? buildPlanComparison(p, results[i].value, team, META.order, META.comfort_min) : null);
+  const best = planBestFinished(data, results, games);
+  const us = plans.map((p) => p.draft.teams.blue === team ? "blue" : "red"), them = us.map((s) => s === "blue" ? "red" : "blue"), moves = plans.map(planMoves);
+  const one = (k, ...more) => el("div", { class: "plan-champ" }, planKnown(k) ? champIcon(k) : null, el("span", {}, planKnown(k) ? ko(k) : k, more.length ? el("small", { class: "muted" }, ...more) : null));
+  // Picks in lane order once the server has placed them, in pick order until then.
+  const picks = (i, sides) => { const keys = moves[i][sides[i]].pick, roles = (data[i]?.roles || {})[sides[i]] || {}, at = (k) => (META.positions.indexOf(roles[k]) + 1) || 9;
+    return keys.length ? [...keys].sort((a, b) => at(a) - at(b)).map((k) => one(k, ...(roles[k] ? [posKo(roles[k])] : []))) : null; };
+  const locked = (p) => { const c = planLockedConflicts(p.draft.actions, draft.locked); return c.length ? planLockText(p, c) : t("없음", "none"); };
+  const row = (label, cell, cls) => el("tr", { class: cls || "" }, el("th", { scope: "row", text: label }), ...plans.map((p, i) => el("td", {}, cell(p, i, data[i]) ?? el("span", { class: "muted", text: "–" }))));
+  const times = [t("30분 전", "Before 30 min"), t("30–35분", "30–35 min"), t("35분 이후", "After 35 min")];
+  const head = plans.map((p, i) => el("th", { scope: "col" }, el("b", { text: p.name }),
+    el("div", { class: "muted", text: p.draft.actions.length === META.order.length ? t("밴픽 완료", "Draft complete") : t(`미완료 · ${p.draft.actions.length}/${META.order.length}`, `Unfinished · ${p.draft.actions.length}/${META.order.length}`) }),
+    results[i]?.status === "error" ? el("div", { role: "alert" }, t("계산하지 못했어요. ", "Could not calculate. "),
+      el("button", { type: "button", "data-plan-focus": `retry-${i}`, text: t("다시 시도", "Retry"), on: { click: () => loadPlanColumn(i) } }))
+      : !results[i] ? el("span", { role: "status", class: "muted", text: t("계산하고 있어요…", "Calculating…") }) : null));
+  fill($("plan-compare-body"),
+    el("div", { class: "plan-controls" }, el("h2", { id: "plan-compare-title", tabindex: "-1", text: t("계획 비교", "Compare plans") }),
+      el("div", { class: "seg", role: "group", "aria-label": t("우리 팀", "Our team") }, [teams.blue, teams.red].map((n, i) => el("button", { type: "button", "data-plan-focus": `team-${i}`, "aria-pressed": n === team, text: n,
+        on: { click: () => { view.team = n; renderPlanComparison(); } } }))),
+      el("button", { type: "button", class: "plan-close", "data-plan-focus": "close", text: t("닫기", "Close"), on: { click: () => $("plan-compare").close() } })),
+    el("div", { class: "plan-scroll", tabindex: "0", role: "region", "aria-label": t("계획 비교 표", "Plan comparison table") }, el("table", { class: "plan-table" },
+      el("thead", {}, el("tr", {}, el("td", {}), ...head)), el("tbody", {},
+        plans.some((p) => planLockedConflicts(p.draft.actions, draft.locked).length) ? row(t("이미 잠긴 챔피언", "Already locked"), locked, "plan-locked") : null,
+        row(t("우리 예상 승률", "Our estimated win chance"), (p, i, d) => d && d.win != null ? [el("b", { class: "plan-win", text: pct(d.win) }),
+          !d.finished ? el("div", { class: "muted", text: t("지금까지 고른 챔피언 기준", "from the picks so far") }) : best !== null && d.win === best ? el("div", { class: "muted", text: t("완료된 계획 중 가장 높음", "highest of the finished plans") }) : null] : null),
+        row(t("경기 시간대별 승률", "Win chance by game time"), (p, i, d) => d && d.curve.length ? d.curve.map((x, k) => el("div", { class: "plan-time" }, el("span", { class: "muted", text: times[k] }), pct(x))) : null),
+        row(t("우리 픽", "Our picks"), (p, i) => picks(i, us)),
+        row(t("상대 픽", "Their picks"), (p, i) => picks(i, them)),
+        row(t("조합 성격", "Type of comp"), (p, i, d) => d?.identity),
+        row(t("조합의 약점", "Weak points"), (p, i, d) => d ? d.warnings.length ? el("ul", {}, d.warnings.map((w) => el("li", { text: w }))) : t("눈에 띄는 약점 없음", "none stand out") : null),
+        row(t("가장 힘든 라인", "Hardest lane"), (p, i, d) => { const l = d?.hardest; return l ? [el("div", { text: `${posKo(l.pos)} · ${ko(l.mine)} vs ${ko(l.theirs)}` }),
+          el("div", { class: "muted", text: `${pct(l.win)} · ` + t(`솔로랭크 맞대결 ${l.games.toLocaleString()}판`, nG(l.games, "solo queue head-to-head game")) })] : d?.finished ? t("맞대결 기록 부족", "too few head-to-head games") : null; }),
+        row(t("다음 세트부터 못 쓰는 우리 주력", "Our mains gone from the next game"), (p, i, d) => d ? d.mains.length ? d.mains.map((m) => one(m.key, `${m.player} · ` + t(`대회 ${m.games}판`, nG(m.games, "pro game")))) : t("없음", "none") : null),
+        row(t("우리 밴", "Our bans"), (p, i) => moves[i][us[i]].ban.length ? moves[i][us[i]].ban.map((k) => one(k)) : null),
+        row(t("상대 밴", "Their bans"), (p, i) => moves[i][them[i]].ban.length ? moves[i][them[i]].ban.map((k) => one(k)) : null),
+        row(t("우리 진영 · 먼저 밴픽", "Our side · drafts first"), (p, i) => `${sideKo(us[i])} · ${p.draft.first === us[i] ? t("우리", "us") : t("상대", "them")}`)))),
+    el("p", { class: "muted", text: t(`승률은 대회 ${games.toLocaleString()}경기와 솔로랭크 ${(META.matches || 0).toLocaleString()}판으로 지금 다시 계산한 예상이에요. 1%p 안쪽 차이는 순위로 보지 마세요. 미완료 계획은 다른 계획과 승률을 견줄 수 없어요.`,
+      `Win chances are estimates, calculated again just now from ${games.toLocaleString()} pro and ${(META.matches || 0).toLocaleString()} solo queue games. A gap under one point is not a ranking. An unfinished plan cannot be compared on win chance.`) }));
+  if (active) ($("plan-compare-body").querySelector(`[data-plan-focus="${active}"]`) || $("plan-compare-title")).focus();
+}
+$("save-plan").addEventListener("click", (e) => {
+  let rows;
+  try { rows = planRead(localStorage); } catch { $("plan-saved").textContent = planMessage(); return; }
+  if (!draft.teams.blue || !draft.teams.red) { $("plan-saved").textContent = t("먼저 양 팀을 고르세요.", "Choose both teams first."); return; }
+  planNameDialog(e.currentTarget, t("계획으로 저장", "Save as a plan"), planNextName(rows, draft.teams, LANG), (name, replace) => {
+    planSave(localStorage, name, draft, seriesBans(), replace); $("plan-saved").textContent = t(`${name} 저장됨`, `${name} saved`);
+  });
+});
 
 document.querySelectorAll("[role=tab]").forEach((t) => { t.addEventListener("click", () => (t.dataset.view === "proof" ? openProof() : showView(t.dataset.view)));
   t.addEventListener("keydown", tabKeydown); });
@@ -2957,6 +3282,10 @@ $("undo").addEventListener("click", () => {
 });
 $("auto-level").value = localStorage.getItem("fdp-auto-level") || "real";
 $("auto-level").addEventListener("change", (e) => { localStorage.setItem("fdp-auto-level", e.target.value); update(); });
+// Logos are the teams' trademarks: a recording or a public screenshot can go without them.
+$("logos").setAttribute("aria-pressed", localStorage.getItem("fdp-logos") === "off");
+$("logos").addEventListener("click", (e) => { const off = localStorage.getItem("fdp-logos") !== "off";
+  localStorage.setItem("fdp-logos", off ? "off" : "on"); e.currentTarget.setAttribute("aria-pressed", off); update(); });
 $("home").addEventListener("click", () => { showView("draft"); $("to-lobby").click(); });
 $("to-lobby").addEventListener("click", () => { draft.begun = false; lobbySide = null; update(); $("begin").focus(); scrollTo(0, 0); });
 $("sim-run").addEventListener("click", runSim);
@@ -3080,8 +3409,8 @@ onEnter("choose", choose);
 // Venue shortcuts: "/" jumps to the champion box, Ctrl+Z undoes the last ban or pick.
 document.addEventListener("keydown", (e) => {
   if (prep) { if (e.key === "Escape") closePrep(); return; }
-  if ($("team-dialog").open) return;
-  if (review) return;
+  if ($("team-dialog").open || $("plan-dialog").open || $("plan-compare").open) return;
+  if (review) { if (e.key === "Escape") $("review-back").click(); return; }
   if (e.target.closest("input, select, textarea")) return;
   if (e.key === "/" && !$("draft").classList.contains("hidden")) { e.preventDefault(); $("choose").focus(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !$("undo").disabled) { e.preventDefault(); $("undo").click(); }

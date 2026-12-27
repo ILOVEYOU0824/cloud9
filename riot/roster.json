@@ -1,5 +1,5 @@
 {
-  "note": "Current rosters, newer than the GRID data (checked 2026-12-20; most are reported signings, not all officially announced). pro_name = the player's name in GRID games.",
+  "note": "Current rosters, newer than the GRID data (checked 2026-12-28; most are reported signings, not all officially announced). pro_name = the player's name in GRID games.",
   "teams": [
     {
       "team": "Cloud9 Kia", "code": "C9", "color": "#1b9ddb",
@@ -406,7 +406,8 @@
       "season": "LCK 2027",
       "sources": [
         "https://www.invenglobal.com/articles/28901/dplus-kia-builds-formidable-topside-with-signings-of-doran-and-kanavi",
-        "https://esportnow.gg/lol/news/dplus-kia-officially-signs-delight-for-2027-lck-season"
+        "https://esportnow.gg/lol/news/dplus-kia-officially-signs-delight-for-2027-lck-season",
+        "https://www.invenglobal.com/articles/30336/lck-pushing-to-resolve-unpaid-wages-first-in-dplus-kia-situation"
       ],
       "players": [
         {
@@ -435,7 +436,8 @@
           "pro_name": "Delight"
         }
       ],
-      "grid_team": "Dplus KIA"
+      "grid_team": "Dplus KIA",
+      "note": "The LCK is leading a sale of the team's slot over unpaid wages (2026-12-22); it wants to keep this roster"
     },
     {
       "team": "KT Rolster", "code": "KT", "color": "#b3001b",
@@ -550,8 +552,8 @@
       "team": "HANJIN BRION", "code": "BRO", "color": "#1c5c3a",
       "season": "LCK 2027",
       "sources": [
-        "https://egamersworld.com/lol/news/37857/hanjin-brion-re-signs-full-roster-for-lck-2027-sea-9-JZCIHdG",
-        "https://www.strafe.com/news/read/lck-2027-transfer-market-tracker-all-moves/"
+        "https://www.etoday.co.kr/news/view/2649824",
+        "https://egamersworld.com/lol/news/37857/hanjin-brion-re-signs-full-roster-for-lck-2027-sea-9-JZCIHdG"
       ],
       "players": [
         {
@@ -568,8 +570,8 @@
           "pos": "MIDDLE",
           "name": "Roamer",
           "pro_name": "Roamer",
-          "note": "일부 사이트는 SeTab도 새 미드로 올림, 확인 안 됨",
-          "note_en": "Some sites also list SeTab as the new mid, unconfirmed"
+          "note": "재계약한 기존 주전. SeTab도 새 미드로 공식 영입돼 누가 먼저 나올지는 미정",
+          "note_en": "Last year's starter, re-signed. SeTab was also signed as a mid, so the starter is not settled"
         },
         {
           "pos": "BOTTOM",
@@ -583,7 +585,7 @@
         }
       ],
       "grid_team": "OKSavingsBank BRION",
-      "note": "Renamed from OKSavingsBank BRION; sub SeTab (mid)"
+      "note": "Renamed from OKSavingsBank BRION; two mids signed, Roamer and SeTab"
     },
     {
       "team": "BNK FEARX", "code": "BFX", "color": "#8c6a00",
@@ -846,8 +848,8 @@
       "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/NAVI-Logo.svg/250px-NAVI-Logo.svg.png",
       "season": "LEC 2027",
       "sources": [
-        "https://www.sheepesports.com/en/articles/natus-vincere-completed-roster-for-lec-2027/en",
-        "https://esportsdock.com/news/2026-11-19-karis-navi-lec-2027-mid-reported/"
+        "https://esport.vision/lol/news/navi-lec-2027-roster-official-zest-karis-supa",
+        "https://www.sheepesports.com/en/articles/natus-vincere-completed-roster-for-lec-2027/en"
       ],
       "players": [
         {
@@ -876,15 +878,14 @@
           "pro_name": "Parus"
         }
       ],
-      "grid_team": "Natus Vincere",
-      "note": "Reported, not officially revealed"
+      "grid_team": "Natus Vincere"
     },
     {
       "team": "Shifters", "code": "SHF", "color": "#7a2f8a",
       "season": "LEC 2027",
       "sources": [
-        "https://theloadout.com/shifters-complete-2027-lec-roster-with-five-new-starters",
-        "https://rostermania.brunob.dev/lec/transfers"
+        "https://esport.vision/lol/news/shifters-lec-2027-roster-official-adam-daglas-kamiloo-samd-fleshy",
+        "https://theloadout.com/shifters-complete-2027-lec-roster-with-five-new-starters"
       ],
       "players": [
         {
@@ -913,8 +914,7 @@
           "pro_name": "Fleshy"
         }
       ],
-      "grid_team": "Shifters",
-      "note": "Reported, not officially revealed"
+      "grid_team": "Shifters"
     },
     {
       "team": "SK Gaming", "code": "SK", "color": "#33476b",
@@ -957,8 +957,8 @@
       "team": "Team Heretics", "code": "TH", "color": "#7a6430",
       "season": "LEC 2027",
       "sources": [
-        "https://www.sheepesports.com/us/articles/team-heretics-completed-roster-for-lec-2027/en",
-        "https://www.strafe.com/news/read/razork-returns-to-team-heretics-after-five-seasons-with-fnatic/"
+        "https://esport.vision/lol/news/jackies-and-jun-officially-join-team-heretics-lec-2027",
+        "https://www.sheepesports.com/us/articles/team-heretics-completed-roster-for-lec-2027/en"
       ],
       "players": [
         {
