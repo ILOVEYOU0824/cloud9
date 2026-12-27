@@ -1,0 +1,22 @@
+# Task given to Junie on 2026-12-28: one-page match prep sheet
+
+Build one feature end to end: before a match the coach opens one printable page about the opponent and takes it to the team meeting. Today this information is spread over several screens. Follow .junie/AGENTS.md. Read web/index.html first (renderLobby, briefPoints, recNote, talk, renderTeam and pools, renderDuels, memos, seriesBans, sideChoice, macro and jungle start helpers startOf and startTxt, team-dialog, the @media print block, fill, el, t, api, pct, range, nG) and riot/server.py (draft_context, draft, pool_view, duel_summary, head_to_head) to see what each field means. Also read tests/test_web.py.
+
+What the coach needs:
+1. When both teams are chosen on the first screen (the lobby), a button 'Match prep sheet' / '경기 준비 한 장' next to the briefing. It opens the sheet inside the page, with a choice of which of the two teams is ours (start with Cloud9 if one team name contains Cloud9, otherwise blue), a Print button and a way back that returns keyboard focus to the button.
+2. The sheet, for our team against the other one, in this order: (a) header: both teams with logos, our side, series format, who drafts first, win chance before the draft with the existing explanation when the leagues differ, and the date the pro data ends if the page knows it; (b) our ban targets: the top 5 rows of the ban advice for our side with a short reason each; (c) the opponent's five players, one row per lane: name, up to 3 main champions still available with games and wins, and the record of our laner against theirs with the number of games; a player with too few pro games is shown with solo queue champions labelled as solo queue, or said to have few records; (d) first pick candidates: top 3 of the pick advice for our side; (e) what to watch for: the existing briefing points, written from data only; (f) the coach's own notes about the opponent if there are any, and a few empty lines for handwriting.
+3. For (d) the server gives pick advice only after the first six bans. So send a draft request with six assumed bans: ours are our best ban targets, theirs are the most likely bans from the predict field for their side. Never repeat a champion or use a Fearless-locked one. Print next to the candidates which bans were assumed. If six bans cannot be filled from those lists, leave the candidates out and say why. Never fill the gap with a guess.
+4. If a series is already going on, the sheet respects the Fearless locks and lists them in one line.
+5. Printing gives exactly one A4 portrait page in black on white, in Korean and in English, with nothing else of the app on it. Printing the finished draft with Ctrl+P must keep working as it does now when the sheet is not open.
+
+Rules that matter:
+- No server change and no new dependency. Reuse existing functions, classes and wording instead of writing the same thing twice. The draft in progress, the saved series and localStorage must not change by opening, printing or closing the sheet.
+- Every number comes from the responses, with its number of games. Under 3 games show the count, not a percentage. A win chance is called an estimate.
+- Scrim results are confidential: do not put them on the sheet.
+- Requests can fail, or finish after the coach has changed team, side or language: show the error with a retry, and never show an older answer for another choice.
+- Text from data and notes is set as text, never as HTML.
+- Both languages, keyboard and screen reader support, 375 px wide without sideways scrolling. Keep the plain look of the app: no emoji, no gradients, no new colours.
+
+Tests: put choosing the assumed bans and building the sheet's data in small functions between two marker comments, as the page does for the scrim helpers, and test them with node in tests/test_web.py the way its other tests do. Cover: blue and red as our side, either team drafting first (the order of the six bans comes from META.order), an overlap between our targets and their likely bans, locked champions, too few champions to fill six bans, a player without pro records, a late response after the choice changed, and that no scrim data reaches the sheet. Run python -m unittest tests.test_web and the whole suite. The built model is not available here, so say what you could not check in a browser.
+
+Finish with a list of changed files, the decisions you made, and what is untested.

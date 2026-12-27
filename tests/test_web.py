@@ -40,7 +40,7 @@ class WebTest(unittest.TestCase):
                  "const f = new Function('document', code + '; return tabKeydown;')(document);"
                  "const run = (i,key) => { f({target:tabs[i], key, preventDefault:()=>prevented++}); return [active,focused,prevented]; };"
                  "const tabResults = [run(3,'ArrowRight'),run(0,'ArrowLeft'),run(2,'Home'),run(0,'End'),run(1,'Tab')];"
-                 "const chooseCode = 'function choose' + h.split('function choose')[1].split('// The one reason')[0];"
+                 "const chooseCode = 'function choose(key)' + h.split('function choose(key)')[1].split('// The one reason')[0];"
                  "const choice = (actions, source, key) => { let focus = '';"
                  " const input = {value: 'text', matches: () => true, closest: () => true, focus: () => focus = 'choose'}, undo = {focus: () => focus = 'undo'};"
                  " const doc = {activeElement: source === 'input' ? input : {matches: () => true, closest: () => source === 'card'}};"
@@ -363,6 +363,235 @@ console.log(JSON.stringify([steps,prevented]));
         page = PAGE.read_text(encoding="utf-8")
         body = page.split("function summary(d) {")[1].split("\n}\n")[0]
         self.assertIn("d.plan.blue.lanes)", body.split("d.plan.blue.lanes\n")[0])
+
+    def run_prep_js(self, body):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const start = '// match prep helpers', end = '// end match prep helpers';
+if (!h.includes(start) || !h.includes(end) || h.indexOf(end) < h.indexOf(start)) throw Error('missing match prep helper markers');
+const code = h.split(start)[1].split(end)[0];
+const run = new Function(code + '\nreturn async function() {\n' + process.argv[2] + '\n};')();
+const timer = setTimeout(() => { console.error('match prep test timed out'); process.exitCode = 1; }, 5000);
+run().then(result => console.log(JSON.stringify(result))).catch(e => { console.error(e); process.exitCode = 1; }).finally(() => clearTimeout(timer));
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE), body], capture_output=True, text=True, encoding="utf-8", timeout=20)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_prep_page_script_parses_and_render_uses_text_nodes(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+new Function(h.split('<script>')[1].split('</script>')[0]);
+const helpers = h.split('// match prep helpers')[1].split('// end match prep helpers')[0];
+const render = 'function renderPrepSheet' + h.split('function renderPrepSheet')[1].split('function memoBox')[0];
+const run = new Function('lang', `
+const t = (ko,en) => lang === 'ko' ? ko : en;
+const META = {positions:['TOP'],comfort_min:3,pro:{games:2},matches:2};
+const output = {}, $ = id => id === 'best-of' ? {value:'3'} : output;
+const el = (tag,attrs={},...children) => ({tag,attrs,children:children.flat(Infinity).filter(x=>x!=null)});
+const fill = (node,...children) => {node.children=children;};
+const nG = (n,w='game') => n+' '+w+(n===1?'':'s');
+const ko = x => x, posKo = x => x, sideKo = x => x, logo = x => el('span',{text:x});
+const teamOf = n => ({roster:{TOP:n+' player'}}), memos = () => ({Red:'<img onerror=alert(1)>'});
+const startOf = () => null, startTxt = () => '', briefPoints = () => [];
+const pct = n => n + '%';
+const recNote = () => "ranked", champIcon = x => el("icon",{text:x});
+${helpers}\n${render}
+const before = {blue_win:.6,strength:{used:false},pools:{red:[],blue:[]},duels:[],macro:{},scrims:['SECRET_SCRIM']};
+const body = {teams:{blue:'Blue',red:'Red'},subs:{blue:{},red:{}},first:'red',locked:[]};
+renderPrepSheet({before,ban:{meta:{until:'2026-01-02',league:'LCS'},rows:[{key:'Ban'}]},pick:null,bans:null},body,'blue');
+return output;`);
+console.log(JSON.stringify([run('ko'),run('en')]));
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        ko, en = json.loads(r.stdout)
+        self.assertNotIn("SECRET_SCRIM", r.stdout)
+        self.assertIn("Blue player", r.stdout)
+        self.assertIn("Red player", r.stdout)
+        self.assertIn("Candidates omitted", json.dumps(en))
+        self.assertIn("LCS data through 2026-01-02", r.stdout)
+        self.assertIn("<img onerror=alert(1)>", r.stdout)
+        self.assertNotIn('"tag":"img"', r.stdout)
+        self.assertTrue(ko["children"] and en["children"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_prep_bans_follow_turn_order_dedupe_and_locks(self):
+        got = self.run_prep_js(r"""
+const order = [['F','ban'],['S','ban'],['F','ban'],['S','ban'],['F','ban'],['S','ban'],['F','pick']];
+const targets = ['locked','A','shared','B','C','D'].map(key => ({key}));
+const likely = ['locked','shared','A','X','Y','Z'].map(key => ({key}));
+return ['blue','red'].flatMap(first => ['blue','red'].map(us => ({first, us,
+  bans: choosePrepBans(order, first, us, targets, likely, ['locked'])})));
+""")
+        for case in got:
+            first, us = case["first"], case["us"]
+            them = "red" if us == "blue" else "blue"
+            sides = [first, "red" if first == "blue" else "blue"] * 3
+            keys = ["A", "shared", "B", "X", "C", "Y"] if first == us else ["shared", "A", "X", "B", "Y", "C"]
+            self.assertEqual(case["bans"], [{"side": s, "key": k} for s, k in zip(sides, keys)])
+            self.assertEqual(sum(b["side"] == us for b in case["bans"]), 3)
+            self.assertEqual(sum(b["side"] == them for b in case["bans"]), 3)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_prep_bans_return_null_when_one_side_runs_out(self):
+        got = self.run_prep_js(r"""
+const order = [['F','ban'],['S','ban'],['F','ban'],['S','ban'],['F','ban'],['S','ban']];
+const rows = keys => keys.map(key => ({key}));
+return [choosePrepBans(order, 'blue', 'blue', rows(['A','B','C']), rows(['A','B','X']), []),
+  choosePrepBans(order, 'red', 'blue', rows(['A','B','C']), rows(['X','Y','Z']), ['C'])];
+""")
+        self.assertEqual(got, [None, None])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_prep_bans_use_the_supplied_order(self):
+        got = self.run_prep_js(r"""
+const order = [['F','ban'],['F','ban'],['S','ban'],['S','ban'],['S','ban'],['F','ban']];
+const rows = keys => keys.map(key => ({key}));
+return choosePrepBans(order,'red','blue',rows(['A','B','C','D']),rows(['A','X','Y','Z']),[]);
+""")
+        self.assertEqual(got, [{"side": "red", "key": "A"}, {"side": "red", "key": "X"},
+            {"side": "blue", "key": "B"}, {"side": "blue", "key": "C"}, {"side": "blue", "key": "D"},
+            {"side": "red", "key": "Y"}])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_prep_data_sanitizes_and_uses_our_side_records(self):
+        got = self.run_prep_js(r"""
+const champ = (key,games,wins) => ({key,games,wins,scrim:'SECRET_CHAMP',recent:999});
+const row = (pos,player,open,solo) => ({pos,player,open,solo,scrim:'SECRET_POOL'});
+const d = {scrims:['SECRET_DRAFT'], pools: {
+  blue: [row('TOP','BlueTop',[champ('Lock',9,8),champ('B1',3,2),champ('B2',4,1),champ('B3',5,4),champ('B4',6,3)], [champ('BS',20,10)]),
+         row('JUNGLE','BlueJg',[champ('Lock',6,4),champ('Thin',2,1)],
+             [champ('Lock',20,10),champ('SJ',15,9),champ('SJ2',12,6),champ('SJ3',10,5),champ('SJ4',9,4)]),
+         row('MIDDLE','BlueMid',[],[])],
+  red: [row('TOP','RedTop',[champ('R1',5,3)],[champ('RS',12,7)]),
+        row('JUNGLE','RedJg',[],[champ('RJ',8,3)]), row('MIDDLE','RedMid',[],[])]},
+  duels: [{pos:'TOP',blue:'BlueTop',red:'RedTop',games:7,wins:5,box:{scrim:'SECRET_DUEL'}},
+          {pos:'JUNGLE',blue:'BlueJg',red:'RedJg',games:4,wins:1,scrim:'SECRET_DUEL'},
+          {pos:'MIDDLE',blue:'BlueMid',red:'RedMid',games:2,wins:0}]};
+const ban = {action:'ban',scrim:'SECRET_ADVICE',rows:[{key:'Lock',player:{name:'Hidden',games:9}},
+  {key:'Ban',player:{name:'Enemy',games:6,solo:[30,20],scrim:'SECRET_PLAYER'},scrim:'SECRET_ROW'}, {key:'Ban2'}]};
+const pick = {action:'pick',rows:[{key:'Pick',player:{name:'Ours',games:3,vs:{scrim:'SECRET_VS'}}},{key:'Lock',player:null},{key:'Pick2',player:null}]};
+return ['blue','red'].map(us => buildPrepData(d,ban,pick,['TOP','JUNGLE','MIDDLE'],us,['Lock'],3,'note'));
+""")
+        common = {
+            "bans": [{"key": "Ban", "player": {"name": "Enemy", "games": 6}}, {"key": "Ban2", "player": None}],
+            "picks": [{"key": "Pick", "player": {"name": "Ours", "games": 3}}, {"key": "Pick2", "player": None}],
+            "locks": ["Lock"], "note": {"text": "note", "cut": False},
+        }
+        self.assertEqual(got[0], {**common, "players": [
+            {"pos": "TOP", "player": "RedTop", "source": "pro", "champions": [{"key": "R1", "games": 5, "wins": 3}],
+             "opponent": "BlueTop", "duel": {"games": 7, "wins": 5}},
+            {"pos": "JUNGLE", "player": "RedJg", "source": "solo", "champions": [{"key": "RJ", "games": 8, "wins": 3}],
+             "opponent": "BlueJg", "duel": {"games": 4, "wins": 1}},
+            {"pos": "MIDDLE", "player": "RedMid", "source": "few", "champions": [], "opponent": "BlueMid", "duel": {"games": 2, "wins": 0}},
+        ]})
+        self.assertEqual(got[1], {**common, "players": [
+            {"pos": "TOP", "player": "BlueTop", "source": "pro", "champions": [
+                {"key": "B1", "games": 3, "wins": 2}, {"key": "B2", "games": 4, "wins": 1}, {"key": "B3", "games": 5, "wins": 4}],
+             "opponent": "RedTop", "duel": {"games": 7, "wins": 2}},
+            {"pos": "JUNGLE", "player": "BlueJg", "source": "solo", "champions": [
+                {"key": "SJ", "games": 15, "wins": 9}, {"key": "SJ2", "games": 12, "wins": 6}, {"key": "SJ3", "games": 10, "wins": 5}],
+             "opponent": "RedJg", "duel": {"games": 4, "wins": 3}},
+            {"pos": "MIDDLE", "player": "BlueMid", "source": "few", "champions": [], "opponent": "RedMid", "duel": {"games": 2, "wins": 2}},
+        ]})
+        self.assertNotIn("SECRET_", json.dumps(got))
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_prep_data_without_pro_records(self):
+        got = self.run_prep_js(r"""
+const d = {pools:{red:[{pos:'TOP',player:'Rookie',open:[],solo:[{key:'Solo',games:11,wins:6}]}],blue:[]},duels:[]};
+return buildPrepData(d,{rows:[]},{rows:[]},['TOP'],'blue',[],3,'');
+""")
+        self.assertEqual(got, {"bans": [], "picks": [], "players": [{"pos": "TOP", "player": "Rookie", "source": "solo",
+            "champions": [{"key": "Solo", "games": 11, "wins": 6}], "opponent": "", "duel": None}], "locks": [], "note": {"text": "", "cut": False}})
+        got = self.run_prep_js("return [prepNote('a\\n'.repeat(14)), prepNote('a\\n'.repeat(15)), prepNote('b'.repeat(701))].map(n => [n.text.length, n.cut]);")
+        self.assertEqual(got, [[27, False], [27, True], [700, True]])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_load_prep_assumes_their_first_pick_when_they_draft_first(self):
+        got = self.run_prep_js(r"""
+const order = [['F','ban'],['S','ban'],['F','ban'],['S','ban'],['F','ban'],['S','ban'],['F','pick']];
+const out = [];
+for (const first of ['blue','red']) for (const us of ['blue','red']) {
+  const calls = [], them = us === 'blue' ? 'red' : 'blue';
+  const body = {first,actions:[],locked:['Lock'],teams:{blue:'Blue',red:'Red'},roles:{blue:{},red:{}}};
+  const request = async (path, b) => {
+    calls.push({path,body:JSON.parse(JSON.stringify(b))});
+    const rows = keys => keys.map(key => ({key}));
+    return {first:b.first,stage:b.actions.length ? 'pick' : 'before',
+      advice:{action:b.actions.length ? 'pick' : 'ban',rows:rows(b.actions.length ? ['Pick' + b.actions.length] : ['Lock','A','B','C','D'])},
+      predict:{side:b.first,rows:rows(b.actions.length ? ['Theirs','Other'] : ['Lock','X','Y','Z','W'])}};
+  };
+  const result = await loadPrep(request,body,order,us,() => true);
+  out.push({first,us,them,calls,result,original:body});
+}
+return out;
+""")
+        for case in got:
+            first, us = case["first"], case["us"]
+            before_calls = [c for c in case["calls"] if not c["body"]["actions"]]
+            pick_calls = [c for c in case["calls"] if c["body"]["actions"]]
+            self.assertEqual({c["body"]["first"] for c in before_calls}, {"blue", "red"})
+            self.assertTrue(all(c["path"] == "/api/draft" for c in case["calls"]))
+            expected_bans = [{"side": side, "key": ("ABC" if side == us else "XYZ")[i // 2]}
+                             for i, side in enumerate([first, "red" if first == "blue" else "blue"] * 3)]
+            self.assertEqual(case["result"]["bans"], expected_bans)
+            self.assertEqual(case["result"]["before"]["first"], first)
+            self.assertEqual(case["result"]["before"]["stage"], "before")
+            pick_body, keys = pick_calls[-1]["body"], [b["key"] for b in expected_bans]
+            self.assertEqual({c["body"]["first"] for c in pick_calls}, {first})
+            self.assertEqual([c["body"]["actions"] for c in pick_calls], [keys] if first == us else [keys, keys + ["Theirs"]])
+            self.assertEqual(case["result"].get("theirPick"), None if first == us else "Theirs")
+            self.assertEqual(pick_body["locked"], ["Lock"])
+            self.assertEqual(pick_body["teams"], {"blue": "Blue", "red": "Red"})
+            self.assertEqual(case["original"]["actions"], [])
+            self.assertEqual(case["result"]["ban"]["rows"][1]["key"], "A")
+            self.assertEqual(case["result"]["pick"]["rows"][0]["key"], "Pick6" if first == us else "Pick7")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_load_prep_drops_stale_responses_and_propagates_failures(self):
+        got = self.run_prep_js(r"""
+const order = [['F','ban'],['S','ban'],['F','ban'],['S','ban'],['F','ban'],['S','ban'],['F','pick']];
+const body = {first:'blue',actions:[],locked:[],teams:{blue:'A',red:'B'},roles:{blue:{},red:{}}};
+const response = b => ({first:b.first,advice:{rows:['A','B','C'].map(key => ({key}))},
+  predict:{rows:['X','Y','Z'].map(key => ({key}))}});
+async function stale(stage) {
+  let release, reached, current = true, count = 0, held = false;
+  const waiting = new Promise(resolve => reached = resolve);
+  const request = (path,b) => { count++; if (!held && (b.actions.length ? 'pick' : 'before') === stage) {
+    held = true;
+    return new Promise(resolve => { release = () => resolve(response(b)); reached(); });
+  } return Promise.resolve(response(b)); };
+  const pending = loadPrep(request,body,order,'blue',() => current);
+  await waiting; current = false; release();
+  return {result:await pending,count};
+}
+async function failure(stage) {
+  const request = async (path,b) => { if ((b.actions.length ? 'pick' : 'before') === stage) throw Error('network-' + stage); return response(b); };
+  try { await loadPrep(request,body,order,'blue',() => true); return 'not thrown'; } catch (e) { return e.message; }
+}
+return {before:await stale('before'),pick:await stale('pick'),failBefore:await failure('before'),failPick:await failure('pick')};
+""")
+        self.assertIsNone(got["before"]["result"])
+        self.assertIsNone(got["pick"]["result"])
+        self.assertEqual(got["failBefore"], "network-before")
+        self.assertEqual(got["failPick"], "network-pick")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_load_prep_without_pro_prediction_omits_pick(self):
+        got = self.run_prep_js(r"""
+const order = [['F','ban'],['S','ban'],['F','ban'],['S','ban'],['F','ban'],['S','ban'],['F','pick']];
+const body = {first:'red',actions:[],locked:[]}, calls = [];
+const request = async (path,b) => { calls.push({path,body:b}); return {first:b.first,advice:{rows:[{key:'A'},{key:'B'},{key:'C'}]},predict:null}; };
+return {result:await loadPrep(request,body,order,'blue',() => true),calls};
+""")
+        self.assertEqual(got["result"]["before"]["first"], "red")
+        self.assertIsNone(got["result"]["bans"])
+        self.assertIsNone(got["result"]["pick"])
+        self.assertEqual({call["body"]["first"] for call in got["calls"]}, {"blue", "red"})
+        self.assertTrue(all(call["body"]["actions"] == [] for call in got["calls"]))
 
     def run_scrim_js(self, body):
         check = r"""

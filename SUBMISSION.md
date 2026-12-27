@@ -77,6 +77,8 @@ moved, ending on the real result. The games it got wrong are in the list too.
   case found is fixed and covered by a test.
 - **Game review**: any finished game of the series, one ban or pick at a time: our top three at that moment, where the real
   choice ranked, the win chance before and after, and the three choices that moved it most
+- **Match prep sheet**: one A4 page for the team meeting: ban targets, first pick candidates with the bans assumed for
+  them, the five opponents with their main champions and lane records, what to watch for, and room for notes
 - **Scrim results**: paste the team's practice games from Excel or Google Sheets, or open a CSV file. Rows that are not
   understood are listed with the reason, the same sheet is never counted twice, and the record appears under
   recommended picks. It stays in the browser and does not change the win chance, because it cannot be checked
@@ -138,10 +140,10 @@ moved, ending on the real result. The games it got wrong are in the list too.
   repository). The full build, the dashboard and the test suite run from it, and its code inspection was run on the
   whole project. It exposed broken run configurations, a data path problem and files left open; all are fixed.
 - **Junie** (JetBrains coding agent): reviewed the code three times (33 findings, 28 fixed) and wrote the keyboard and
-  screen reader support. It found two leaks in our own accuracy check, and it built the step-by-step game review and
-  the scrim import from written tasks (`.junie/tasks`). Its rules are in `.junie/AGENTS.md`.
-- **Qodana** (JetBrains code analysis): runs on every push together with the tests on Linux, macOS and Windows
-  (`.github/workflows/checks.yml`). `qodana.yaml` gives the reason for each rule we turned off; any other report fails
+  screen reader support. It found two leaks in our own accuracy check, and it built the step-by-step game review,
+  the scrim import and the match prep sheet from written tasks (`.junie/tasks`). Its rules are in `.junie/AGENTS.md`.
+- **Qodana** (JetBrains code analysis): runs on every push together with the tests on Linux and Windows
+  (`.github/workflows/checks.yml`; macOS is tested once a week). `qodana.yaml` gives the reason for each rule we turned off; any other report fails
   the check.
 - **Claude Code** (AI coding agent): wrote most of the code from the team's design decisions, ran the experiments
   and the browser checks.

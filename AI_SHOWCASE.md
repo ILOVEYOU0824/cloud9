@@ -2,7 +2,7 @@
 
 Fearless Draft Planner was built by one author with two AI agents. The author set the goals and the rules.
 **Claude Code** wrote most of the code and ran the experiments. **Junie**, the JetBrains agent, was the second pair
-of eyes: it reviewed the code three times, wrote the keyboard and screen reader support and built two features, the game review and the scrim import. **PyCharm** is where the
+of eyes: it reviewed the code three times, wrote the keyboard and screen reader support and built three features: the game review, the scrim import and the match prep sheet. **PyCharm** is where the
 project runs, is tested and is inspected.
 
 Most of the app existed before Junie joined on 2026-12-22. On that day the author asked Claude Code to operate
@@ -63,7 +63,7 @@ wins, so Varus into Kalista read 11 wins in 25 games when the record is 7. The a
 
 Not changed: a speed concern that measured 2.5 ms per lookup, and sample sizes for two averages, which are still to do.
 
-## Two features built by Junie
+## Three features built by Junie
 
 The coach-view review asked for a way to look back at a game. Junie got that as a task: what the coach needs and what
 must never happen, not how to build it ([the full text](.junie/tasks/game-review.md)). It designed and wrote the
@@ -87,6 +87,13 @@ change: one extra column, such as notes, made it refuse the whole file, and it d
 extra columns are listed and skipped. A table of Korean characters it had written by hand was replaced by the browser's
 own decoder.
 
+The third task was the **match prep sheet** ([the full text](.junie/tasks/match-prep-sheet.md)): one printable page about
+the opponent. Junie wrote the data part, the retry after a failed request, the check that a late answer never replaces a
+newer one, and nine tests. It also noticed a gap in the task: the first pick advice belongs to the side that drafts
+first. It got around that by assuming we draft first. The sheet now assumes the opponent's most likely first pick
+instead and prints every assumption. Printing it to PDF from a real browser led to the other changes: the page became a
+real A4 layout with champion pictures, and a very long note no longer runs on to more pages.
+
 ## What PyCharm and Qodana caught
 
 - **Run configurations.** Opening ours in the editor failed because an option was missing from the shared files. All
@@ -100,8 +107,8 @@ own decoder.
 - **Qodana**, run locally on a clean copy: 240 reports. Two unused imports and four unused parameters were removed. The
   45 "unreachable code" reports were wrong: they are lines of the server that run on every visit. A later scan led to a
   few more small clean-ups.
-- **Qodana on every push.** GitHub now runs [Qodana and the tests](.github/workflows/checks.yml) on Linux, macOS and
-  Windows after each push. [qodana.yaml](qodana.yaml) lists each rule we turned off and why; any other report fails
+- **Qodana on every push.** GitHub now runs [Qodana and the tests](.github/workflows/checks.yml) on Linux and
+  Windows after each push, and the tests on [macOS](.github/workflows/macos.yml) once a week. [qodana.yaml](qodana.yaml) lists each rule we turned off and why; any other report fails
   the check.
 
 ## What we learned
