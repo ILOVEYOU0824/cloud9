@@ -27,6 +27,5 @@ exclude:
     paths: [riot/server.py]
   - name: PyMethodOverridingInspection
     paths: [riot/server.py]
-  # contextvars is in the standard library.
+  # Reports what is installed on the machine that runs Qodana, not our code. The tests install requirements.txt and would fail.
   - name: PyPackageRequirementsInspection
-    paths: [riot/i18n.py]
