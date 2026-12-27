@@ -1,14 +1,14 @@
 <!--
-제출 전 체크리스트 (Devpost 규칙·Submission Specifics·GRID LICENSE.md, 2026-12-20 확인)
+제출 전 체크리스트 (Devpost 규칙·Submission Specifics·GRID LICENSE.md, 2026-12-28 다시 확인)
 - [x] 오픈소스 라이선스 파일 (MIT, LICENSE)
-- [x] 심사위원이 API 키 없이 실행 가능 (riot/solo_snapshot.json.gz, README Quick start)
+- [x] 심사위원이 API 키 없이 실행 가능 (riot/solo_snapshot.json.gz, README Quick start; 새 폴더에서 확인)
 - [x] 선수 솔로랭크 계정은 저장소·화면에서 제외 (riot/accounts.json, git-ignored; 히스토리에서도 제거)
-- [ ] 공개 GitHub 저장소에 올리고 About에 라이선스가 보이는지 확인 (GRID 데이터·cache/는 올리지 않음)
-- [ ] 데모 링크: 공개 웹사이트로 호스팅하지 않음 (GRID 라이선스 3(a)). "judge-accessible build" = 저장소 + README
-- [ ] 유튜브 공개 데모 영상, 3분 미만 (아래 대본). 선수 계정 ID가 화면에 나오지 않음
-- [ ] Claude 설정에서 대화가 모델 학습에 쓰이지 않게 끄기 (GRID LICENSE 4(c))
-- [ ] Devpost 폼: 아래 Description / Methodology / Tooling / Testing 붙여넣기
-- [ ] 보너스(선택): JetBrains IDE·Junie·Air로 AI를 쓴 경우만 해당
+- [x] 공개 GitHub 저장소 (GRID 데이터·cache/는 올리지 않음)
+- [x] 데모 링크: 공개 웹사이트로 호스팅하지 않음 (GRID 라이선스 3(a)). "judge-accessible build" = 저장소 + README
+- [x] 데모 영상 파일 (2분 37초, 아래 대본). 팀 로고와 선수 계정 ID가 화면에 나오지 않음
+- [x] Devpost 임시 저장본: 설명·방법·도구·테스트 안내·사진 7장
+- [ ] 유튜브에 "공개"로 올리고 주소를 Devpost에 넣기
+- [ ] Devpost 설문 2개, 자격 확인 칸, 약관 칸, 최종 Submit (본인만)
 마감: 2027-01-13 04:00 (한국 시간) = 2027-01-12 11:00 PT. 심사 1/27–2/3 PT 동안 저장소 공개 유지
 -->
 
@@ -166,19 +166,25 @@ No Riot API key and no account needed. With Python 3.11+:
 Solo queue statistics ship as an aggregate summary (`riot/solo_snapshot.json.gz`), so the build does not need
 the Riot API. The GRID data is not hosted anywhere by this project, as its license requires.
 
-## Demo video script (under 3 minutes)
+## Demo video script (2:37)
 
-| Time | On screen | Say |
+Recorded from a fresh clone of this repository, with team logos hidden in Settings. The narration is a computer-generated voice.
+
+| Start | On screen | Say |
 |---|---|---|
-| 0:00–0:15 | "Check on real games": Cloud9's latest game, before the draft | "Any tool can show a win chance. The question is whether a coach can trust it. This is Fearless Draft Planner, and it lets you check." |
-| 0:15–0:45 | Press Play; stop on a pick that was in the top five and on one that was not; "Show result" | "This is a real Cloud9 game the model was not trained on. At each step you see the real choice, what we would have advised with only what was known that day, and how the win chance moved. Then the real result." |
-| 0:45–1:00 | Scroll up to the bars; then filter "Wrong" | "Across 255 games, sides we gave 70 to 80 percent won 77 percent. The misses are listed too. Most of the result is team strength, so we use the draft numbers to choose between options, not to call winners." |
-| 1:00–1:20 | Draft tab: choose Cloud9 Kia and Team Liquid by logo; stay on the briefing, then "Start the draft" | "Now today's match. The briefing shows how each player has done against their opponent, their main champions and the bans to consider." |
-| 1:20–1:45 | First ban phase; open "Why these three" and "likely choices" | "Bans follow what this opponent's players play and get banned against them. Below, the five champions they most likely take next." |
-| 1:45–2:10 | Pick phase: the top card's reply line and the Fearless line | "Picks are ranked by the win chance left after their best counter-pick. The card says when a pick uses up our player's comfort champion for the rest of the series, or takes theirs." |
-| 2:10–2:30 | Finish the draft with the auto opponent, open the game plan, then the map preview | "The computer can draft like the opponent, so a coach can practise. After the draft: lane matchups, the ultimate to wait for, and the usual flow of the game." |
-| 2:30–2:50 | Record a win; game 2 opens with ten champions locked and each player's remaining champions | "Fearless is about the whole series: used champions lock, and you see what each player has left." |
-| 2:50–2:58 | README: the list of rejected ideas | "Ideas that did not hold up are listed with their numbers. Official GRID data, run and tested in PyCharm, reviewed by Junie." |
+| 0:00 | A counter of locked champions, game 1 to game 5 | Under Fearless Draft, every champion picked is locked for the rest of the series. By game five, forty champions can be gone. Coaches track that in spreadsheets, between games, against the clock. |
+| 0:13 | Choose Cloud9 Kia and Team Liquid; the briefing | Fearless Draft Planner is a draft room for Cloud9's League of Legends coaches. Choose the match, and the briefing shows each lane's record, main champions, early habits, and bans to consider. |
+| 0:25 | The match prep sheet | One click turns it into a page to print for the team meeting. |
+| 0:32 | First ban phase with the computer as the opponent | The draft follows the real tournament order. Every ban comes with its reason: who plays it, and how often it appears in pro games. |
+| 0:41 | Pick phase: the cards, then the likely choices | Each pick shows our win chance, and what is left of it after the opponent's best answer. The card says when a pick uses up a comfort champion, or takes one from them. And this is what they are most likely to choose next. |
+| 0:56 | The computer finishes the draft; the game plan | The computer can draft like the opponent, so coaches can practice. Then the game plan covers every lane, who to focus, and which ultimate to wait for. |
+| 1:10 | Two saved plans side by side | Save the draft as a plan, try another, and compare them side by side. |
+| 1:22 | Record the winner; game 2; plans that no longer work | Record the winner, and all ten picks lock. You see what every player has left, and which saved plans no longer work. |
+| 1:30 | Review game 1 and its biggest swings | Replay any finished draft to see the choices that moved the win chance most. |
+| 1:38 | Check on real games: Cloud9's latest game, step by step | Any tool can show a win chance. This one lets you check it. These are two hundred fifty-five real pro games the model never trained on. Press play. The real draft runs step by step, beside what we would have advised, knowing only what was known that day. |
+| 2:01 | Calibration bars, then the "Wrong" filter | When the model gave a team seventy to eighty percent, that team won seventy-seven percent of the time. The misses are listed too. Most of the accuracy comes from team strength, and the app says so. |
+| 2:14 | JetBrains tools, and our numbers before and after the leaks were fixed | The project runs, and is tested, in PyCharm. JetBrains Junie reviewed the code three times, and found two leaks in our own accuracy check. Then it built four features, including the prep sheet, the plans, and the game review. Qodana checks every push. |
+| 2:31 | Name, repository, disclaimer | Fearless Draft Planner. Drafts a coach can plan, play, and check. |
 
 ## AI workflow case study (draft for the optional bonus)
 
