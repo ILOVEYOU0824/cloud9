@@ -1,0 +1,32 @@
+# JetBrains Qodana: run on every push by .github/workflows/checks.yml, or locally with `qodana scan`.
+version: "1.0"
+linter: qodana-python-community
+profile:
+  name: qodana.recommended
+
+# Any problem left after the exclusions fails the check.
+failureConditions:
+  severityThresholds:
+    any: 0
+
+exclude:
+  # Style this project does not follow: short names, `M` for the model module.
+  - name: PyPep8NamingInspection
+  - name: PyShadowingNamesInspection
+  # Early returns and `return self.send(...)` in the request handler.
+  - name: PyInconsistentReturnsInspection
+  - name: PyNoneFunctionAssignmentInspection
+  # Caches filled on first use.
+  - name: PyAttributeOutsideInitInspection
+  # Wrong here: values read from JSON have no known type, so it reports reachable code and valid number formats.
+  - name: PyUnreachableCodeInspection
+  - name: PyStringFormatInspection
+  - name: PyNonOverlappingComparisonInspection
+  # `mtime` is the cache key of two lru_cache functions; `log_message` drops arguments it does not use.
+  - name: PyUnusedParameterInspection
+    paths: [riot/server.py]
+  - name: PyMethodOverridingInspection
+    paths: [riot/server.py]
+  # contextvars is in the standard library.
+  - name: PyPackageRequirementsInspection
+    paths: [riot/i18n.py]

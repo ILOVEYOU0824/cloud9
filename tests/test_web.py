@@ -247,6 +247,31 @@ const text = () => JSON.stringify($('review-step').children);
         self.assertEqual(json.loads(r.stdout), [True, True, True, True, True, True, True])
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_a_lost_connection_keeps_the_draft_and_tries_again(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const cut = (a, b) => a + h.split(a)[1].split(b)[0];
+const nodes = {}, $ = id => nodes[id] ||= {textContent: ''}, timers = []; let updates = 0;
+const f = new Function('$','fill','el','t','fetch','LANG','setTimeout','update','document','META',
+  'let last = {state:{next:{}}}, pending = 1; const draft = {actions:["A"],locked:[]};'
+  + cut('async function api(', 'function renderStatus') + cut('function draftFailed(', 'function choose(') + cut('function choose(', '// Keyboard only') + '}'
+  + ';return {api, draftFailed, choose, draft, newer: () => pending++, last: () => last};')
+  ($, (n, ...c) => n.children = c, (tag, attrs) => ({tag, attrs}), (k, e) => e, async () => { throw new TypeError('Failed to fetch'); }, 'en',
+   (fn, ms) => timers.push([fn, ms]), () => updates++, {activeElement: null}, {order: []});
+(async () => {
+  const e = await f.api('/api/draft', {}).catch(x => x);
+  f.draftFailed(e, 1); f.choose('B');
+  const retry = $('advice').children[1].attrs.on.click; retry();
+  timers[0][0](); const tried = updates; f.newer(); timers[0][0]();
+  f.draftFailed(new Error('bad draft'), 2);
+  console.log(JSON.stringify([e.offline, /Lost the connection/.test(e.message), f.last(), f.draft.actions, tried, updates, timers.length, $('draft-error').textContent]));
+})().catch(e => { console.error(e); process.exitCode = 1; });
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [True, True, None, ["A"], 2, 2, 1, "bad draft"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_computer_resumes_after_the_review(self):
         check = r"""
 const h = require('fs').readFileSync(process.argv[1], 'utf8');
@@ -338,6 +363,238 @@ console.log(JSON.stringify([steps,prevented]));
         page = PAGE.read_text(encoding="utf-8")
         body = page.split("function summary(d) {")[1].split("\n}\n")[0]
         self.assertIn("d.plan.blue.lanes)", body.split("d.plan.blue.lanes\n")[0])
+
+    def run_scrim_js(self, body):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+if (!h.includes('// scrim helpers') || !h.includes('// end scrim helpers')) throw Error('missing scrim helper markers');
+const code = h.split('// scrim helpers')[1].split('// end scrim helpers')[0];
+const champions = {'아리':'Ahri', 'ahri':'Ahri', '아지르':'Azir', 'azir':'Azir', 'vi':'Vi', '바이':'Vi'};
+const resolveChampion = s => champions[s.trim().toLowerCase()];
+const players = ['Faker', 'Oner', 'A, B', 'Quote "Q"'];
+const f = new Function('players', 'resolveChampion', code + process.argv[2]);
+console.log(JSON.stringify(f(players, resolveChampion)));
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE), body], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_csv_korean_headers_quotes_and_lines(self):
+        got = self.run_scrim_js(r'''
+return parseScrims('\ufeff날짜,선수,챔피언,결과,상대 챔피언\r\n\r\n2024.2.29," A, B ","아리",승,아지르\r\n2024-3-1,"Quote ""Q""",Vi,LOSS,\r\n', players, resolveChampion);
+''')
+        self.assertEqual(got, {"read": 2, "rows": [
+            {"date": "2024-02-29", "player": "A, B", "champion": "Ahri", "result": "win", "opponent": "Azir"},
+            {"date": "2024-03-01", "player": 'Quote "Q"', "champion": "Vi", "result": "loss", "opponent": ""},
+        ], "errors": [], "ignored": []})
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_reordered_tsv_semicolon_headerless_and_results(self):
+        got = self.run_scrim_js(r"""
+const parse = s => parseScrims(s, players, resolveChampion);
+return [parse('Result\tChampion\tDate\tPlayer\tOpponent\r\nW\tAhri\t2024-1-2\tfaker\tVi\r\nL\tAzir\t2024-1-3\tONER\t'),
+  parse('player;result;date;champion\nFaker;1;2024-01-04;Ahri\nOner;0;2024-01-05;Vi'),
+  parse('2024-01-06,Faker,Ahri,win\n2024-01-07,Oner,Vi,패')];
+""")
+        self.assertEqual([x["read"] for x in got], [2, 2, 2])
+        self.assertTrue(all(not x["errors"] for x in got))
+        self.assertEqual([[r["result"] for r in x["rows"]] for x in got], [["win", "loss"]] * 3)
+        self.assertEqual([r["player"] for r in got[0]["rows"]], ["Faker", "Oner"])
+        self.assertEqual(got[0]["rows"][0], {"date": "2024-01-02", "player": "Faker", "champion": "Ahri", "result": "win", "opponent": "Vi"})
+        self.assertEqual(got[1]["rows"][0]["opponent"], "")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_validation_reports_all_reasons_and_source_lines(self):
+        got = self.run_scrim_js(r"""
+return parseScrims('date,player,champion,result,opponent\n\n2023-02-29,Unknown,Nope,draw,Wrong\n02/03/2024,Faker,Ahri,W,\n2024-13-01,Faker,Ahri,W,\n2024-01-02,Faker,Ahri,W,Vi,extra\n2024-01-03,"Faker"oops,Ahri,W,\n2024-01-04,Faker,Ahri,W,', players, resolveChampion);
+""")
+        self.assertEqual(got["read"], 6)
+        self.assertEqual([e["line"] for e in got["errors"]], [3, 4, 5, 6, 7])
+        self.assertEqual(set(got["errors"][0]["reasons"]), {"date", "player", "champion", "result", "opponent"})
+        self.assertIn("date", got["errors"][1]["reasons"])
+        self.assertIn("date", got["errors"][2]["reasons"])
+        self.assertIn("format", got["errors"][3]["reasons"])
+        self.assertIn("format", got["errors"][4]["reasons"])
+        self.assertEqual(got["rows"], [{"date": "2024-01-04", "player": "Faker", "champion": "Ahri", "result": "win", "opponent": ""}])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_dates_are_unambiguous_and_required(self):
+        got = self.run_scrim_js(r"""
+return parseScrims('2026-12-20,Faker,Ahri,W\n2026.12.20,Faker,Ahri,W\n12/20/2026,Faker,Ahri,W\n2026. 12. 20.,Faker,Ahri,W\n2026/12/20,Faker,Ahri,승리\n,Faker,Ahri,W\n01/02/2026,Faker,Ahri,W', players, resolveChampion);
+""")
+        self.assertEqual([r["date"] for r in got["rows"]], ["2026-12-20"] * 5)
+        self.assertEqual(got["errors"], [{"line": 6, "reasons": ["date"]}, {"line": 7, "reasons": ["date"]}])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_invalid_headers_and_ambiguous_players(self):
+        got = self.run_scrim_js(r"""
+return [parseScrims('date,player,champion\n2024-01-01,Faker,Ahri', players, resolveChampion),
+  parseScrims('date,player,player,champion,result\n2024-01-01,Faker,Oner,Ahri,W', players, resolveChampion),
+  parseScrims('2024-01-01,faker,Ahri,W', ['Faker','FAKER'], resolveChampion),
+  parseScrims('date,player,champion,result,notes\n2024-01-01,Faker,Ahri,W,good lane,,', players, resolveChampion)];
+""")
+        for result in got[:2]:
+            self.assertEqual(result["rows"], [])
+            self.assertEqual(result["errors"][0], {"line": 1, "reasons": ["header"]})
+        self.assertEqual(got[2]["rows"], [])
+        self.assertIn("player", got[2]["errors"][0]["reasons"])
+        self.assertEqual((len(got[3]["rows"]), got[3]["errors"], got[3]["ignored"]), (1, [], ["notes"]))
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_multiset_merge_and_counts(self):
+        got = self.run_scrim_js(r"""
+const parse = s => parseScrims(s, players, resolveChampion).rows;
+const a = parse('2024-01-01,Faker,Ahri,W\n2024-01-01,faker,Ahri,W');
+const b = parse('2024-01-01,FAKER,Ahri,W\n2024-01-01,Faker,Ahri,W\n2024-01-01,Faker,Ahri,W\n2024-01-02,Faker,Ahri,L\n2024-01-03,Oner,Vi,W');
+const before = JSON.stringify([a,b]), merged = mergeScrims(a,b), again = mergeScrims(merged,b);
+return {merged, again, counts: scrimCounts(again), unchanged: before === JSON.stringify([a,b]), empty: scrimCounts([])};
+""")
+        self.assertEqual(len(got["merged"]), 5)
+        self.assertEqual(got["again"], got["merged"])
+        self.assertTrue(got["unchanged"])
+        self.assertEqual(got["empty"], [])
+        self.assertEqual(got["counts"], [
+            {"player": "Faker", "champion": "Ahri", "games": 4, "wins": 3, "losses": 1},
+            {"player": "Oner", "champion": "Vi", "games": 1, "wins": 1, "losses": 0},
+        ])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_decode_utf8_and_cp949(self):
+        cp949 = list("날짜,선수,챔피언,결과\n2024-01-01,Faker,아리,승".encode("cp949"))
+        text = self.run_scrim_js("return [decodeScrim(new TextEncoder().encode('한글 UTF-8')), decodeScrim(Uint8Array.from(" + json.dumps(cp949) + "))];")
+        self.assertEqual(text, ["한글 UTF-8", "날짜,선수,챔피언,결과\n2024-01-01,Faker,아리,승"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_storage_is_team_isolated_and_handles_corruption_and_quota(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const code = h.split('// scrim helpers')[1].split('// end scrim helpers')[0];
+const store = {}, localStorage = {getItem: k => store[k] ?? null, setItem: (k,v) => { if (localStorage.full) throw Error('quota'); store[k] = v; }};
+const f = new Function('localStorage', code + ';return {scrimRead,scrimWrite};')(localStorage);
+const row = {date:'2024-01-01',player:'Faker',champion:'Ahri',result:'win',opponent:''};
+const other = {...row,player:'Oner',champion:'Vi'};
+const writes = [f.scrimWrite('T1',[row]), f.scrimWrite('C9',[other])];
+const before = [f.scrimRead('T1'),f.scrimRead('C9'),f.scrimRead('missing')];
+store['fdp-scrims:bad'] = '{'; store['fdp-scrims:wrong'] = '{"rows":[]}'; store['fdp-scrims:malformed'] = '[null]';
+const corrupt = ['bad','wrong','malformed'].map(f.scrimRead);
+localStorage.full = true; const full = f.scrimWrite('T1',[other]);
+console.log(JSON.stringify({writes,before,corrupt,full,after:f.scrimRead('T1'),keys:Object.keys(store)}));
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        row = {"date": "2024-01-01", "player": "Faker", "champion": "Ahri", "result": "win", "opponent": ""}
+        other = {**row, "player": "Oner", "champion": "Vi"}
+        self.assertEqual(got["writes"], [True, True])
+        self.assertEqual(got["before"], [[row], [other], []])
+        self.assertEqual(got["corrupt"], [[], [], []])
+        self.assertFalse(got["full"])
+        self.assertEqual(got["after"], [row])
+        self.assertIn("fdp-scrims:T1", got["keys"])
+        self.assertIn("fdp-scrims:C9", got["keys"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_team_display_import_and_draft_record(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const helpers = h.split('// scrim helpers')[1].split('// end scrim helpers')[0];
+const ui = 'function scrimPickLine' + h.split('function scrimPickLine')[1].split('async function openTeam')[0];
+const store = {}, localStorage = {getItem:k=>store[k] ?? null,setItem:(k,v)=>{if(localStorage.full) throw Error('quota'); store[k]=v;}};
+const all = node => [node,...(node.children || []).flatMap(x=>typeof x === 'object' && x ? all(x) : [])];
+const el = (tag, attrs={}, ...children) => {
+  const node = {tag,...attrs,children:children.flat(Infinity).filter(x=>x!=null),handlers:attrs.on || {},
+    addEventListener(name,fn){this.handlers[name]=fn;},querySelector(tag){return all(this).find(x=>x.tag===tag);},focus(){}};
+  return node;
+};
+const fill = (node,...children) => {node.children=children.flat(Infinity).filter(x=>x!=null);};
+const f = new Function('localStorage','el','fill','t','ko','resolve','nG',helpers+ui+'return {scrimSection,scrimPickLine,scrimRead,scrimWrite};')
+  (localStorage,el,fill,(k,e)=>e,x=>x,s=>({Ahri:'Ahri',Vi:'Vi'})[s],(n,w='game')=>n+' '+w+'s');
+const row = {date:'2024-01-01',player:'Faker',champion:'Ahri',result:'win',opponent:''};
+f.scrimWrite('C9',[{...row,player:'Oner',champion:'Vi'}]);
+const section = f.scrimSection('T1',['Faker']), find = text => all(section).find(x=>x.text===text);
+const input = all(section).find(x=>x.id==='scrim-paste'), save = find('Save these rows');
+const preview = () => find('Preview').handlers.click();
+input.value = '2024-01-01,Faker,Ahri,W\n2024-01-01,Faker,Ahri,W\n2024-01-02,Faker,Ahri,L'; preview();
+const firstPreview = !!find('3 of 3 rows understood, 3 new.') && !save.disabled;
+save.handlers.click(); const display = !!find('Faker · Ahri · 3 games, 2W 1L');
+const line = f.scrimPickLine('T1','faker','Ahri');
+const missing = [f.scrimPickLine('T1','Faker','Vi'),f.scrimPickLine('C9','Faker','Ahri')];
+preview(); const duplicate = !!find('3 of 3 rows understood, 0 new.'); save.handlers.click();
+const size = f.scrimRead('T1').length;
+input.value = '2024-01-03,Faker,Ahri,W'; input.handlers.input(); preview(); localStorage.full = true; save.handlers.click();
+const quota = all(section).some(x=>x.textContent === 'Could not save: browser storage is full or blocked.');
+const unchanged = f.scrimRead('T1').length; localStorage.full = false;
+find('Delete all scrims for this team').handlers.click(); find('Confirm delete').handlers.click();
+console.log(JSON.stringify({firstPreview,display,line:line && line.text,missing,duplicate,size,quota,unchanged,t1:f.scrimRead('T1'),c9:f.scrimRead('C9')}));
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        self.assertTrue(got["firstPreview"])
+        self.assertTrue(got["display"])
+        self.assertEqual(got["line"], "Scrims: won 2 of 3")
+        self.assertEqual(got["missing"], [None, None])
+        self.assertTrue(got["duplicate"])
+        self.assertEqual((got["size"], got["unchanged"]), (3, 3))
+        self.assertTrue(got["quota"])
+        self.assertEqual(got["t1"], [])
+        self.assertEqual(len(got["c9"]), 1)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_scrim_file_preview_and_stale_file_read(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const helpers = h.split('// scrim helpers')[1].split('// end scrim helpers')[0];
+const ui = 'function scrimPickLine' + h.split('function scrimPickLine')[1].split('async function openTeam')[0];
+const all = n => [n,...(n.children || []).flatMap(x => typeof x === 'object' && x ? all(x) : [])];
+const el = (tag, attrs={}, ...children) => ({tag,...attrs,children:children.flat(Infinity).filter(x=>x!=null),handlers:attrs.on || {},
+  addEventListener(name,fn){this.handlers[name]=fn;},querySelector(tag){return all(this).find(x=>x.tag===tag);},focus(){}});
+const fill = (n,...children) => {n.children=children.flat(Infinity).filter(x=>x!=null);};
+const localStorage = {getItem:()=>null,setItem(){}};
+const section = new Function('localStorage','el','fill','t','ko','resolve','nG',helpers+ui+'return scrimSection("T1",["Faker"]);')
+  (localStorage,el,fill,(k,e)=>e,x=>x,s=>s === 'Ahri' ? s : undefined,n=>n);
+const find = text => all(section).find(x=>x.text===text), input = all(section).find(x=>x.id==='scrim-paste');
+const file = all(section).find(x=>x.id==='scrim-file'), save = find('Save these rows');
+const sheet = '2024-01-01,Faker,Ahri,W'; let finish;
+input.value=sheet; find('Preview').handlers.click();
+file.files=[{arrayBuffer:()=>new Promise(resolve=>finish=resolve)}]; const pending=file.handlers.change();
+const cleared=input.value==='' && save.disabled;
+input.value='new text'; input.handlers.input(); finish(new TextEncoder().encode(sheet).buffer);
+(async()=>{ await pending; const stale=input.value==='new text' && save.disabled;
+  file.files=[{arrayBuffer:async()=>new TextEncoder().encode(sheet).buffer}]; await file.handlers.change();
+  const loaded=input.value===sheet && !save.disabled && file.value==='' && !!find('1 of 1 rows understood, 1 new.');
+  file.files=[{arrayBuffer:async()=>{throw Error('read');}}]; await file.handlers.change();
+  console.log(JSON.stringify([cleared,stale,loaded,save.disabled,!!find('Could not read the file. Choose a sheet saved as CSV.')]));
+})().catch(e=>{console.error(e);process.exitCode=1;});
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [True] * 5)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_draft_request_does_not_send_local_scrims(self):
+        check = r"""
+const h = require('fs').readFileSync(process.argv[1], 'utf8');
+const draft = h.match(/const draft = [^\n]+/)[0];
+const api = 'async function api' + h.split('async function api')[1].split(/\r?\n}\r?\n/)[0] + '\n}';
+const update = 'async function update' + h.split('async function update')[1].split(/\r?\n}\r?\n/)[0] + '\n}';
+let sent; const fetch = async (path, opts) => { sent = {path,body:JSON.parse(opts.body)}; return {ok:false,json:async()=>({error:'stop'})}; };
+const localStorage = {getItem:k => k === 'fdp-scrims:T1' ? JSON.stringify([{date:'2024-01-01',player:'PRIVATE_SCRIM_PLAYER',champion:'Ahri',result:'win',opponent:''}]) : null,setItem(){}};
+const nodes = {}, $ = id => nodes[id] ||= {value:'3',setAttribute(){}};
+const noop = () => {}, document = {querySelectorAll:()=>[]};
+const run = new Function('fetch','localStorage','$','document','renderNextGame','renderLobby','chips','renderHistory','canUndoResult','fill','logo','el','sideKo','t','seriesBans','draftFailed',
+  'const LANG="en", SAVE="save", META={matches:true}, series={wins:{},history:[]}; let pending=0, game=1;'+draft+'\n'+api+'\n'+update+'\ndraft.teams.blue="T1";return update();');
+run(fetch,localStorage,$,document,noop,noop,noop,noop,()=>false,noop,noop,noop,x=>x,(k,e)=>e,()=>({blue:[],red:[]}),noop)
+  .then(()=>console.log(JSON.stringify(sent))).catch(e=>{console.error(e);process.exitCode=1;});
+"""
+        r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        self.assertEqual(got["path"], "/api/draft")
+        self.assertEqual(got["body"]["teams"]["blue"], "T1")
+        self.assertNotIn("PRIVATE_SCRIM_PLAYER", json.dumps(got["body"]))
+        self.assertFalse(any("scrim" in key.lower() for key in got["body"]))
 
     def test_children_go_through_fill(self):
         # replaceChildren prints a null card as the text "null"; fill() drops it. Only fill itself may call it.

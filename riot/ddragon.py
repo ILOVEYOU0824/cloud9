@@ -64,7 +64,7 @@ def main():
 def clean(text):
     """Data Dragon descriptions carry HTML-ish tags and {{ }} placeholders."""
     text = re.sub(r"<br\s*/?>", " ", text or "")
-    text = re.sub(r"<[^>]+>|\{\{[^}]*\}\}", "", text)
+    text = re.sub(r"<[^>]+>|\{\{[^}]*}}", "", text)
     return re.sub(r"\s+", " ", text).strip()
 
 

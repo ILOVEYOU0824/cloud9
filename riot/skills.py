@@ -103,7 +103,7 @@ def josa(word, pair):
     """Attach the right Korean particle: josa("매혹", "으로/로") -> "매혹으로". Looks at the last Hangul syllable."""
     with_final, without = pair.split("/")
     # Korean reads the particle against the word before a trailing note: '파동'(쿨타임 14초)[CC] -> 파동이.
-    head = re.sub(r"(\s*(\([^()]*\)|\[[^\[\]]*\]))+$", "", word)
+    head = re.sub(r"(\s*(\([^()]*\)|\[[^\[\]]*]))+$", "", word)
     last = next((ch for ch in reversed(head) if "가" <= ch <= "힣"), None)
     final = (ord(last) - 0xAC00) % 28 if last else 0
     if with_final == "으로" and final == 8:   # ㄹ final takes 로

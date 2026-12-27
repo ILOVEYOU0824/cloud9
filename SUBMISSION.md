@@ -77,6 +77,9 @@ moved, ending on the real result. The games it got wrong are in the list too.
   case found is fixed and covered by a test.
 - **Game review**: any finished game of the series, one ban or pick at a time: our top three at that moment, where the real
   choice ranked, the win chance before and after, and the three choices that moved it most
+- **Scrim results**: paste the team's practice games from Excel or Google Sheets, or open a CSV file. Rows that are not
+  understood are listed with the reason, the same sheet is never counted twice, and the record appears under
+  recommended picks. It stays in the browser and does not change the win chance, because it cannot be checked
 - **Champion pages**: solo queue counters and pro head-to-heads in the same lane, each with a 95% interval
   (coloured only when the interval clears 50%), ban share and the positions pros play it in; the pros who play it
   most (with today's team) and the teammates it pairs best with (solo queue synergy net of both champions' strength).
@@ -135,9 +138,11 @@ moved, ending on the real result. The games it got wrong are in the list too.
   repository). The full build, the dashboard and the test suite run from it, and its code inspection was run on the
   whole project. It exposed broken run configurations, a data path problem and files left open; all are fixed.
 - **Junie** (JetBrains coding agent): reviewed the code three times (33 findings, 28 fixed) and wrote the keyboard and
-  screen reader support. It found two leaks in our own accuracy check, and it built the step-by-step game review from a
-  written task (`.junie/tasks/game-review.md`). Its rules are in `.junie/AGENTS.md`.
-- **Qodana** (JetBrains code analysis): run locally on the whole project; unused imports and parameters were removed.
+  screen reader support. It found two leaks in our own accuracy check, and it built the step-by-step game review and
+  the scrim import from written tasks (`.junie/tasks`). Its rules are in `.junie/AGENTS.md`.
+- **Qodana** (JetBrains code analysis): runs on every push together with the tests on Linux, macOS and Windows
+  (`.github/workflows/checks.yml`). `qodana.yaml` gives the reason for each rule we turned off; any other report fails
+  the check.
 - **Claude Code** (AI coding agent): wrote most of the code from the team's design decisions, ran the experiments
   and the browser checks.
 - The full story, with the numbers before and after, is in [AI_SHOWCASE.md](AI_SHOWCASE.md).

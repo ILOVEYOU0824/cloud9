@@ -2,7 +2,7 @@
 
 Fearless Draft Planner was built by one author with two AI agents. The author set the goals and the rules.
 **Claude Code** wrote most of the code and ran the experiments. **Junie**, the JetBrains agent, was the second pair
-of eyes: it reviewed the code three times, wrote the keyboard and screen reader support and built the game review. **PyCharm** is where the
+of eyes: it reviewed the code three times, wrote the keyboard and screen reader support and built two features, the game review and the scrim import. **PyCharm** is where the
 project runs, is tested and is inspected.
 
 Most of the app existed before Junie joined on 2026-12-22. On that day the author asked Claude Code to operate
@@ -63,7 +63,7 @@ wins, so Varus into Kalista read 11 wins in 25 games when the record is 7. The a
 
 Not changed: a speed concern that measured 2.5 ms per lookup, and sample sizes for two averages, which are still to do.
 
-## A whole feature built by Junie
+## Two features built by Junie
 
 The coach-view review asked for a way to look back at a game. Junie got that as a task: what the coach needs and what
 must never happen, not how to build it ([the full text](.junie/tasks/game-review.md)). It designed and wrote the
@@ -79,6 +79,14 @@ Then the roles were swapped: Claude Code reviewed Junie's work with the real dat
 - **Presentation.** Champion pictures replaced a text list, the summary appears without a button, and a line explains
   why a recommended pick can still lower the win chance.
 
+The second task was the **scrim import** ([the full text](.junie/tasks/scrim-results.md)): a coach pastes the team's practice
+results from a spreadsheet and sees them under the recommended picks. Junie wrote the reader for messy sheets, the
+preview that names every row it could not read, the protection against adding a sheet twice, and thirteen tests, one of
+them proving that no scrim data is sent with a draft request. Trying it with a sheet like a real team's showed what to
+change: one extra column, such as notes, made it refuse the whole file, and it did not read dates like 2026/12/20. Now
+extra columns are listed and skipped. A table of Korean characters it had written by hand was replaced by the browser's
+own decoder.
+
 ## What PyCharm and Qodana caught
 
 - **Run configurations.** Opening ours in the editor failed because an option was missing from the shared files. All
@@ -90,7 +98,11 @@ Then the roles were swapped: Claude Code reviewed Junie's work with the real dat
 - **Run window.** It filled with red errors when the browser reloaded. A closed tab is no longer an error.
 - **Code inspection.** Two unused leftovers were removed. Most other reports were naming and style.
 - **Qodana**, run locally on a clean copy: 240 reports. Two unused imports and four unused parameters were removed. The
-  45 "unreachable code" reports were wrong: they are lines of the server that run on every visit.
+  45 "unreachable code" reports were wrong: they are lines of the server that run on every visit. A later scan led to a
+  few more small clean-ups.
+- **Qodana on every push.** GitHub now runs [Qodana and the tests](.github/workflows/checks.yml) on Linux, macOS and
+  Windows after each push. [qodana.yaml](qodana.yaml) lists each rule we turned off and why; any other report fails
+  the check.
 
 ## What we learned
 

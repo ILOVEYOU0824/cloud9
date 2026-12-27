@@ -291,6 +291,9 @@
   @media (max-width: 860px) { .flow-body { grid-template-columns: 1fr; } .flow-styles { grid-template-columns: 1fr; } }
   .more-info { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
   .more-info > summary { cursor: pointer; color: var(--text2); font-size: 13px; }
+  .scrim-box label { display: block; margin: 8px 0 4px; }
+  .scrim-box input[type=file] { max-width: 100%; height: auto; padding: 6px; }
+  .scrim-box pre { font: inherit; font-size: 13px; color: var(--text2); white-space: pre-wrap; overflow-wrap: anywhere; }
   .more-info[open] > summary { margin-bottom: 8px; }
   .duels { margin: 4px 0 12px; font-size: 13px; } .duels summary { cursor: pointer; color: var(--text2); }
   .duels td { padding: 4px 8px 4px 0; vertical-align: top; } .duels .champ img, .opp .champ img { width: 20px; height: 20px; }
@@ -327,9 +330,10 @@
   .rec > img { width: 56px; height: 56px; border-radius: 10px; }
   .rec.best { border-color: var(--accent); } .rec.best:hover:not(:disabled) { border-color: var(--accent); }
   .rec-name { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rec-pct + .rec-note { display: block; }
+  .rec-pct + .rec-note { display: block; white-space: normal; }
   .rec-pct { white-space: nowrap; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .rec-note { grid-column: 1 / -1; font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scrim-note { display: block; white-space: normal; }
   .rec.ban .rec-note { grid-column: auto; font-size: 13px; white-space: normal; }
   .rec-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-size: 12px; }
   .fold { margin-top: 8px; } .fold summary { cursor: pointer; font-size: 12px; color: var(--muted); } .fold[open] summary { margin-bottom: 8px; }
@@ -645,6 +649,116 @@ const resolve = (text) => {
   return byName[q] || (full.length === 1 ? full[0] : m.length === 1 ? m[0] : undefined);
 };
 // end champion name search
+// scrim helpers
+function scrimDate(value) {
+  const s = value.trim(); let m, y, month, day;
+  if ((m = /^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\s*\.?$/.exec(s))) [, y, month, day] = m;
+  else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) {
+    month = m[1]; day = m[2]; y = m[3];
+    if (+month <= 12 && +day <= 12 && +month !== +day) return null;
+  } else return null;
+  const d = new Date(Date.UTC(+y, +month - 1, +day));
+  if (+y < 100 || d.getUTCFullYear() !== +y || d.getUTCMonth() !== +month - 1 || d.getUTCDate() !== +day) return null;
+  return `${y}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+}
+function scrimCells(text) {
+  text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const first = text.split("\n").find((s) => s.trim()) || "";
+  let quoted = false, counts = { "\t": 0, ",": 0, ";": 0 };
+  for (let i = 0; i < first.length; i++) {
+    if (first[i] === '"') { if (quoted && first[i + 1] === '"') i++; else quoted = !quoted; }
+    else if (!quoted && first[i] in counts) counts[first[i]]++;
+  }
+  const delimiter = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  const rows = []; let cells = [], cell = "", line = 1, start = 1, inQuote = false, closed = false, bad = false;
+  const endCell = () => { cells.push(cell.trim()); cell = ""; closed = false; };
+  const endRow = () => { endCell(); if (cells.some((v) => v) || bad) rows.push({ cells, line: start, bad }); cells = []; bad = false; start = line + 1; };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuote) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') { inQuote = false; closed = true; }
+      else { cell += c; if (c === "\n") line++; }
+    } else if (c === delimiter) endCell();
+    else if (c === "\n") { endRow(); line++; }
+    else if (c === '"' && !cell.trim() && !closed) { cell = ""; inQuote = true; }
+    else if (closed && !/\s/.test(c)) { bad = true; cell += c; }
+    else if (c === '"') { bad = true; cell += c; }
+    else if (!closed) cell += c;
+  }
+  if (inQuote) bad = true;
+  if (cell || cells.length || bad) endRow();
+  return rows;
+}
+function parseScrims(text, players, resolveChampion) {
+  const input = scrimCells(text), aliases = {
+    date: ["date", "날짜", "일자", "경기일", "경기날짜"], player: ["player", "playername", "선수", "선수명", "선수이름"],
+    champion: ["champion", "champ", "챔피언", "챔피언명"], result: ["result", "outcome", "결과", "승패", "경기결과"],
+    opponent: ["opponent", "opponentchampion", "opposingchampion", "enemychampion", "상대", "상대챔피언", "상대챔"]
+  };
+  const header = (s) => Object.keys(aliases).find((k) => aliases[k].includes(s.toLowerCase().replace(/[\s_\-]/g, "")));
+  const keys = ["date", "player", "champion", "result", "opponent"];
+  let columns = keys, errors = [], rows = [], ignored = [];
+  if (input.length) {
+    const found = input[0].cells.map(header), recognized = found.filter(Boolean);
+    if (recognized.length >= 2 || (recognized.length === 1 && found[0] === "date")) {
+      const h = input.shift(); columns = found;
+      ignored = h.cells.filter((v, i) => v && !columns[i]);   // a real sheet has notes and other columns: named in the preview
+      if (h.bad || keys.slice(0, 4).some((k) => !columns.includes(k)) || recognized.length !== new Set(recognized).size) {
+        return { read: input.length, rows: [], ignored, errors: [{ line: h.line, reasons: ["header"] }, ...input.map((r) => ({ line: r.line, reasons: ["header"] }))] };
+      }
+    }
+  }
+  for (const r of input) {
+    while (r.cells.length > columns.length && !r.cells.at(-1)) r.cells.pop();   // empty cells to the right
+    const get = (k) => r.cells[columns.indexOf(k)] || "", reasons = [];
+    if (r.bad || r.cells.length > columns.length) reasons.push("format");
+    const date = scrimDate(get("date")); if (!date) reasons.push("date");
+    const matches = players.filter((p) => p.toLowerCase() === get("player").trim().toLowerCase());
+    const player = matches.length === 1 ? matches[0] : ""; if (!player) reasons.push("player");
+    const champion = get("champion") && resolveChampion(get("champion")); if (!champion) reasons.push("champion");
+    const resultText = get("result").toLowerCase();
+    const result = ["승", "승리", "w", "win", "won", "1"].includes(resultText) ? "win" : ["패", "패배", "l", "loss", "lost", "lose", "0"].includes(resultText) ? "loss" : "";
+    if (!result) reasons.push("result");
+    const opponent = get("opponent") ? resolveChampion(get("opponent")) : ""; if (get("opponent") && !opponent) reasons.push("opponent");
+    if (reasons.length) errors.push({ line: r.line, reasons });
+    else rows.push({ date, player, champion, result, opponent });
+  }
+  return { read: input.length, rows, errors, ignored };
+}
+const scrimKey = (r) => JSON.stringify([r.date, r.player.toLowerCase(), r.champion, r.result, r.opponent]);
+function mergeScrims(existing, incoming) {
+  const have = new Map(), seen = new Map(), result = existing.slice();
+  existing.forEach((r) => { const k = scrimKey(r); have.set(k, (have.get(k) || 0) + 1); });
+  incoming.forEach((r) => { const k = scrimKey(r), n = (seen.get(k) || 0) + 1; seen.set(k, n); if (n > (have.get(k) || 0)) result.push(r); });
+  return result;
+}
+function scrimCounts(rows) {
+  const groups = new Map();
+  rows.forEach((r) => { const k = JSON.stringify([r.player.toLowerCase(), r.champion]);
+    if (!groups.has(k)) groups.set(k, { player: r.player, champion: r.champion, games: 0, wins: 0, losses: 0 });
+    const g = groups.get(k); g.games++; if (r.result === "win") g.wins++; else g.losses++; });
+  return [...groups.values()].sort((a, b) => b.games - a.games || a.player.localeCompare(b.player) || a.champion.localeCompare(b.champion));
+}
+// Korean Excel saves CSV as CP949, which browsers call euc-kr.
+function decodeScrim(bytes) {
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder("euc-kr", { fatal: true }).decode(bytes); }
+}
+function scrimRead(team) {
+  try {
+    const data = JSON.parse(localStorage.getItem("fdp-scrims:" + team));
+    if (!Array.isArray(data)) return [];
+    return data.filter((r) => r && typeof r.date === "string" && scrimDate(r.date) === r.date &&
+      typeof r.player === "string" && r.player.trim() && typeof r.champion === "string" && r.champion &&
+      ["win", "loss"].includes(r.result) && typeof r.opponent === "string");
+  } catch { return []; }
+}
+function scrimWrite(team, rows) {
+  try { localStorage.setItem("fdp-scrims:" + team, JSON.stringify(rows)); return true; }
+  catch { return false; }
+}
+// end scrim helpers
 // A champion "plays" a role when pros play it there (10%+ of 10+ pro games), else when solo queue does (20%+):
 // Cassiopeia is a mid laner in pro play even though solo queue also takes her top and bot.
 const plays = (c, p) => {
@@ -677,8 +791,13 @@ const champIcon = (key) => champImg(key, null, "");   // the name is written nex
 
 async function api(path, body) {
   if (!body) path += (path.includes("?") ? "&" : "?") + "lang=" + LANG;
-  const res = await fetch(path, body ? { method: "POST", body: JSON.stringify({ ...body, lang: LANG }) } : {});
-  const data = await res.json();
+  let res, data;
+  try {
+    res = await fetch(path, body ? { method: "POST", body: JSON.stringify({ ...body, lang: LANG }) } : {});
+    data = await res.json();
+  } catch {
+    throw Object.assign(new Error(t("앱과 연결이 끊겼어요. 앱을 실행한 창이 열려 있는지 확인해 주세요.", "Lost the connection to the app. Check that the window running it is still open.")), { offline: true });
+  }
   if (!res.ok) throw new Error(data.error || res.status);
   return data;
 }
@@ -1010,7 +1129,7 @@ function renderPlan(d) {
   const side = planSide || auto, p = d.plan[side], opp = side === "blue" ? "red" : "blue";
   const seg = () => el("div", { class: "seg", role: "group", "aria-label": t("게임 플랜 관점", "Game plan view") },
     ["blue", "red"].map((s) => el("button", { type: "button", class: s, "aria-pressed": s === side,
-      on: { click: (e) => { const parent = e.currentTarget.closest("#advice, #gameplan"); planSide = s; renderPlan(last); parent.querySelector('[aria-pressed="true"]').focus(); } } }, tag(s))));
+      on: { click: (e) => { if (!last) return; const parent = e.currentTarget.closest("#advice, #gameplan"); planSide = s; renderPlan(last); parent.querySelector('[aria-pressed="true"]').focus(); } } }, tag(s))));
   const done = !d.state.next;
   const head = el("div", { class: "gp-head" }, seg(),
     el("span", { class: "muted", text: t("승률·시간대·딜/탱 비중은 솔로랭크 데이터예요. 맞대결 칸에 마우스를 올리면 몇 판 기준인지 나와요.",
@@ -1122,6 +1241,17 @@ function laneCard(l) {
     (l.tips || []).slice(0, 1).map((tip) => el("p", { class: "tip", text: t(`라이엇 공식 팁 · ${tip}`, `Official Riot tip · ${tip}`) })));
 }
 
+// The board on screen is out of date now, so no pick or result is taken until the server answers again.
+function draftFailed(e, ticket) {
+  const focused = document.activeElement?.id === "draft-retry";
+  last = null;
+  const say = e.message + (e.offline ? t(" 지금까지의 밴픽은 남아 있고, 3초마다 다시 연결해요.", " Your draft is kept, and we try again every 3 seconds.") : "");
+  if ($("draft-error").textContent !== say) $("draft-error").textContent = say;   // not read aloud again on every try
+  fill($("advice"), el("p", { class: "bad", text: say }), el("button", { type: "button", id: "draft-retry", text: t("다시 시도", "Retry"), on: { click: () => update() } }));
+  if (focused) $("draft-retry").focus();
+  if (e.offline) setTimeout(() => { if (ticket === pending) update(); }, 3000);
+}
+
 function choose(key) {
   if (!last || !last.state.next) return;
   if (draft.actions.includes(key) || draft.locked.includes(key)) return;
@@ -1230,10 +1360,11 @@ function renderAdvice(d) {
     el("img", { src: img(r.key), alt: "" }),
     el("span", {}, el("span", { class: "rec-name", text: `${i + 1}. ${ko(r.key)}` }),
       ban ? el("span", { class: "rec-note", text: recNote(r, ban) }) : el("span", { class: "rec-pct " + step(win(r)).replace("bad", ""), text: pct(win(r)) }),
-      !ban && r.reply ? el("span", { class: "rec-note", text: t(`받아치면 ${pct(r.after_reply)}`, `${pct(r.after_reply)} after their best answer`) }) : null),
+      !ban && r.reply ? el("span", { class: "rec-note", text: t(`받아치면 ${pct(r.after_reply)}`, `${pct(r.after_reply)} after their best answer`) }) : null,
+      !ban && r.player && draft.teams[next.side] ? scrimPickLine(draft.teams[next.side], r.player.name, r.key) : null),
     ban ? null : el("span", { class: "rec-note", text: recNote(r, ban) })))), note);
   fill($("tile-roles"), ...["", ...META.positions].map((p) => el("button", { type: "button", "aria-pressed": p === allPos, text: p ? posKo(p) : t("전체", "All"),
-    on: { click: () => { allPos = p; renderAdvice(last); $("tile-roles").querySelector('[aria-pressed="true"]').focus(); } } })));
+    on: { click: () => { if (!last) return; allPos = p; renderAdvice(last); $("tile-roles").querySelector('[aria-pressed="true"]').focus(); } } })));
   // Every champion in recommended order; used and Fearless-locked ones greyed out at the end, as in the game client.
   const gone = [...draft.locked, ...draft.actions.filter(Boolean)].filter((k) => byKey[k]);
   const inLane = (k) => !allPos || plays(byKey[k], allPos);
@@ -1285,14 +1416,14 @@ async function update() {
     fill(button, ...(n ? [logo(n), n] : [el("span", { class: "logo", text: "+", "aria-hidden": true }), t(`${sideKo(s)} 팀 고르기`, `Choose ${s} team`)])); });
   renderLobby();
   chips();
-  localStorage.setItem(SAVE, JSON.stringify({ draft, wins: series.wins, history: series.history, game, bestOf: $("best-of").value }));
+  try { localStorage.setItem(SAVE, JSON.stringify({ draft, wins: series.wins, history: series.history, game, bestOf: $("best-of").value })); } catch { /* storage may be full */ }
   renderHistory();
   if (!META.matches) return;
   const ticket = ++pending;
   let d;
-  try { d = await api("/api/draft", { ...draft, series_bans: seriesBans() }); } catch (e) { if (ticket === pending) { $("advice").textContent = e.message; $("draft-error").textContent = e.message; } return; }
+  try { d = await api("/api/draft", { ...draft, series_bans: seriesBans() }); } catch (e) { if (ticket === pending) draftFailed(e, ticket); return; }
   if (ticket !== pending) return;  // a newer request is on its way
-  last = d;
+  last = d; $("draft-error").textContent = "";
   const next = d.state.next;
   $("step").className = "step " + (next ? next.side : "");
   $("step").textContent = next ? `${sideKo(next.side)} ${next.action === "ban" ? t("밴", "ban") : t("픽", "pick")}` : t("밴픽 완료", "Draft complete");
@@ -2309,6 +2440,72 @@ function renderMemoLine() {
     .map((n) => t(`내 메모 · ${n}: ${m[n]}`, `My notes · ${n}: ${m[n]}`)).join("\n");
 }
 
+function scrimPickLine(team, player, champion) {
+  if (!player) return null;
+  const record = scrimCounts(scrimRead(team)).find((r) => r.player.toLowerCase() === player.toLowerCase() && r.champion === champion);
+  return record ? el("span", { class: "rec-note scrim-note", text: t(`스크림 ${record.games}판 ${record.wins}승`, `Scrims: won ${record.wins} of ${record.games}`) }) : null;
+}
+function scrimSection(team, players) {
+  const input = el("textarea", { id: "scrim-paste", rows: 4 });
+  const file = el("input", { id: "scrim-file", type: "file", accept: ".csv,text/csv" });
+  const preview = el("div", { role: "status", "aria-live": "polite" }), records = el("div"), message = el("p", { role: "status", "aria-live": "polite", tabindex: "-1" });
+  const save = el("button", { type: "button", disabled: true, text: t("읽은 줄 저장", "Save these rows") });
+  const confirm = el("div", { hidden: true });
+  let parsed = null, version = 0;
+  const invalidate = () => { version++; parsed = null; save.disabled = true; fill(preview); };
+  input.addEventListener("input", invalidate);
+  const reasons = {
+    date: t("날짜가 없거나 분명하지 않음 (예: 2026-12-20)", "date missing or unclear (use 2026-12-20)"),
+    player: t("이 팀 로스터에 없는 선수", "player not on this roster"), champion: t("모르는 챔피언 이름", "unknown champion"),
+    result: t("승패가 분명하지 않음 (승/패, W/L)", "unclear result (use W or L)"), opponent: t("모르는 상대 챔피언 이름", "unknown opposing champion"),
+    format: t("칸 수나 따옴표가 맞지 않음", "wrong number of cells or quotes"), header: t("날짜, 선수, 챔피언, 결과 열이 하나씩 있어야 함", "needs one column each for date, player, champion and result")
+  };
+  const showPreview = () => {
+    parsed = parseScrims(input.value, players, resolve);
+    const added = mergeScrims(scrimRead(team), parsed.rows).length - scrimRead(team).length;
+    save.disabled = !added;
+    fill(preview, el("p", { text: t(`${parsed.read}줄 중 ${parsed.rows.length}줄을 읽었어요. 새로 저장할 줄은 ${added}줄이에요.`, `${parsed.rows.length} of ${parsed.read} rows understood, ${added} new.`) }),
+      parsed.ignored.length ? el("p", { class: "muted", text: t(`쓰지 않는 열: ${parsed.ignored.join(", ")}`, `Columns not used: ${parsed.ignored.join(", ")}`) }) : null,
+      parsed.errors.length ? el("ul", {}, parsed.errors.map((e) => el("li", { text: t(`${e.line}번째 줄: `, `Line ${e.line}: `) + e.reasons.map((r) => reasons[r]).join(", ") }))) : null,
+      parsed.rows.length ? el("details", {}, el("summary", { text: t("읽은 줄 확인", "Check the rows") }), el("ul", {}, parsed.rows.map((r) => el("li", {
+        text: `${r.date} · ${r.player} · ${ko(r.champion)} · ${r.result === "win" ? t("승", "win") : t("패", "loss")}` + (r.opponent ? ` · ${t("상대", "vs")} ${ko(r.opponent)}` : "") })))) : null);
+  };
+  file.addEventListener("change", async () => {
+    invalidate(); const ticket = version, chosen = file.files[0]; if (!chosen) return;
+    input.value = "";
+    try { const text = decodeScrim(await chosen.arrayBuffer()); if (ticket !== version) return; input.value = text; file.value = ""; showPreview(); }
+    catch { if (ticket === version) { file.value = ""; fill(preview, el("p", { class: "bad", text: t("파일을 읽지 못했어요. 엑셀에서 CSV로 저장한 파일을 골라 주세요.", "Could not read the file. Choose a sheet saved as CSV.") })); } }
+  });
+  const renderRecords = (opened) => {
+    const counts = scrimCounts(scrimRead(team));
+    fill(records, counts.length ? el("details", { class: "more-info", open: opened }, el("summary", { text: t(`저장된 스크림 · ${counts.reduce((a, r) => a + r.games, 0)}판`, `Saved scrims · ${nG(counts.reduce((a, r) => a + r.games, 0))}`) }),
+      el("ul", {}, counts.map((r) => el("li", { text: t(`${r.player} · ${ko(r.champion)} · ${r.games}판 ${r.wins}승 ${r.losses}패`, `${r.player} · ${ko(r.champion)} · ${nG(r.games)}, ${r.wins}W ${r.losses}L`) }))),
+      el("button", { type: "button", text: t("이 팀 스크림 전체 삭제", "Delete all scrims for this team"), on: { click: () => { confirm.hidden = false; confirm.querySelector("button").focus(); } } })) : null);
+  };
+  fill(confirm, el("p", { text: t(`${team}의 모든 스크림 결과를 삭제할까요?`, `Delete all scrim results for ${team}?`) }),
+    el("button", { type: "button", text: t("삭제 확인", "Confirm delete"), on: { click: () => {
+      if (!scrimWrite(team, [])) { message.textContent = t("삭제하지 못했어요. 브라우저가 저장을 막고 있어요.", "Could not delete: the browser is blocking storage."); return; }
+      confirm.hidden = true; invalidate(); renderRecords(); message.textContent = t("이 팀의 스크림 결과를 삭제했어요.", "This team's scrim results were deleted."); message.focus();
+    } } }), el("button", { type: "button", text: t("취소", "Cancel"), on: { click: () => { confirm.hidden = true; records.querySelector("button")?.focus(); } } }));
+  save.addEventListener("click", () => {
+    if (!parsed) return;
+    const old = scrimRead(team), merged = mergeScrims(old, parsed.rows), added = merged.length - old.length;
+    if (!scrimWrite(team, merged)) { message.textContent = t("저장하지 못했어요. 브라우저 저장 공간이 찼거나 막혀 있어요.", "Could not save: browser storage is full or blocked."); return; }
+    message.textContent = t(`${added}줄 저장했어요.`, `Saved ${nG(added, "row")}.`); invalidate(); renderRecords(true);
+  });
+  renderRecords();
+  return el("section", { class: "scrim-box" },
+    el("details", { class: "more-info" }, el("summary", { text: t("스크림 기록 넣기", "Add scrim results") }),
+      el("p", { class: "hint", text: t("기록은 이 브라우저에만 저장돼요. 다른 곳으로 보내거나 복사 요약에 넣지 않아요.", "Results stay in this browser. They are never sent anywhere or added to the copied summary.") }),
+      el("p", { class: "hint", text: t("참고용이라 승률과 추천 순서는 바뀌지 않아요. 드래프트에서 추천 픽 아래에 함께 보여요.", "For reference only: win chances and rankings do not change. Results appear under recommended picks in the draft.") }),
+      el("p", { class: "hint", text: t("같은 표를 다시 넣어도 두 번 저장되지 않아요. 하루에 똑같은 경기가 여러 판이면 그날 기록을 한 번에 넣어 주세요.", "Adding the same sheet again saves nothing twice. If a day has identical games, add that day in one go.") }),
+      el("p", { class: "hint", text: t("한 줄에 한 선수의 한 판을 적어요. 상대 챔피언은 없어도 돼요.", "One row is one player in one game. The opposing champion is optional.") }),
+      el("pre", { text: t(`날짜, 선수, 챔피언, 결과, 상대 챔피언\n2026-12-20, ${players[0] || "선수"}, 아리, 승, 아지르`, `date, player, champion, result, opponent champion\n2026-12-20, ${players[0] || "player"}, Ahri, W, Azir`) }),
+      el("label", { for: "scrim-paste", text: t("엑셀이나 구글 시트에서 복사해 붙여넣기", "Paste rows copied from Excel or Google Sheets") }), input,
+      el("label", { for: "scrim-file", text: t("또는 CSV 파일 선택", "Or choose a CSV file") }), file,
+      el("p", {}, el("button", { type: "button", text: t("미리보기", "Preview"), on: { click: showPreview } }), " ", save), preview), records, confirm, message);
+}
+
 async function openTeam(name) {
   $("scout-bar").hidden = !name;
   if (!name) return fill($("scout"), el("p", { class: "hint", text: t("팀을 고르면 최근 1년 밴픽 성향과 선수별 대회·솔로랭크 성적이 나와요.", "Select a team to see its draft tendencies over the last year and each player's pro and solo queue record.") }), teamTiles("", (n) => { openTeam(n).then(() => { if (document.activeElement === document.body) $("scout-team").focus(); }); }));
@@ -2319,7 +2516,7 @@ async function openTeam(name) {
       : t("선수 (마지막 대회 로스터)", "Players (last pro roster)") }),
     el("div", { class: "players" }, tm.players.map((p) => playerCard(p, tm.name)))];
   if (!sc) {   // a team new to the league: no games of its own in the data yet
-    fill($("scout"), el("div", { class: "team-head" }, logo(tm.name), tm.name), memoBox(tm.name), el("h2", { text: t(`${tm.name} · ${tm.league} · 이 팀으로 치른 대회 경기가 데이터에 없어요 (신규 팀)`,
+    fill($("scout"), el("div", { class: "team-head" }, logo(tm.name), tm.name), memoBox(tm.name), scrimSection(tm.name, tm.players.map((p) => p.player)), el("h2", { text: t(`${tm.name} · ${tm.league} · 이 팀으로 치른 대회 경기가 데이터에 없어요 (신규 팀)`,
       `${tm.name} · ${tm.league} · no pro games as this team in the data (new team)`) }), ...players);
     return;
   }
@@ -2330,7 +2527,7 @@ async function openTeam(name) {
     sc.by_side ? el("tbody", { class: "side-rows" }, ["blue", "red"].filter((sd) => sc.by_side[sd][0]).map((sd) => { const [g, w] = sc.by_side[sd];
       return el("tr", {}, el("td", { text: t(`${sideKo(sd)} 진영`, `${sideKo(sd)} side`) }), el("td", { class: "num", text: g }),
         el("td", { class: "num", text: g < 3 ? "-" : `${pct(w / g)} (${range(wilsonCi(w, g))})` })); })) : null);
-  fill($("scout"), el("div", { class: "team-head" }, logo(tm.name), tm.name), memoBox(tm.name),
+  fill($("scout"), el("div", { class: "team-head" }, logo(tm.name), tm.name), memoBox(tm.name), scrimSection(tm.name, tm.players.map((p) => p.player)),
     keyPoints(sc, tm.jungler, tm.carried, tm.players) || "",   // replaceChildren would print a null as the text "null"
     el("h2", { text: t(`${tm.name} · ${tm.league} · ${sc.since} 이후 ${sc.games}경기 ${sc.wins}승 ${sc.games - sc.wins}패 (${pct(sc.wins / sc.games)})`,
       `${tm.name} · ${tm.league} · since ${sc.since}: ${nG(sc.games)}, ${sc.wins}W ${sc.games - sc.wins}L (${pct(sc.wins / sc.games)})`) }),
@@ -2508,8 +2705,8 @@ function tabKeydown(e) {
 
 async function init() {
   const keep = META || sessionStorage.getItem("fdp-keep");   // a rebuild or a language switch, not a fresh visit
-  sessionStorage.removeItem("fdp-keep");
   META = await api("/api/meta");
+  sessionStorage.removeItem("fdp-keep");
   byKey = {}; byName = {};
   META.champions.forEach((c) => { byKey[c.key] = c; [c.key, c.ko, c.en].forEach((n) => (byName[norm(n)] = c.key)); });
   // Short names coaches type that are neither the start of the name nor its initials.
@@ -2522,7 +2719,7 @@ async function init() {
       e.target.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.target)); renderGrid(); } } })));
   proof.games = null; proof.cache = {};   // after a rebuild the predictions are new
   if (keep) restore();
-  else if (progress(saved(SAVE))) localStorage.setItem(LAST, localStorage.getItem(SAVE));
+  else if (progress(saved(SAVE))) { try { localStorage.setItem(LAST, localStorage.getItem(SAVE)); } catch { /* storage may be full */ } }
   if (!$("proof").classList.contains("hidden")) openProof();
   renderStatus(); renderGrid(); openTeam(""); update();
 }
@@ -2656,7 +2853,7 @@ function renderNextGame() {
 // The game just played, one step at a time; nothing for a game recorded before boards were kept.
 const reviewLast = () => { const h = series.history.at(-1); return h && h.board ? el("button", { type: "button", "data-focus": "review-last", text: t(`${h.game}세트 복기`, `Review game ${h.game}`), on: { click: () => openReview(series.history.length - 1) } }) : null; };
 function recordWin(side) {
-  if (draft.actions.length < META.order.length || series.history.some((h) => h.game === game)) return;   // already recorded
+  if (!last || draft.actions.length < META.order.length || series.history.some((h) => h.game === game)) return;   // already recorded
   const focused = document.activeElement?.id === `win-${side}`;
   series.wins[tag(side)] = (series.wins[tag(side)] || 0) + 1;
   const st = last.state;
@@ -2701,7 +2898,9 @@ document.addEventListener("keydown", (e) => {
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !$("undo").disabled) { e.preventDefault(); $("undo").click(); }
 });
 onEnter("lock-input", (k) => { draft.locked.push(k); update(); });
-init().catch((e) => ($("status").textContent = t("서버에 연결하지 못했어요: ", "Could not reach the server: ") + e.message));
+// Opened before the app is ready: keep trying instead of leaving a dead page.
+function start() { init().catch((e) => { $("status").textContent = e.message; if (e.offline) setTimeout(start, 3000); }); }
+start();
 </script>
 </body>
 </html>

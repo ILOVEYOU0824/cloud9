@@ -60,7 +60,7 @@ MIDGAME = {"TOP": (2600, 11000), "JUNGLE": (5600, 6600), "MIDDLE": (6300, 6600),
 
 
 def mirror(p):
-    return (W - p[1], W - p[0])
+    return W - p[1], W - p[0]
 
 
 def own(side, p):
@@ -256,7 +256,7 @@ def pit(games, kind):
     if kind in ("atakhan", "scuttle"):
         top = [p for p in pts if p[1] > p[0]]
         pts = top if len(top) * 2 >= len(pts) else [p for p in pts if p[1] <= p[0]]
-    return (round(statistics.median(p[0] for p in pts)), round(statistics.median(p[1] for p in pts)))
+    return round(statistics.median(p[0] for p in pts)), round(statistics.median(p[1] for p in pts))
 
 
 def ult_rates(games, gap=40):
@@ -502,7 +502,7 @@ def spread(center, i, r=800):
     outer = i >= 5
     a = 2 * math.pi * (i % 5) / 5 + 0.6 + (math.pi / 5 if outer else 0)
     r = r * 1.6 if outer else r
-    return (center[0] + r * math.cos(a), center[1] + r * math.sin(a))
+    return center[0] + r * math.cos(a), center[1] + r * math.sin(a)
 
 
 def script(events, winner, identity, jungle_start, scuttle, joins=None, ko=True):

@@ -170,7 +170,7 @@ def gain_codes(before, after):
         d = after["archetypes"][a] - before["archetypes"][a]
         if d >= 2 or (d == 1 and after["archetypes"][a] >= 3):
             out.append((a, d))
-    if after["frontline"] > before["frontline"] and before["frontline"] == 0:
+    if after["frontline"] > before["frontline"] == 0:
         out.append(("frontline", None))
     if before["picks"] >= 2 and abs(after["ap"] - 0.5) + 0.1 < abs(before["ap"] - 0.5):
         out.append(("balance", None))

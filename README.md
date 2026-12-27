@@ -1,5 +1,7 @@
 # Fearless Draft Planner
 
+[![Checks](https://github.com/ILOVEYOU0824/cloud9/actions/workflows/checks.yml/badge.svg)](https://github.com/ILOVEYOU0824/cloud9/actions/workflows/checks.yml)
+
 A draft room for Cloud9's League of Legends coaches under Fearless Draft: the real 20-step tournament draft with
 first selection and Fearless locks across a Bo3/Bo5, a live win chance, pick and ban recommendations, the
 opponent's likely next choice, and the evidence behind every number.
@@ -292,6 +294,9 @@ weight gave the best log loss on validation (0.6412) and test (0.6043), so it st
    기록으로 계산해 대회에서는 시기에 따라 맞기도 하고 안 맞기도 했어요. 운영 방향 참고용으로만 보세요.
 10b. **팀·선수** 탭 맨 위 **내 메모** 칸에 팀별 메모를 적어 두면 이 브라우저에 저장되고, 드래프트 탭에서 그 팀을 고르면 맞대결
    기록 아래에 다시 보입니다 (서버로 보내지지 않아요).
+10c. **팀·선수** 탭의 **스크림 기록 넣기**에 엑셀이나 구글 시트에서 복사한 표를 붙여넣거나 CSV 파일을 고르면, 선수와 챔피언별 스크림 전적이 저장돼요.
+   한 줄에 한 선수의 한 판(날짜, 선수, 챔피언, 결과, 상대 챔피언)을 적고, 읽지 못한 줄은 이유와 함께 보여 줘요. 드래프트에서는 추천 픽 아래에 "스크림 5판 4승"처럼 나와요.
+   이 브라우저에만 저장되고, 맞는지 검증할 수 없는 기록이라 승률과 추천 순서는 바꾸지 않아요.
 11. **챔피언** 탭은 대회에서 주로 쓰는 라인으로 먼저 열립니다 (예: 판테온은 정글, 탈리야는 미드). 카운터와 상대하기 쉬운 챔피언, 펼쳐 보는 **모든 맞대결** 목록(20판 이상 전부), 대회 맞대결 기록,
     대회 블록의 15분 골드 타일(라인 맞상대 대비 평균), 이 챔피언을 많이 쓴 프로 선수(지금 팀, 승률, KDA, 15분 골드), 같이 쓰면 좋은 챔피언(조합 시너지)입니다. 대회 맞대결 표의
     **15분 골드**는 그 맞대결에서 라인전을 누가 앞섰는지(3판 이상 평균)입니다.
