@@ -340,25 +340,25 @@ def style_lines(fl, base, ko=True):
         lane, n = max(((r, ek.get(r, 0)) for r in ("top", "mid", "bot", "river", "own_jungle", "enemy_jungle")),
                       key=lambda rn: rn[1])
         names = {"top": "탑", "mid": "미드", "bot": "봇", "river": "강가", "own_jungle": "자기 정글",
-                 "enemy_jungle": "상대 정글"} if ko else {"top": "top", "mid": "mid", "bot": "bot", "river": "the river",
+                 "enemy_jungle": "상대 정글"} if ko else {"top": "top lane", "mid": "mid lane", "bot": "bot lane", "river": "the river",
                                                          "own_jungle": "their own jungle", "enemy_jungle": "the enemy jungle"}
         out.append(f"14분 전 킬의 {n / total:.0%}가 {names[lane]}에서 나와요" if ko else
                    f"{n / total:.0%} of their kills before 14:00 come in {names[lane]}")
-    for k, kname, en in (("grub", "공허 유충", "void grubs"), ("dragon", "첫 용", "the first dragon"),
-                         ("herald", "전령", "the Herald"), ("baron", "첫 바론", "the first Baron")):
+    for k, kname, en in (("grub", "공허 유충", "Voidgrubs"), ("dragon", "첫 용", "First dragon"),
+                         ("herald", "전령", "Herald"), ("baron", "첫 바론", "First Baron")):
         if t(k) is not None:
             u = usual(k)
             out.append(f"{kname}: 평균 {mmss(t(k))}, 먼저 가져간 경기 {sh(k):.0%}" + (f" (같은 진영 보통 {u:.0%})" if u is not None else "")
-                       if ko else f"{en}: around {mmss(t(k))}, theirs first in {sh(k):.0%} of games"
+                       if ko else f"{en}: around {mmss(t(k))}, they get it first in {sh(k):.0%} of games"
                        + (f" (usual for their sides {u:.0%})" if u is not None else ""))
     f = fl["fights"]
     if f["n"]:
         out.append(f"첫 한타 평균 {mmss(f['first_t'])} · 한타 승률 {f['won'] / f['n']:.0%} · 오브젝트 근처 한타 {f['near_objective'] / f['n']:.0%}"
-                   if ko else f"first teamfight around {mmss(f['first_t'])} · win {f['won'] / f['n']:.0%} of teamfights · "
+                   if ko else f"First teamfight around {mmss(f['first_t'])} · win {f['won'] / f['n']:.0%} of teamfights · "
                               f"{f['near_objective'] / f['n']:.0%} of fights at an objective")
     if fl["length"]["won"]:
         out.append(f"이긴 경기 평균 {mmss(fl['length']['won'])}" + (f", 진 경기 {mmss(fl['length']['lost'])}" if fl['length']['lost'] else "")
-                   if ko else f"wins last {mmss(fl['length']['won'])}" + (f", losses {mmss(fl['length']['lost'])}" if fl['length']['lost'] else ""))
+                   if ko else f"Wins last {mmss(fl['length']['won'])}" + (f", losses {mmss(fl['length']['lost'])}" if fl['length']['lost'] else ""))
     return out
 
 

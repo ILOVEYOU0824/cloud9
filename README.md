@@ -105,14 +105,14 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   card warns in red when the champion mostly plays a role we already filled.
 - **Before the first ban**: the blue-listed team's win chance on blue and on red (side term + team strength), for
   choosing a side; hovering the first-selection label shows that drafting first did not win more in the data.
-- **Computer opponent (practice)**: "자동 상대" lets the computer ban and pick for blue, red or both. Each move is drawn
-  from that team's likely choices (their scouting share), so repeated runs of "이번 세트 다시" (redo this game) explore
-  different drafts; undo steps back to your own turn. "가장 까다롭게" (toughest answers) makes it play its own top
+- **Computer opponent (practice)**: "Computer drafts for" (under "Practice & preview") lets the computer ban and pick for blue, red or both. Each move is drawn
+  from that team's likely choices (their scouting share), so repeated runs of "Restart this game" explore
+  different drafts; undo steps back to your own turn. "Toughest picks" makes it play its own top
   recommendation instead.
-- **Simulate the rest**: "남은 밴픽 200번 돌려 보기" finishes the draft 200 times from the board as it stands, both teams
+- **Simulate the rest**: "Simulate the rest 200 times" finishes the draft 200 times from the board as it stands, both teams
   drafting from their habits (`/api/simulate`, about 1.5 s), and lists per team the average win chance, the most
   picked and banned champions and the team's win chance when each pick came up.
-- **Game preview on the map**: "경기 흐름 미리보기" plays the likely game between the two chosen teams on a drawn
+- **Game preview on the map**: "Game preview on the map" plays the likely game between the two chosen teams on a drawn
   Summoner's Rift: the drafted champions start in base, junglers open on their usual side, and the expected moments
   arrive at both teams' usual times (each team's last year of GRID games, shrunk toward the league with 6 games of
   league average): first kill in the lane where the likely taker gets its early kills, grubs, each dragon, Herald,
@@ -138,10 +138,10 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
 - **Players' solo queue habits**: player cards show champion mastery (all-time points: old mains recent games miss)
   and, per champion, the usual first item, boots and skill order of their last 30 ranked games.
 - **Rookies**: a player with no main champion in the pro data (new to LCS, or from a league GRID does not cover) shows
-  their most played recent solo queue champions instead, labelled as solo queue. They are information for the coach; the
+  their most played recent solo queue champions instead, labeled as solo queue. They are information for the coach; the
   win chance still treats the player as unproven.
 - **Check on real games** (`/api/proof`, `riot/proof.py`): the 255 held-out pro games with the model's call for each, how
-  often its favourites really won, and a step-by-step replay: the real ban or pick, our top five at that moment and the
+  often its favorites really won, and a step-by-step replay: the real ban or pick, our top five at that moment and the
   win chance after it. The model behind it is the one the published test score comes from (built only from the older 85%
   of pro games), and each replay counts only what was known before that game: player pools, bans faced, league meta,
   the series so far. The last step equals the published prediction for that game (tested). Two games have incomplete draft
@@ -158,13 +158,13 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   gives each lane's matchup win rate with its first piece of advice.
 - **Pick screen**: laid out like the in-game champion select: team logos, bans and win chance on top, one slot per
   lane on each side, champion tiles in the middle (role filter, search, recommended order; used and Fearless-locked
-  champions greyed out at the end). An open slot shows that player's main champions still available: click one to pick
+  champions grayed out at the end). An open slot shows that player's main champions still available: click one to pick
   it, or to ban it from the other side. Each recommendation shows one reason; the numbers behind it, the likely
   choices, comps, champions left and team records are folded under it. After the last pick the middle shows the few
   things to remember and the win buttons. Settings and practice tools sit in two menus at the bottom right.
 - **Team logos**: 18 of the 35 current teams have a freely licensed logo on Wikimedia Commons. `riot/roster.json` holds
   only the link; the server fetches each once into `cache/logos` (git-ignored). The other teams show their short code on
-  a team colour. To use your own file, save it as `cache/logos/<team name>.png` (spaces and symbols as `-`, e.g.
+  a team color. To use your own file, save it as `cache/logos/<team name>.png` (spaces and symbols as `-`, e.g.
   `Team-Liquid-Alienware.png`).
 - **Series record**: each game recorded with the win buttons keeps its bans, picks and winner in "Earlier games
   this series" (also in the copied summary), and the team page has a notes box per team (kept in the browser only)
@@ -193,7 +193,7 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   used) or one of the opponent's (picking it takes it away from them). This is information only: taking the
   opponent's comfort picks showed no win effect beyond team strength in 969 later-series games.
   The "Champions left per player" panel of each team counts the games the series can still have (Bo5 at 2:1 → 2)
-  and marks a player with fewer comfort champions left than that; each comfort champion already gone says which
+  and marks a player with fewer comfort picks left than that; each comfort pick already gone says which
   game and which team used it. It reports, it does not advise saving a champion: the data shows no such effect.
 - **Old rosters**: a team with no 2027 roster keeps its last GRID lineup, minus players a 2027 roster has taken to
   another team (their slot shows "?" with a note such as "FBI → Team Liquid Alienware (2027)"; pick today's player
@@ -213,7 +213,7 @@ and all associated properties are trademarks or registered trademarks of Riot Ga
   other players); the jungle start still shows, since it follows the player. Rates from fewer than 3 games show the count only.
 - **At the venue**: every visit or refresh opens on the empty matchup screen; the series so far is saved in the browser and
   comes back with "Continue" (one series is kept). `/` jumps to the champion box (Korean initials like ㅇㅈㄹ or an unambiguous start like "ori" work),
-  Ctrl+Z undoes, "요약 복사" copies a plain-text summary for the staff chat, champion icons are served from
+  Ctrl+Z undoes, "Copy summary" copies a plain-text summary for the staff chat, champion icons are served from
   `cache/img` so the board works offline. 한국어 / English follows the browser on the first visit, with a switch in the header (all text, including the game
   plan and skill advice).
 
@@ -221,7 +221,7 @@ Held-out pro games (last 15%, never used for fitting): 69.4% of winners called, 
 History on the same games: 68.2-68.6% / 0.604 with the comfort term, 70.6% / 0.604 without it, then 69.0% / 0.602
 after bigger Elo steps for new players (decided on validation log loss; it cost about 4 correct calls), then
 69.4% / 0.601 once pro games take their lanes from the players' usual positions (see the roles bullet below).
-How sure it was against what happened (same 255 games, the favourite's side): given 50-60% won 57% (93 games), 60-70% won
+How sure it was against what happened (same 255 games, the favorite's side): given 50-60% won 57% (93 games), 60-70% won
 75% (85), 70-80% won 77% (60), 80-90% won 82% (17). In the replays 1,522 of 2,530 real bans (60.2%) and 918 of 2,530
 real picks (36.3%) were in our top five at that step.
 A code review by Junie (2026-12-22) found two small leaks in this check, both fixed: a player's usual position was read
@@ -233,11 +233,29 @@ The test games run from 2026-04-05 to 2026-10-13: 147 LCS games (70.1%, log loss
 0.603). GRID's LCK data ends in 2025, so no LCK game is in the test set.
 Most of that is team strength, not the draft: side and team strength alone, before any pick, called 70.6% of the
 same games (log loss 0.606); after the first three picks 0.603, after the full draft 0.601. So the screen shows
-the win chance before the draft next to the live one ("밴픽 효과 ±x%p"), and a draft swing of a few points should be
+the win chance before the draft next to the live one ("draft +1.2 pts"), and a draft swing of a few points should be
 read as a small edge on top of who the stronger team is. The live bar stays calibrated at every step.
 Accuracy is actually higher before the picks (70.6%) than after them (69.4%): the draft flips some close games
 both ways. Scaling the draft part down was tested (x0, 0.25, 0.5, 0.75, 1 on four validation slices) and full
 weight gave the best log loss on validation (0.6412) and test (0.6043), so it stays at full weight.
+
+## Match day, step by step
+
+1. Start the app and open http://127.0.0.1:8765. It works without internet once it has been built.
+2. Choose both teams, Bo3 or Bo5 and who drafts first. Read the briefing. "Match prep sheet" prints it for the team meeting.
+3. "Start the draft". Our turn: pick or ban from the recommended cards. Their turn: press `/`, type the champion they took
+   and press Enter. Ctrl+Z undoes a mistake.
+4. A role shown under a pick is an estimate (all five right in 95% of pro drafts). Change it in the same place if it is wrong.
+5. "Save as a plan" keeps a draft for later. The matchup screen lists your plans and compares two or three of them.
+6. After the last pick, open "Full game plan" for lanes, teamfights and macro.
+7. After the game, press the winner's button. The ten picks lock and the board asks about sides for the next game.
+   "Review game 1" shows which choices moved the win chance most.
+8. Someone else is playing today? Change the player under "Champions left per player".
+
+Treat the win chance as an estimate: on held-out games about 3 calls in 10 are wrong, and most of the signal is team strength.
+
+<details>
+<summary>Coach's guide in Korean (코치용 사용법)</summary>
 
 ## 코치용 사용법 (대회장)
 
@@ -310,6 +328,8 @@ weight gave the best log loss on validation (0.6412) and test (0.6043), so it st
 
 승률은 예측입니다. 시험 경기에서 이긴 팀을 맞힌 비율은 약 70%라 열 판 중 세 판 정도는 빗나갑니다.
 
+</details>
+
 ### How the recommendations were checked (held-out pro games, never used for fitting)
 
 - Bans: rank = opponent's win chance with the champion + 0.04 × log(recent pro presence) + 0.08 × log(share of the
@@ -358,7 +378,7 @@ weight gave the best log loss on validation (0.6412) and test (0.6043), so it st
   latest series against anyone (game-1 bans in common: 0.98 vs 1.15 of 5), so it is not used.
   Adding the team's choices against this same opponent over the last year on top of everything else moved
   validation by about 10 of 5,096 choices (47.6% → 47.8%) and test log loss not at all, so it stays out.
-  Also tried and left out: a league-only meta and favouring champions that counter
+  Also tried and left out: a league-only meta and favoring champions that counter
   our laner (validation 44.1% → 44.7%, about 13 of 2,295 picks: within noise).
 - Bans inside a series: Fearless locks picks, not bans, and a team repeats 1.8 of its 5 bans from the previous game of
   the series (0.97 from its previous series). Adding the team's bans from this series' earlier games (weight 0.5)
@@ -406,11 +426,11 @@ weight gave the best log loss on validation (0.6412) and test (0.6043), so it st
   (validation log loss unchanged), and nudging picks toward the team's automatic archetype cut real pro picks in
   our top 5 from 11.5% to 6.4% (same model both ways, fitted on all games: only the comparison counts). So the
   archetype lift only applies when the coach chooses a comp goal.
-- Series win chance (Bo3/Bo5, before game 1, team strength only): 92 held-out series, the favourite won 77%
+- Series win chance (Bo3/Bo5, before game 1, team strength only): 92 held-out series, the favorite won 77%
   (log loss 0.483 vs 0.693 for a coin flip). By band: said 55% → won 52% (21), 65% → 75% (24), 75% → 83% (24),
   87% → 96% (23), so it errs on the cautious side.
 - Game plan text, run on 300 real pro drafts (Korean and English) and checked for lines that contradict each other:
-  an engage comp told to avoid fights, "avoid early fights" next to a favoured early game, head-on advice for a poke
+  an engage comp told to avoid fights, "avoid early fights" next to a favored early game, head-on advice for a poke
   comp. Each case found was fixed and is now a unit test.
 - North American weight. Counting LCS and LTA North games 0.5, 1.5, 2 or 3 times in the pro champion records and scoring
   on held-out North American games only (129 validation, 147 test): validation log loss 0.6517, 0.6513, 0.6512 and 0.6514
@@ -440,8 +460,8 @@ weight gave the best log loss on validation (0.6412) and test (0.6043), so it st
   rows as history.
 - Game-length curve (solo queue win rate of each champion by game length) against 1,685 pro games with their
   length (GRID game clock, pauses excluded): on solo minutes (under 25, 25-30, over 30) it said nothing (the side
-  it favoured for the actual length won 50.8%), since pro games run longer (median 32 min, only 3% under 25).
-  Read as the same thirds of pro games (under 30, 30-35, over 35 min) the favoured side won 53.1% of the 982
+  it favored for the actual length won 50.8%), since pro games run longer (median 32 min, only 3% under 25).
+  Read as the same thirds of pro games (under 30, 30-35, over 35 min) the favored side won 53.1% of the 982
   games where it moved the chance 2+ points (log loss 0.6933 → 0.6931): a weak signal, so the game plan now
   speaks in pro minutes and the time windows stay advice, not part of the win chance.
   Blending each champion's own pro record per length third into the solo curve (first 70% of pro games, scored

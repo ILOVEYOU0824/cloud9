@@ -12,7 +12,7 @@ PyCharm and the Junie CLI on the author's computer, so the button presses and pr
 
 An agent that checks its own work repeats its own blind spots. So Junie got a clean copy of the repository, without the
 other agent's opinion of the code, and one instruction: find real defects, each with a file, a trigger and the expected
-behaviour. Every finding was then checked against the code before anything changed.
+behavior. Every finding was then checked against the code before anything changed.
 
 The rules for Junie are in [`.junie/AGENTS.md`](.junie/AGENTS.md): standard library only, both languages, smallest
 change, never invent a number. Its copy did not contain the API key, the GRID data or player accounts.
@@ -40,7 +40,7 @@ draft was still open. The numbers got slightly worse, and those are the ones the
 - the build crashed without pro data, and advice crashed with one champion left
 - a malformed request got no answer
 
-**Accessibility task.** Junie added tab roles and arrow keys, spoken draft updates, labelled team buttons, focus that
+**Accessibility task.** Junie added tab roles and arrow keys, spoken draft updates, labeled team buttons, focus that
 returns after each action, and two tests. Its patch was changed before it went in: whole table rows are clickable again,
 21 needless Tab stops in a chart were removed, and the page no longer moves focus for mouse users.
 
@@ -58,7 +58,7 @@ wins, so Varus into Kalista read 11 wins in 25 games when the record is 7. The a
 - a wrong winner can be undone, and a different team starts a new series instead of keeping the old score
 - before each next game the board asks about sides and who drafts first
 - each pick card shows our win chance and what is left of it after their best answer
-- "where we win" is labelled as a game win rate, with the number of games
+- "where we win" is labeled as a game win rate, with the number of games
 - the simulation draws from every likely choice, not only the top six
 
 Not changed: a speed concern that measured 2.5 ms per lookup, and sample sizes for two averages, which are still to do.

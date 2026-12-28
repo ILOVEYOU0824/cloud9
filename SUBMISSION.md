@@ -6,7 +6,7 @@
 - [x] 공개 GitHub 저장소 (GRID 데이터·cache/는 올리지 않음)
 - [x] 데모 링크: 공개 웹사이트로 호스팅하지 않음 (GRID 라이선스 3(a)). "judge-accessible build" = 저장소 + README
 - [x] 데모 영상 파일 (2분 37초, 아래 대본). 팀 로고와 선수 계정 ID가 화면에 나오지 않음
-- [x] Devpost 임시 저장본: 설명·방법·도구·테스트 안내·사진 7장
+- [x] Devpost 임시 저장본: 설명·방법·도구·테스트 안내·사진 7장·대표 사진
 - [ ] Claude 설정에서 대화가 모델 학습에 쓰이지 않게 끄기 (GRID LICENSE 4(c), 본인만)
 - [ ] 유튜브에 "공개"로 올리고 주소를 Devpost에 넣기
 - [ ] Devpost 설문 2개, 자격 확인 칸, 약관 칸, 최종 Submit (본인만)
@@ -46,7 +46,7 @@ moved, ending on the real result. The games it got wrong are in the list too.
   held-out games, 45% for picks after a team's first), each with the win chance if they
   pick it, so the coach sees how the likely next picks would move the odds.
 - **Fearless tracking**: picks lock for the rest of the series; each player's remaining comfort pool is shown,
-  and pick cards say when a champion is our player's comfort pick (gone once used) or the opponent's (picking it
+  and pick cards say when a champion is our player's comfort pick (gone for the series once used) or the opponent's (picking it
   takes it from them). Each finished game's bans, picks and winner stay listed for the rest of the series.
 - **Opponent scouting**: pick/ban tendencies by draft phase, win rate by game number and by side, and how the draft shifts
   from game 1 to games 3–5 (share of comfort picks, first-time picks, most picked and banned champions; Bo1
@@ -86,7 +86,7 @@ moved, ending on the real result. The games it got wrong are in the list too.
   understood are listed with the reason, the same sheet is never counted twice, and the record appears under
   recommended picks. It stays in the browser and does not change the win chance, because it cannot be checked
 - **Champion pages**: solo queue counters and pro head-to-heads in the same lane, each with a 95% interval
-  (coloured only when the interval clears 50%), ban share and the positions pros play it in; the pros who play it
+  (colored only when the interval clears 50%), ban share and the positions pros play it in; the pros who play it
   most (with today's team) and the teammates it pairs best with (solo queue synergy net of both champions' strength).
 - Korean and English interface, works offline, series survives a page refresh, one-click text summary for staff (bans, picks, lane outlook, each team's fight and macro plan), fast champion entry (Korean initials like ㅇㅈㄹ, unambiguous starts, common nicknames).
 
@@ -108,7 +108,7 @@ moved, ending on the real result. The games it got wrong are in the list too.
 3. **Validation.** Every weight and every rejected idea was decided on a validation slice; the last 15% of pro
    games were never used for fitting. Held-out accuracy: 69.4% of winners called (LCS games alone: 70.1% of 147; log loss 0.601; 70.6% / 0.604 before the new-player Elo step, which
    validation preferred; side-only
-   baseline 0.690). The percentages mean what they say: when the model made one side a 60–70% favourite, that side
+   baseline 0.690). The percentages mean what they say: when the model made one side a 60–70% favorite, that side
    won 75% of those games (85 games); 70–80%: 77% (60 games); 80–90%: 82% (17 games). The series win chance
    called the winner of 77% of 92 held-out Bo3/Bo5 series before game 1. Calibration table and the
    ideas that failed are in the README. Honest limit: most of the accuracy comes from team strength. Side and
@@ -133,7 +133,7 @@ moved, ending on the real result. The games it got wrong are in the list too.
    and winner match the draft data. Game length is the game clock when the winner is declared (median 32 min);
   the game plan's time windows are read in pro minutes (under 30, 30-35, over 35) because solo queue games end
   earlier, and checked on pro games: only a weak lean (53.1% of 982 games), so they stay advice.
-6. **Honesty in the UI.** Every rate shows its sample size or a 95% interval, small samples are labelled, and
+6. **Honesty in the UI.** Every rate shows its sample size or a 95% interval, small samples are labeled, and
    information that did not prove predictive (for example taking the opponent's comfort picks) is shown as
    information only, never added to the win chance.
 
@@ -167,7 +167,7 @@ No Riot API key and no account needed. With Python 3.11+:
 Solo queue statistics ship as an aggregate summary (`riot/solo_snapshot.json.gz`), so the build does not need
 the Riot API. The GRID data is not hosted anywhere by this project, as its license requires.
 
-## Demo video script (2:37)
+## Demo video script (2:42)
 
 Recorded from a fresh clone of this repository, with team logos hidden in Settings. The narration is a computer-generated voice.
 
@@ -177,15 +177,15 @@ Recorded from a fresh clone of this repository, with team logos hidden in Settin
 | 0:13 | Choose Cloud9 Kia and Team Liquid; the briefing | Fearless Draft Planner is a draft room for Cloud9's League of Legends coaches. Choose the match, and the briefing shows each lane's record, main champions, early habits, and bans to consider. |
 | 0:25 | The match prep sheet | One click turns it into a page to print for the team meeting. |
 | 0:32 | First ban phase with the computer as the opponent | The draft follows the real tournament order. Every ban comes with its reason: who plays it, and how often it appears in pro games. |
-| 0:41 | Pick phase: the cards, then the likely choices | Each pick shows our win chance, and what is left of it after the opponent's best answer. The card says when a pick uses up a comfort champion, or takes one from them. And this is what they are most likely to choose next. |
-| 0:56 | The computer finishes the draft; the game plan | The computer can draft like the opponent, so coaches can practice. Then the game plan covers every lane, who to focus, and which ultimate to wait for. |
-| 1:10 | Two saved plans side by side | Save the draft as a plan, try another, and compare them side by side. |
-| 1:22 | Record the winner; game 2; plans that no longer work | Record the winner, and all ten picks lock. You see what every player has left, and which saved plans no longer work. |
-| 1:30 | Review game 1 and its biggest swings | Replay any finished draft to see the choices that moved the win chance most. |
-| 1:38 | Check on real games: Cloud9's latest game, step by step | Any tool can show a win chance. This one lets you check it. These are two hundred fifty-five real pro games the model never trained on. Press play. The real draft runs step by step, beside what we would have advised, knowing only what was known that day. |
-| 2:01 | Calibration bars, then the "Wrong" filter | When the model gave a team seventy to eighty percent, that team won seventy-seven percent of the time. The misses are listed too. Most of the accuracy comes from team strength, and the app says so. |
-| 2:14 | JetBrains tools, and our numbers before and after the leaks were fixed | The project runs, and is tested, in PyCharm. JetBrains Junie reviewed the code three times, and found two leaks in our own accuracy check. Then it built four features, including the prep sheet, the plans, and the game review. Qodana checks every push. |
-| 2:31 | Name, repository, disclaimer | Fearless Draft Planner. Drafts a coach can plan, play, and check. |
+| 0:42 | Pick phase: the cards, then the likely choices | Each pick shows our win chance, and what is left of it after the opponent's best answer. The card says when a pick uses up one of our comfort picks, or takes away one of theirs. And this is what they are most likely to choose next. |
+| 0:57 | The computer finishes the draft; the game plan | The computer can draft like the opponent, so coaches can practice. Then the game plan covers every lane, who to focus, and which ultimate to wait for. |
+| 1:15 | Two saved plans side by side | Save the draft as a plan, try another, and compare them side by side. |
+| 1:27 | Record the winner; game 2; plans that no longer work | Record the winner, and all ten picks lock. You see what every player has left, and which saved plans no longer work. |
+| 1:35 | Review game 1 and its biggest swings | Replay any finished draft to see the choices that moved the win chance most. |
+| 1:43 | Check on real games: Cloud9's latest game, step by step | Any tool can show a win chance. This one lets you check it. These are two hundred fifty-five real pro games the model never trained on. Press play. The real draft runs step by step, beside what we would have advised, knowing only what was known that day. |
+| 2:06 | Calibration bars, then the "Wrong" filter | When the model gave a team seventy to eighty percent, that team won seventy-seven percent of the time. The misses are listed too. Most of the accuracy comes from team strength, and the app says so. |
+| 2:19 | JetBrains tools, and our numbers before and after the leaks were fixed | The project runs, and is tested, in PyCharm. JetBrains Junie reviewed the code three times, and found two leaks in our own accuracy check. Then it built four features, including the prep sheet, the plans, and the game review. Qodana checks every push. |
+| 2:36 | Name, repository, disclaimer | Fearless Draft Planner. Drafts a coach can plan, play, and check. |
 
 ## AI workflow case study (draft for the optional bonus)
 
@@ -209,4 +209,4 @@ inspect the project:
 - **Browser checks after every change** (both languages, phone width, print), which caught layout and wording
   problems unit tests could not, such as advice lines that contradicted each other.
 - **Where the AI was not trusted**: rosters and solo queue accounts were checked against several sources and kept
-  only when the account's main role matched the player's; anything unconfirmed is labelled in the app.
+  only when the account's main role matched the player's; anything unconfirmed is labeled in the app.

@@ -159,8 +159,8 @@ def lane_advice(data, mine, theirs, ko, n=5, pos=None):
             out.append(t(f"{label(them, cc)}에 맞으면 크게 손해예요. 교전 전에 이 스킬이 빠졌는지 먼저 확인하세요.",
                          f"Getting hit by {label(them, cc)} loses the fight. Check that it is down before you commit."))
         else:
-            out.append(t(f"{label(them, cc)}에 맞으면 크게 손해예요. 미니언 뒤에 서서 피하고, 빠진 직후에만 딜교환하세요.",
-                         f"Getting hit by {label(them, cc)} costs you the trade. Stand behind minions to dodge it "
+            out.append(t(f"{label(them, cc)}에 맞으면 크게 손해예요. 사거리 밖에 서 있다가, 빠진 직후에만 딜교환하세요.",
+                         f"Getting hit by {label(them, cc)} costs you the trade. Stay out of its range "
                          "and trade only once it is down."))
     if their_dash and our_cc:
         out.append(t(f"상대가 {josa(label(them, their_dash[0]), '으로/로')} 들어오면 {josa(name(me, our_cc[0]), '으로/로')} 끊으세요.",

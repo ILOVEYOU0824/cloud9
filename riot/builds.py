@@ -468,7 +468,7 @@ def lane_lines(B, items, c, o, pos, enemies, enemy_jungler, ko):
             tested = B["evaluation"].get("recommend")
             out.append(t(f"상대 조합({bucket_name(b)}) {'추천' if tested else '상대로 가장 많이 이긴'} 첫 코어: {name(best['item'])} "
                          f"승률 {best['win']:.1%} ({best['games']}판, 라인전 상태 보정) · 다음 {name(vs[1]['item'])} {vs[1]['win']:.1%}",
-                         f"{'Recommended' if tested else 'Best-winning'} first core vs this team ({bucket_name(b)}): {name(best['item'])} "
+                         f"{'Recommended' if tested else 'Highest-win-rate'} first core vs this team ({bucket_name(b)}): {name(best['item'])} "
                          f"{best['win']:.1%} ({best['games']} games, adjusted for lane state) · next {name(vs[1]['item'])} {vs[1]['win']:.1%}"))
     return out
 

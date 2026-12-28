@@ -83,8 +83,8 @@ def stats(db_path=M.DB):
 OBJECTIVES = ("first_tower", "first_dragon", "first_grubs", "first_herald", "first_baron")
 OBJ_KO = {"first_tower": "첫 포탑", "first_dragon": "첫 드래곤", "first_grubs": "첫 공허 유충",
           "first_herald": "첫 전령", "first_baron": "첫 바론"}
-OBJ_EN = {"first_tower": "First tower", "first_dragon": "First dragon", "first_grubs": "First void grubs",
-          "first_herald": "First herald", "first_baron": "First Baron"}
+OBJ_EN = {"first_tower": "First tower", "first_dragon": "First dragon", "first_grubs": "First Voidgrubs",
+          "first_herald": "First Herald", "first_baron": "First Baron"}
 
 
 def obj_name(name):
@@ -305,7 +305,7 @@ SUPPORT_TEXT = {
 
 TIME_TEXT = (
     ("유충·첫 드래곤을 주도하고, 포탑 방패로 골드를 앞서가며 30분 전에 바론·한타로 끝내세요.",
-     "Contest grubs and first dragon, build a gold lead off tower plates and close with Baron or a teamfight before 30 minutes."),
+     "Contest Voidgrubs and the first dragon, build a gold lead off tower plates and close with Baron or a teamfight before 30 minutes."),
     ("20분 전후 바론 시야를 먼저 잡고, 두 번째·세 번째 오브젝트 한타에서 승부하세요. 35분이 넘으면 무리한 교전을 줄이세요.",
      "Set up Baron vision first around 20 minutes and play for the second and third objective fights. "
      "Past 35 minutes, take fewer risky fights."),
@@ -362,7 +362,7 @@ FIGHT_TEXT = {
     "peel": ("주 딜러 {our_carry_eul} 지키는 조합이에요. CC를 아꼈다가 {our_carry}에게 들어오는 상대({their_divers})에게 쓰세요.",
              "Protect-the-carry comp around {our_carry}. Save CC for whoever dives {our_carry} ({their_divers})."),
     "pick": ("정면 5:5보다 끊는 싸움이에요. 시야를 먼저 장악하고 혼자 있는 상대를 잡은 뒤 오브젝트로 연결하세요.",
-             "Catch fights rather than a straight 5v5. Take vision control first, pick off isolated enemies "
+             "Look for picks rather than a straight 5v5. Take vision control first, pick off isolated enemies "
              "and turn it into objectives."),
     "split": ("사이드 운영 조합이에요. {splitter_ga} 사이드 라인을 밀고, 나머지는 중앙에서 버티며 정면 한타를 피하세요.",
               "Side-lane comp. {splitter} pushes a side lane while the other four hold the middle and avoid a straight teamfight."),
@@ -528,7 +528,7 @@ def macro_plan(P, curve, mine, theirs, prof, ko):
         out = [t(f"어느 시간대든 우리가 앞서요 ({path}). 초반부터 오브젝트를 주도하고, 얻은 이득으로 바로 다음 오브젝트를 압박하세요."
                  + ("" if flat else f" 가장 유리한 건 {skills.josa(BUCKET_KO[best], '이에요/예요')}."),
                  f"We are ahead at every game length ({path}). Contest objectives from the start and use each lead "
-                 "to pressure the next one." + ("" if flat else f" We are strongest when the game ends {BUCKET_EN[best]}."))]
+                 "to pressure the next one." + ("" if flat else f" We are strongest when the game ends {'at ' * (best == 1)}{BUCKET_EN[best]}."))]
     elif max(curve) <= BEHIND:
         out = [t(f"어느 시간대든 불리해요 ({path}). 대등한 정면 한타는 피하고, 상대 실수(혼자 있는 상대, 빠진 궁극기)가 보일 때 싸움을 여세요."
                  + ("" if flat else f" 그나마 나은 건 {skills.josa(BUCKET_KO[best], '이에요/예요')}."),

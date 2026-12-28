@@ -342,9 +342,9 @@ console.log(JSON.stringify([steps,prevented]));
         r = subprocess.run(["node", "-e", check, str(PAGE)], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 0, r.stderr)
         labels, them, us = json.loads(r.stdout)
-        self.assertEqual(labels, [f"First bans {i}/6" for i in range(1, 7)] + ["First pick", "Double pick 1/2", "Double pick 2/2",
-                         "Double pick 1/2", "Double pick 2/2", "Last pick before the second bans"] + [f"Second bans {i}/4" for i in range(1, 5)]
-                         + ["Fourth pick", "Double pick 1/2", "Double pick 2/2", "Last pick"])
+        self.assertEqual(labels, [f"Ban phase 1 · {i}/6" for i in range(1, 7)] + ["First pick", "Back-to-back picks · 1/2", "Back-to-back picks · 2/2",
+                         "Back-to-back picks · 1/2", "Back-to-back picks · 2/2", "Last pick before ban phase 2"] + [f"Ban phase 2 · {i}/4" for i in range(1, 5)]
+                         + ["Fourth pick", "Back-to-back picks · 1/2", "Back-to-back picks · 2/2", "Last pick"])
         self.assertEqual(them, "They still need JUNGLE (Blaber).")   # a role the coach fixed by hand wins over the detected one
         self.assertEqual(us, "They still need JUNGLE.")
 
@@ -760,7 +760,7 @@ console.log(JSON.stringify([run('ko'),run('en')]));
         self.assertNotIn("SECRET_SCRIM", r.stdout)
         self.assertIn("Blue player", r.stdout)
         self.assertIn("Red player", r.stdout)
-        self.assertIn("Candidates omitted", json.dumps(en))
+        self.assertIn("No candidates shown", json.dumps(en))
         self.assertIn("LCS data through 2026-01-02", r.stdout)
         self.assertIn("<img onerror=alert(1)>", r.stdout)
         self.assertNotIn('"tag":"img"', r.stdout)

@@ -140,7 +140,7 @@ def warnings(mine, theirs, curve=True):
         physical = mine["ap"] < 0.2
         out.append(t(f"피해가 {'물리' if physical else '마법'}에 몰려 있어요 (마법 {mine['ap']:.0%}): 상대가 방어 아이템 하나로 대응할 수 있어요.",
                      f"Damage is mostly {'physical' if physical else 'magic'} ({mine['ap']:.0%} magic): "
-                     "one defensive item type answers it."))
+                     "stacking one resistance counters it."))
     if mine["picks"] >= 4 and mine["frontline"] == 0:
         out.append(no_frontline())
     if mine["picks"] >= 4 and mine["archetypes"]["engage"] == 0 and mine["archetypes"]["pick"] < 2:
